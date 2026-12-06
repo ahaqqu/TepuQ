@@ -1,16 +1,17 @@
-// Top-level Game Picker: shows the installed games (TepuQ Gambar, TariQ Kata,
-// TepuQ Lari, TepuQ Tembak) and routes the player into the chosen game. This
-// is the first menu level; TepuQ Gambar then shows its existing Bebas/Target
-// sub-picker (mode-manager.js). TepuQ Tembak is a standalone page at /tembak/
-// (Three.js). See ADR 0002.
+// Top-level Game Picker: shows the installed games (TepuQ Gambar, TepuQ Cari,
+// TariQ Kata, TepuQ Lari, TepuQ Tembak) and routes the player into the chosen
+// game. This is the first menu level; TepuQ Gambar then shows its existing
+// Bebas/Target sub-picker (mode-manager.js). TepuQ Tembak is a standalone page
+// at /tembak/ (Three.js). See ADR 0002.
 
 import { initGame, destroyGame } from './gambar-game/mode-manager.js';
 import { bindGameInput, unbindGameInput } from './gambar-game/input.js';
 import { initKata, destroyKata } from './kata-game/index.js';
-import { loadKataData } from './db.js';
-import { playSfx } from './speech.js';
+import { initCari, destroyCari } from './cari-game/index.js';
+import { loadKataData, loadCariSettings } from './db.js';
+import { playSfx, unlockSpeechForGameplay } from './speech.js';
 
-let currentGame = null; // 'gambar' | 'kata' | 'lari' | null
+let currentGame = null; // 'gambar' | 'cari' | 'kata' | 'lari' | null
 let gambarInputCleanup = null;
 // Lari is lazy-loaded (Three.js) so the shell's first paint stays light.
 let destroyLariFn = null;
@@ -22,8 +23,10 @@ export function initGamePicker(appState) {
   const btnLari = document.getElementById('btnGameLari');
   const btnTembak = document.getElementById('btnGameTembak');
   if (!picker || !btnGambar || !btnKata) return;
+  const btnCari = document.getElementById('btnGameCari');
 
   btnGambar.onclick = () => startGambar(appState);
+  if (btnCari) btnCari.onclick = () => startCari(appState);
   btnKata.onclick = () => startKata(appState);
   if (btnLari) btnLari.onclick = () => startLari();
   // Tembak is a real link (native mobile tap); only play the pick sound.
@@ -33,8 +36,13 @@ export function initGamePicker(appState) {
     });
   }
 
-  // Kata's in-game back button dispatches this event to avoid a circular import.
+  // Kata's and TepuQ Cari's in-game back buttons dispatch these events to
+  // avoid a circular import.
   window.addEventListener('tepuq:kata-back-to-menu', () => {
+    playSfx('assets/sfx/back-menu.mp3', 0.7);
+    showGamePicker();
+  });
+  window.addEventListener('tepuq:cari-back-to-menu', () => {
     playSfx('assets/sfx/back-menu.mp3', 0.7);
     showGamePicker();
   });
@@ -51,10 +59,12 @@ export function showGamePicker() {
   const picker = document.getElementById('gamePicker');
   const modePicker = document.getElementById('modePicker');
   const kataStage = document.getElementById('kataStage');
+  const cariStage = document.getElementById('cariStage');
   const lariStage = document.getElementById('lariStage');
   if (picker) picker.classList.remove('hidden');
   if (modePicker) modePicker.classList.add('hidden');
   if (kataStage) kataStage.classList.add('hidden');
+  if (cariStage) cariStage.classList.add('hidden');
   if (lariStage) lariStage.classList.add('hidden');
   currentGame = null;
 }
@@ -81,6 +91,21 @@ async function startKata(appState) {
   await initKata(words, settings, appState.settings);
 }
 
+async function startCari(appState) {
+  playSfx('assets/sfx/select-game.mp3');
+  // iOS only unlocks speech inside a user gesture, so warm it up before the
+  // first await (the same call TepuQ Gambar makes when a mode starts).
+  unlockSpeechForGameplay();
+  const picker = document.getElementById('gamePicker');
+  if (picker) picker.classList.add('hidden');
+  const cariStage = document.getElementById('cariStage');
+  if (cariStage) cariStage.classList.remove('hidden');
+  currentGame = 'cari';
+  const settings = await loadCariSettings();
+  // TepuQ Cari reuses Gambar's shared speech settings for TTS rate/pitch/volume.
+  await initCari(appState.objects, settings, appState.settings);
+}
+
 async function startLari() {
   playSfx('assets/sfx/select-game.mp3');
   const picker = document.getElementById('gamePicker');
@@ -95,6 +120,9 @@ async function startLari() {
 }
 
 function destroyCurrentGame() {
+  if (currentGame === 'cari') {
+    destroyCari();
+  }
   if (currentGame === 'kata') {
     destroyKata();
   }

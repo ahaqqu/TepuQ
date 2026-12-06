@@ -131,6 +131,39 @@ test.describe('Post-deploy smoke tests', () => {
     });
   });
 
+  test('TepuQ Cari shows three starter photos and advances on a correct tap', async ({ page }) => {
+    await Given('the game is opened on the deployed site', async () => {
+      await page.goto('/');
+      await expect(page.locator('#gamePicker')).toBeVisible();
+    });
+
+    await When('the user picks TepuQ Cari', async () => {
+      await page.locator('#btnGameCari').click({ force: true });
+      await expect(page.locator('#cariStage')).toBeVisible();
+    });
+
+    await Then('three photos are shown, each using a default HTTP starter image', async () => {
+      await expect(page.locator('#cariStage .cari-card')).toHaveCount(3);
+      const srcs = await page.locator('#cariStage .cari-photo').evaluateAll((imgs) =>
+        imgs.map((img) => img.getAttribute('src'))
+      );
+      srcs.forEach((src) => {
+        expect(src).toMatch(/assets\/starter\/.+\.webp/);
+        expect(src).not.toMatch(/^blob:/);
+      });
+    });
+
+    await When('the child taps the photo that was asked for', async () => {
+      const targetId = await page.evaluate(() => window.__cariState.target.id);
+      await page.locator(`#cariStage .cari-card[data-object-id="${targetId}"]`).click({ force: true });
+    });
+
+    await Then('the tap counts and the next round appears', async () => {
+      await expect(page.locator('#cariStage')).toHaveAttribute('data-successes', '1');
+      await expect.poll(() => page.evaluate(() => window.__cariState.round), { timeout: 5000 }).toBe(2);
+    });
+  });
+
   test('TepuQ Lari boots the 3D runner start overlay from the Game Picker', async ({ page }) => {
     await Given('the game is opened on the deployed site', async () => {
       await page.goto('/');

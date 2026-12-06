@@ -1,14 +1,14 @@
 # TepuQ & TariQ — Architecture
 
-TepuQ & TariQ is a browser-first toddler game shell. "TepuQ" means *tap* and "TariQ" means *drag*. One page hosts four games (TepuQ Gambar, TariQ Kata, TepuQ Lari, and TepuQ Tembak), a shared admin mode, and an optional family cloud sync. All gameplay data lives in the browser's IndexedDB; the cloud is only a backup/sync store for custom objects and settings.
+TepuQ & TariQ is a browser-first toddler game shell. "TepuQ" means *tap* and "TariQ" means *drag*. One page hosts five games (TepuQ Gambar, TepuQ Cari, TariQ Kata, TepuQ Lari, and TepuQ Tembak), a shared admin mode, and an optional family cloud sync. All gameplay data lives in the browser's IndexedDB; the cloud is only a backup/sync store for custom objects and settings.
 
 ## 1. Architecture Diagram
 
 ```mermaid
 flowchart LR
     subgraph B ["Browser"]
-        App["TepuQ & TariQ App (index.html)<br/>Gambar · Kata · Lari · Tembak · Admin"]
-        DB[(IndexedDB<br/>tepuq_db v7)]
+        App["TepuQ & TariQ App (index.html)<br/>Gambar · Cari · Kata · Lari · Tembak · Admin"]
+        DB[(IndexedDB<br/>tepuq_db v9)]
     end
 
     subgraph C ["Cloudflare Pages"]
@@ -33,7 +33,7 @@ flowchart LR
 | Build tool | Vite 5 | Fast dev server, single static bundle |
 | Runtime | Bun | Package manager + test runner companion |
 | Language | Vanilla JavaScript (ESM) + HTML + CSS | No framework; keeps the app light and simple for a toddler game |
-| Local storage | IndexedDB (`tepuq_db`) | Blob storage for photos/recordings; one DB shared by both games |
+| Local storage | IndexedDB (`tepuq_db`) | Blob storage for photos/recordings; one DB shared by all games |
 | Speech | Web Speech API (`id-ID` TTS) + MediaRecorder | Default TTS; parents can record their own voice per object |
 | ZIP export/import | JSZip (npm, lazy-loaded chunk) | Backup & device migration |
 | Cloud sync | Cloudflare Pages Functions + KV | Free tier, sub-ms access, zero database ops |
@@ -46,7 +46,7 @@ flowchart LR
 
 ```
 TepuQ/
-├── index.html                    # Single-page shell: Game Picker + Gambar + Kata + Lari + admin
+├── index.html                    # Single-page shell: Game Picker + five games + admin
 ├── functions/api/                # Cloudflare Pages Functions (sync backend)
 │   ├── _utils.js                 # JWT sign/verify, cookies, KV keys, JSON helpers
 │   ├── login.js                  # Family credential check → JWT cookie (rate-limited)
@@ -56,11 +56,11 @@ TepuQ/
 ├── scripts/run-e2e.js            # Dynamic-port E2E runner
 ├── src/
 │   ├── main.js                   # Bootstrap: admin vs game; seeds, speech init, boot storm
-│   ├── game-picker.js            # Top-level menu; routes into Gambar, Kata, Lari, or Tembak (ADR 0002)
-│   ├── config.js                 # Defaults + constants; DB_VERSION (cache-busting)
-│   ├── db.js                     # IndexedDB: stores, seeding, Kata adapter, migrations
+│   ├── game-picker.js            # Top-level menu; routes into Gambar, Cari, Kata, Lari, or Tembak (ADR 0002)
+│   ├── config.js                 # Defaults + constants (Gambar, Kata, Cari); DB_VERSION (cache-busting)
+│   ├── db.js                     # IndexedDB: stores, seeding, Kata/Cari adapters, migrations
 │   ├── utils.js                  # Shared helpers (toast, resize, blob utils)
-│   ├── speech.js                 # TTS wrapper + recorded audio, shared by both games
+│   ├── speech.js                 # TTS wrapper + recorded audio, shared by all games
 │   ├── sync-client.js            # Shared sync API client (login/pull/me); keep out of admin layer
 │   ├── gambar-game/              # TepuQ Gambar (original card game, renamed)
 │   │   ├── mode-manager.js       # Bebas/Target sub-picker, startMode
@@ -81,6 +81,10 @@ TepuQ/
 │   │   ├── drag-engine.js        # Touch + mouse drag with magnetic snap
 │   │   ├── renderer.js           # DOM: slots, tiles, photo, confetti, win screen
 │   │   └── audio.js              # TTS letters/word + success chime
+│   ├── cari-game/                # TepuQ Cari (listen-and-find game)
+│   │   ├── index.js              # Game loop: rounds, timers, celebrations
+│   │   ├── game-state.js         # Pool, rounds, taps, milestone (pure, no DOM)
+│   │   └── renderer.js           # DOM: speaker button, photo board, overlay, empty state
 │   ├── lari-game/                # TepuQ Lari (3D runner, lazy-loaded Three.js)
 │   │   ├── index.js              # initLari/destroyLari for the Game Picker
 │   │   ├── markup.js             # Stage HTML template (TepuQ Lari branding)
@@ -98,16 +102,19 @@ TepuQ/
 │   │   └── settings-form.js
 │   ├── kata-admin/               # Kata settings tab
 │   │   └── settings-form.js      # Letter/slot/snap/session settings
-│   └── styles/                   # base / gameplay / theme / admin / kata CSS
+│   ├── cari-admin/               # TepuQ Cari settings tab
+│   │   ├── index.js              # Tab entry point
+│   │   └── settings-form.js      # Photos per round + celebration interval
+│   └── styles/                   # base / gameplay / theme / admin / kata / cari CSS
 ├── public/
 │   ├── assets/                   # Bundled CC0 starter images (WebP) + SFX (cache-busted by DB_VERSION)
 │   └── tembak/                   # TepuQ Tembak standalone Three.js marble shooter (own HTML/JS/CSS + vendored Three.js)
 ├── tests/
 │   ├── unit/                     # Vitest (logic, slots, sync, serializers, settings…)
-│   └── e2e/                      # Playwright (game, kata, tembak, admin, sync, deploy smoke)
+│   └── e2e/                      # Playwright (game, kata, cari, tembak, admin, sync, deploy smoke)
 ├── docs/
 │   ├── architecture.md           # This document
-│   ├── adr/                      # Architecture Decision Records (0001–0005)
+│   ├── adr/                      # Architecture Decision Records (0001–0008)
 │   └── assets-sources.md         # Starter media provenance/licensing
 ├── AGENTS.md                     # Agent & contributor guide
 ├── CONTEXT.md                    # Domain glossary (English)
@@ -118,7 +125,8 @@ TepuQ/
 
 ### Key design points
 
-- **One database, many stores.** `tepuq_db` (v7) holds `objects`, `settings`, `meta` (shared), plus `kata_settings` and `kata_progress`. Since v7 there is no `kata_words` store: TariQ Kata reads its words from the shared `objects` store through `loadKataWordsFromObjects()` in `src/db.js:340` (ADR 0005). Each object carries `active` (Gambar) and `kataEnabled` (Kata) toggles; multi-word names are auto-excluded from Kata.
+- **One database, many stores.** `tepuq_db` (v9) holds `objects`, `settings`, `meta` (shared), plus `kata_settings`, `kata_progress` and `cari_settings`. Since v7 there is no `kata_words` store: TariQ Kata reads its words from the shared `objects` store through `loadKataWordsFromObjects()` in `src/db.js` (ADR 0005). Each object carries `active` (Gambar and Cari) and `kataEnabled` (Kata) toggles; multi-word names are auto-excluded from Kata.
+- **TepuQ Cari has no content of its own.** It plays with the objects switched on for TepuQ Gambar that have a photo, and keeps only its two settings in `cari_settings` (ADR 0008). TepuQ Target (every 5th tap), TariQ Kata (end of session) and TepuQ Cari (every X-th correct tap) celebrate the child by name.
 - **Browser-first.** Everything works offline with zero configuration. Cloud sync is an add-on, never a requirement.
 - **Starter media is cache-busted by `DB_VERSION`.** Starter images are served as plain URLs (`?v=<DB_VERSION>`); bumping the version in `src/config.js` invalidates stale caches for every browser on the next load.
 - **Mobile-safe input.** `src/gambar-game/input.js` only calls `preventDefault()` during actual gameplay; the mode picker and all native UI (forms, links, inputs) keep native click behavior (see AGENTS.md "Tap / Click Must Work on Mobile").
@@ -135,7 +143,7 @@ TepuQ/
 ### What syncs
 
 - Custom objects only (`source === 'custom'`), including photo Blobs and voice recordings as base64, plus each object's `kataEnabled` toggle (ADR 0005 — the shared word/photo library syncs as one unit).
-- Settings (`kataEnabled` rides on objects; Kata settings live in `kata_settings` but are **not** part of the sync payload; Kata progress is per-device and never syncs).
+- Settings (`kataEnabled` rides on objects; Kata settings live in `kata_settings` and TepuQ Cari settings in `cari_settings`, but neither is part of the sync payload; Kata progress is per-device and never syncs).
 - Starter objects and per-device progress never sync; they are assumed identical on every device.
 
 ### Payload format
@@ -208,6 +216,6 @@ Push to `main` triggers `.github/workflows/deploy.yml`:
 3. Wrangler sets the three sync secrets on the Pages project.
 4. `wrangler pages deploy dist` publishes the build; the family-facing URL is **`https://tepuq.ahaqqu.com`** (the `tepuq.pages.dev` origin still exists as the underlying Pages host).
 
-Afterwards `.github/workflows/deploy-smoke.yml` runs Playwright smoke tests (Gambar + Kata + Lari + Tembak) against `https://tepuq.ahaqqu.com` and opens a GitHub issue on failure.
+Afterwards `.github/workflows/deploy-smoke.yml` runs Playwright smoke tests (Gambar + Cari + Kata + Lari + Tembak) against `https://tepuq.ahaqqu.com` and opens a GitHub issue on failure.
 
 The Pages project serves the family-facing custom domain **`https://tepuq.ahaqqu.com`**, which always resolves to the current production deployment. `ahaqqu.com` is hosted outside Cloudflare (Digital Registra), so that domain depends on a manually managed `CNAME` record (`tepuq` → `tepuq.pages.dev`) plus certificate issuance in the Cloudflare dashboard. No workflow creates it, and the app itself is hostname-agnostic — no `base` path, manifest, or API changes are involved.

@@ -4,6 +4,7 @@ import {
   KATA_DEFAULT_SETTINGS,
   KATA_DEFAULT_PROGRESS,
 } from './config.js';
+import { CARI_DB_STORES, CARI_DEFAULT_SETTINGS } from './config.js';
 
 let db = null;
 
@@ -41,6 +42,10 @@ export async function initDB() {
       }
       if (!d.objectStoreNames.contains(KATA_DB_STORES.progress)) {
         d.createObjectStore(KATA_DB_STORES.progress, { keyPath: 'key' });
+      }
+      // TepuQ Cari settings store (added in DB_VERSION 9). See ADR 0008.
+      if (!d.objectStoreNames.contains(CARI_DB_STORES.settings)) {
+        d.createObjectStore(CARI_DB_STORES.settings, { keyPath: 'key' });
       }
       // v7 migration: existing objects gain the Kata toggle (true unless the
       // name is multi-word and therefore not spellable).
@@ -419,4 +424,47 @@ async function reconcileKataSettings(stored) {
     return fresh;
   }
   return { ...KATA_DEFAULT_SETTINGS, ...stored };
+}
+
+// ---- TepuQ Cari data access ---------------------------------------------
+// TepuQ Cari owns one store (cari_settings) inside the shared tepuq_db. Its photo
+// pool is NOT a separate store: it plays with the shared `objects` store.
+// Settings stay per-Device like Kata's (not part of the sync payload).
+
+export function getCariSettings() {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([CARI_DB_STORES.settings], 'readonly');
+    const req = tx.objectStore(CARI_DB_STORES.settings).get('cari_settings');
+    req.onsuccess = () => {
+      const s = req.result || {};
+      delete s.key;
+      resolve(s);
+    };
+    req.onerror = () => reject(req.error);
+  });
+}
+
+export function putCariSettings(s) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([CARI_DB_STORES.settings], 'readwrite');
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.objectStore(CARI_DB_STORES.settings).put({ key: 'cari_settings', ...s });
+  });
+}
+
+// Load TepuQ Cari settings for the game/admin, mirroring loadKataData().
+export async function loadCariSettings() {
+  return reconcileCariSettings(await getCariSettings());
+}
+
+// Same default-vs-user reconciliation pattern as Gambar's reconcileSettings:
+// until the parent saves TepuQ Cari settings explicitly, keep them on the defaults.
+async function reconcileCariSettings(stored) {
+  if (stored._source !== 'user') {
+    const fresh = { ...CARI_DEFAULT_SETTINGS, _source: 'default' };
+    await putCariSettings(fresh);
+    return fresh;
+  }
+  return { ...CARI_DEFAULT_SETTINGS, ...stored };
 }

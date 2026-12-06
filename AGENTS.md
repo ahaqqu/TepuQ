@@ -2,11 +2,12 @@
 
 ## Project Purpose
 
-TepuQ & TariQ is a fun and simple browser game for toddlers (15+ months) and their parents. "TepuQ" means *tap* and "TariQ" means *drag*. It is a multi-game shell: **TepuQ Gambar** (the original photo-card game), **TariQ Kata** (a drag-and-drop spelling game), **TepuQ Lari** (a 3D endless runner), and **TepuQ Tembak** (a toy-diorama marble shooter). The main page shows a Game Picker; picking a game routes into it. Parents configure everything through a shared admin mode with per-game tabs. An optional cloud-sync feature lets a family share custom objects, settings, and Kata words across devices.
+TepuQ & TariQ is a fun and simple browser game for toddlers (15+ months) and their parents. "TepuQ" means *tap*, "Cari" means *find*, and "TariQ" means *drag*. It is a multi-game shell: **TepuQ Gambar** (the original photo-card game), **TepuQ Cari** (a listen-and-find game for 2-year-olds), **TariQ Kata** (a drag-and-drop spelling game), **TepuQ Lari** (a 3D endless runner), and **TepuQ Tembak** (a toy-diorama marble shooter). The main page shows a Game Picker; picking a game routes into it. Parents configure everything through a shared admin mode with per-game tabs. An optional cloud-sync feature lets a family share custom objects, settings, and Kata words across devices.
 
 **Core principles (do not break):**
 - **Fun and simple** — keep the experience joyful and easy.
 - **Default settings must work** — the game should run immediately without configuration.
+- **Celebrate the child** — every game must celebrate the child's successes to encourage and appreciate them for playing. Milestone celebrations must personally mention the child by name, e.g. "Kamu hebat, Qila" (the logged-in sync username; "Kamu hebat!" when nobody is logged in).
 - **Browser-first** — all data lives in the browser (IndexedDB). Cloud sync is optional and uses a minimal backend.
 - **Minimal changes** — only touch what is needed.
 - **Test after changing** — run unit and E2E tests before finishing.
@@ -30,17 +31,17 @@ TepuQ & TariQ is a fun and simple browser game for toddlers (15+ months) and the
 
 ```
 TepuQ/
-├── index.html              # Vite shell (Game Picker + Gambar + Kata + Lari + Admin)
+├── index.html              # Vite shell (Game Picker + Gambar + Cari + Kata + Lari + Admin)
 ├── functions/              # Cloudflare Pages Functions
 │   └── api/                # /api/login, /api/logout, /api/me, /api/sync
 ├── scripts/                # helper scripts (e.g. dynamic E2E port runner run-e2e.js)
 ├── src/
 │   ├── main.js             # bootstrap (admin vs game; game -> Game Picker)
-│   ├── game-picker.js      # top-level Game Picker (Gambar / Kata / Lari / Tembak)
-│   ├── config.js           # defaults + constants (Gambar + Kata)
-│   ├── db.js               # IndexedDB (objects + settings + meta + kata_settings/kata_progress)
+│   ├── game-picker.js      # top-level Game Picker (Gambar / Cari / Kata / Lari / Tembak)
+│   ├── config.js           # defaults + constants (Gambar + Cari + Kata)
+│   ├── db.js               # IndexedDB (objects + settings + meta + kata_* / cari_settings)
 │   ├── utils.js            # helpers
-│   ├── speech.js           # TTS + recorded audio (shared by both games)
+│   ├── speech.js           # TTS + recorded audio (shared by all games)
 │   ├── gambar-game/        # TepuQ Gambar game logic modules (Gambar-only)
 │   │   ├── index.js        # Gambar entry point
 │   │   ├── game-state.js   # centralized mutable game state
@@ -60,6 +61,10 @@ TepuQ/
 │   │   ├── drag-engine.js  # touch+mouse drag with magnetic snap
 │   │   ├── renderer.js     # DOM: slots, tiles, photo, confetti, win screen
 │   │   └── audio.js        # TTS letters/word + success chime
+│   ├── cari-game/          # TepuQ Cari (listen-and-find game) modules (Cari-only)
+│   │   ├── index.js        # game loop: rounds, timers, celebrations
+│   │   ├── game-state.js   # pool, rounds, taps, milestone (pure, no DOM)
+│   │   └── renderer.js     # DOM: speaker button, photo board, overlay, empty state
 │   ├── lari-game/          # TepuQ Lari (3D runner) modules (Lari-only)
 │   │   ├── index.js        # initLari/destroyLari for the Game Picker router
 │   │   ├── markup.js       # stage HTML template (TepuQ Lari branding)
@@ -73,14 +78,17 @@ TepuQ/
 │   │   ├── sync.js         # cloud sync UI (login/push/pull/logout)
 │   │   ├── sync-serializer.js # sync payload build/parse (gzip -> base64; lazy chunk)
 │   │   └── merge-objects.js # shared import/sync merge strategy
-│   ├── sync-client.js      # shared sync API client (main-page login, Kata greeting, admin)
+│   ├── sync-client.js      # shared sync API client (main-page login, game celebrations, admin)
 │   ├── gambar-admin/       # Gambar-specific admin tab ("Pengaturan Game")
 │   │   ├── index.js        # tab entry point
 │   │   └── settings-form.js
 │   ├── kata-admin/         # Kata-specific admin tab ("Pengaturan Kata")
 │   │   ├── index.js        # tab entry point
 │   │   └── settings-form.js # Kata settings (letter/slot/snap/session)
-│   └── styles/             # CSS: base, gameplay, theme, admin, kata
+│   ├── cari-admin/         # TepuQ Cari-specific admin tab ("Pengaturan TepuQ Cari")
+│   │   ├── index.js        # tab entry point
+│   │   └── settings-form.js # Cari settings (photos per round, celebration every)
+│   └── styles/             # CSS: base, gameplay, theme, admin, kata, cari
 ├── public/
 │   ├── assets/             # bundled CC0 starter images (WebP) + SFX
 │   ├── icons/              # PWA icons
@@ -96,7 +104,7 @@ TepuQ/
 │   └── e2e/                # Playwright tests
 ├── docs/
 │   ├── architecture.md     # architecture, tech stack, structure, sync mechanism
-│   ├── adr/                # Architecture Decision Records (0001-0005)
+│   ├── adr/                # Architecture Decision Records (0001-0008)
 │   └── assets-sources.md   # starter media provenance + licenses
 ├── AGENTS.md               # this file
 ├── CONTEXT.md              # domain glossary (English)
@@ -140,28 +148,30 @@ After any change, verify at least these default-setting flows:
 
 1. `bun run dev`
 2. Open `http://localhost:5173`
-3. See the **Game Picker** with TepuQ Gambar, TariQ Kata, TepuQ Lari, and TepuQ Tembak buttons.
+3. See the **Game Picker** with TepuQ Gambar, TepuQ Cari, TariQ Kata, TepuQ Lari, and TepuQ Tembak buttons.
 4. Click **TepuQ Gambar** → see the Bebas/Target sub-picker → click **TepuQ Bebas** → press any key → a card appears and audio speaks.
 5. Long-press top-left corner → return to mode picker; "Pilih Game" returns to the Game Picker.
 6. Click **TariQ Kata** → a word appears with its shared photo, empty slots, and scattered letter tiles → drag a letter into its slot → it snaps and turns green.
-7. Click **TepuQ Lari** → the 3D runner start overlay appears → **MULAI!** starts a run with the HUD → **‹ Pilih Game** returns to the Game Picker.
-8. Click **TepuQ Tembak** → the marble shooter loads at `/tembak/` with its start overlay → **‹ Menu** returns to the Game Picker.
-9. Open `http://localhost:5173?mode=admin` → see the object list (shared library) with the Objek/Sinkron tabs and the Editor Objek / Pengaturan Game / Pengaturan Kata editor tabs.
-10. Add a new object, save it, and see it in the list; with a single-word name it is also a Kata word (🔤 badge); multi-word names are Kata-excluded automatically.
-11. Export ZIP and confirm `config.json` only contains custom objects/recordings and carries the `kataEnabled` toggle per object. Import merges with defaults.
-12. Open admin, log in with the shared family credentials, push, then pull; custom objects, settings, and the kataEnabled toggles round-trip across Devices.
-13. Build passes: `bun run build`.
-14. Unit tests pass: `bun run test:unit`.
+7. Click **TepuQ Cari** → three photos pop in and a name is spoken → tap a wrong photo: it dims, a "boing" plays and the name is repeated → tap the right photo: confetti, the chime, and the next round → after five correct taps the big celebration shows and says "Kamu hebat!" (with the child's name after a cloud login).
+8. Click **TepuQ Lari** → the 3D runner start overlay appears → **MULAI!** starts a run with the HUD → **‹ Pilih Game** returns to the Game Picker.
+9. Click **TepuQ Tembak** → the marble shooter loads at `/tembak/` with its start overlay → **‹ Menu** returns to the Game Picker.
+10. Open `http://localhost:5173?mode=admin` → see the object list (shared library) with the Objek/Sinkron tabs and the Editor Objek / Pengaturan Game / Pengaturan Kata / Pengaturan TepuQ Cari editor tabs.
+11. Add a new object, save it, and see it in the list; with a single-word name it is also a Kata word (🔤 badge); multi-word names are Kata-excluded automatically.
+12. Export ZIP and confirm `config.json` only contains custom objects/recordings and carries the `kataEnabled` toggle per object. Import merges with defaults.
+13. Open admin, log in with the shared family credentials, push, then pull; custom objects, settings, and the kataEnabled toggles round-trip across Devices.
+14. Build passes: `bun run build`.
+15. Unit tests pass: `bun run test:unit`.
 
 ---
 
 ## What Must Not Break
 
-- Default settings in `src/config.js` (Gambar + Kata).
+- Default settings in `src/config.js` (Gambar + Cari + Kata).
 - Starter objects list and seeding in `src/db.js`; each starter object's `kataEnabled` toggle.
-- Game Picker: all four games must launch from the main page.
+- Game Picker: all five games must launch from the main page.
 - TepuQ Gambar: Bebas and Target must both work.
 - TariQ Kata: drag a letter into the correct slot snaps it; wrong slot bounces back; completing the session shows the win screen; each word shows its shared library photo.
+- TepuQ Cari: a name is spoken and tapping its photo starts the next round; a wrong tap only dims that photo; every X-th correct tap (parent setting, default 5) shows the milestone celebration; with fewer than two active photos the empty state appears and the back button still works.
 - TepuQ Lari: the 3D runner starts from the Game Picker, MULAI begins a run, and "‹ Pilih Game" returns to the Game Picker. The Three.js bundle is lazy-loaded so the shell's first paint stays light.
 - TepuQ Tembak: `/tembak/` loads the marble shooter start overlay; **‹ Menu** returns to the Game Picker.
 - Admin mode: add/edit/delete object, settings, export/import ZIP. The object editor is the single shared library editor — the "Aktif di TariQ Kata" toggle decides which objects are Kata words.
@@ -169,6 +179,7 @@ After any change, verify at least these default-setting flows:
 - Key bindings (case-insensitive, Gambar).
 - No-border rule when an image is set (Gambar).
 - Optional cloud sync: login, push, pull, and logout. Push/pull carries custom objects + settings; `kataEnabled` rides on each object.
+- Celebrations in every game: TepuQ Target (every 5th tap), TariQ Kata (end of session), TepuQ Cari (every X correct taps). Each must keep firing and keep naming the logged-in child.
 
 ---
 
@@ -238,7 +249,7 @@ Current correct behavior lives in `onTouchStart` in `src/gambar-game/input.js`. 
 
 ## Cloudflare Deployment Notes
 
-The GitHub Action in `.github/workflows/deploy.yml` deploys the `dist/` folder to Cloudflare Pages. It will create the Pages project automatically if it does not already exist. After a successful deploy, `.github/workflows/deploy-smoke.yml` runs Playwright smoke tests (Gambar + Kata + Lari + Tembak) against the live **`https://tepuq.ahaqqu.com`** site and opens a GitHub issue on failure. Required repository secrets:
+The GitHub Action in `.github/workflows/deploy.yml` deploys the `dist/` folder to Cloudflare Pages. It will create the Pages project automatically if it does not already exist. After a successful deploy, `.github/workflows/deploy-smoke.yml` runs Playwright smoke tests (Gambar + Cari + Kata + Lari + Tembak) against the live **`https://tepuq.ahaqqu.com`** site and opens a GitHub issue on failure. Required repository secrets:
 
 - `CLOUDFLARE_API_TOKEN` — with `Cloudflare Pages:Edit` permission.
 - `CLOUDFLARE_ACCOUNT_ID` — from Cloudflare dashboard.
@@ -291,6 +302,7 @@ Styles live in `src/styles/` and are imported through `src/styles/main.css`:
 - `theme.css` — visual styling: colors, gradients, decorative background effects, mode picker look, hover/focus states. Safe to override or swap without breaking gameplay.
 - `admin.css` — admin UI layout and components (shared admin + per-game tabs).
 - `kata.css` — TariQ Kata gameplay styling (stage, slots, tiles, photo, win screen).
+- `cari.css` — TepuQ Cari gameplay styling (speaker button, photo board, celebration overlay, empty state).
 - `src/lari-game/styles.css` — TepuQ Lari gameplay styling, scoped under `#lariStage` so it cannot leak into the shared shell. Imported by `src/lari-game/index.js`.
 
 When changing styling, prefer editing `theme.css`. When changing game behavior that relies on layout or animations, edit `gameplay.css`.
@@ -310,6 +322,10 @@ When changing styling, prefer editing `theme.css`. When changing game behavior t
 - Kata settings tab: `src/kata-admin/settings-form.js`
 - Kata game loop: `src/kata-game/index.js`
 - Kata photo/slot rendering: `src/kata-game/renderer.js`
+- TepuQ Cari game loop: `src/cari-game/index.js`
+- TepuQ Cari rounds, taps and milestone (pure logic): `src/cari-game/game-state.js`
+- TepuQ Cari board rendering: `src/cari-game/renderer.js`
+- TepuQ Cari settings tab: `src/cari-admin/settings-form.js`
 - Objects → Kata words adapter: `loadKataWordsFromObjects()` in `src/db.js`
 - TepuQ Lari entry (init/destroy): `src/lari-game/index.js`
 - TepuQ Lari Three.js runner: `src/lari-game/game.js`

@@ -6,6 +6,7 @@ import { showToast } from '../utils.js';
 import { getMeta, putMeta } from '../db.js';
 import { renderGambarAdminTab } from '../gambar-admin/index.js';
 import { renderKataAdminTab } from '../kata-admin/index.js';
+import { renderCariAdminTab } from '../cari-admin/index.js';
 
 function renderAdminBuildInfo() {
   const footer = document.getElementById('adminFooter');
@@ -20,8 +21,9 @@ function renderAdminBuildInfo() {
 
 // Shared admin shell: the main admin page lives here. It manages the one
 // shared word/photo library (object list + editor + sync + ZIP) and wires the
-// per-game tabs — "Pengaturan Game" (src/gambar-admin/) and "Pengaturan Kata"
-// (src/kata-admin/) — into the editor panel.
+// per-game tabs — "Pengaturan Game" (src/gambar-admin/), "Pengaturan Kata"
+// (src/kata-admin/) and "Pengaturan TepuQ Cari" (src/cari-admin/) — into the editor
+// panel.
 export async function renderAdmin(objects, settings) {
   renderObjectList(objects, (id) => selectObject(id, objects));
   bindAdminTabs();
@@ -37,6 +39,8 @@ export async function renderAdmin(objects, settings) {
   renderAdminBuildInfo();
   // Kata admin tab: settings only (words are the shared object library).
   await renderKataAdminTab();
+  // TepuQ Cari admin tab: settings only (it plays with the shared active objects).
+  await renderCariAdminTab();
 }
 
 export function reRenderAdmin() {
@@ -58,7 +62,8 @@ function bindAdminTabs() {
   });
 }
 
-// Editor panel tabs: shared object editor, Gambar game settings, Kata settings.
+// Editor panel tabs: shared object editor, Gambar game settings, Kata settings,
+// TepuQ Cari settings.
 function bindEditorTabs() {
   document.querySelectorAll('#editorTabs .tab').forEach((t) => {
     t.addEventListener('click', () => {
@@ -67,6 +72,7 @@ function bindEditorTabs() {
       document.getElementById('editorTabEditor').classList.toggle('hidden', t.dataset.editortab !== 'editor');
       document.getElementById('editorTabSettings').classList.toggle('hidden', t.dataset.editortab !== 'settings');
       document.getElementById('editorTabKataSettings').classList.toggle('hidden', t.dataset.editortab !== 'kata-settings');
+      document.getElementById('editorTabCariSettings').classList.toggle('hidden', t.dataset.editortab !== 'cari-settings');
     });
   });
 }
