@@ -309,6 +309,41 @@ test.describe('Post-deploy smoke tests', () => {
     });
   });
 
+  test('TepuQ Balon floats starter-photo balloons and pops on a tap', async ({ page }) => {
+    await Given('the game is opened on the deployed site', async () => {
+      await page.goto('/');
+      await expect(page.locator('#gamePicker')).toBeVisible();
+    });
+
+    await When('the user picks TepuQ Balon', async () => {
+      await page.locator('#btnGameBalon').click({ force: true });
+      await expect(page.locator('#balonStage')).toBeVisible();
+    });
+
+    await Then('five balloons are shown, each using a default HTTP starter image', async () => {
+      await expect(page.locator('#balonStage .balon')).toHaveCount(5);
+      const srcs = await page.locator('#balonStage .balon__photo').evaluateAll((imgs) =>
+        imgs.map((img) => img.getAttribute('src'))
+      );
+      expect(srcs).toHaveLength(5);
+      srcs.forEach((src) => {
+        expect(src).toMatch(/assets\/starter\/.+\.webp/);
+        expect(src).not.toMatch(/^blob:/);
+      });
+    });
+
+    await When('the child taps a balloon', async () => {
+      const id = await page.evaluate(() => window.__balonState.balloons[0].id);
+      await page.evaluate((balloonId) => {
+        document.querySelector(`#balonStage .balon[data-balloon-id="${balloonId}"]`)?.click();
+      }, id);
+    });
+
+    await Then('the tap counts as a pop', async () => {
+      await expect(page.locator('#balonStage')).toHaveAttribute('data-pops', '1');
+    });
+  });
+
   test('TepuQ Tembak loads from the Game Picker and returns to the menu', async ({ page }) => {
     await Given('the game is opened on the deployed site', async () => {
       await page.goto('/');

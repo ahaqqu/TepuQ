@@ -1,5 +1,5 @@
 // Game Picker button sizing — pure maths, no DOM. See ADR 0011.
-// The picker shows one square button per game. With seven of them a fixed
+// The picker shows one square button per game. With eight of them a fixed
 // size (34vmin) no longer fits on every phone, tablet and desktop, and no
 // stylesheet formula can say "the largest square that fits". This works it
 // out instead: for every number of buttons per row, the biggest square that
