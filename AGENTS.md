@@ -74,6 +74,7 @@ TepuQ/
 │   │   ├── index.js        # initLari/destroyLari for the Game Picker router
 │   │   ├── markup.js       # stage HTML template (TepuQ Lari branding)
 │   │   ├── game.js         # Three.js runner (createLariGame + destroy)
+│   │   ├── voice.js        # Indonesian lines + TTS voice choice (pure)
 │   │   └── styles.css      # styles scoped under #lariStage
 │   ├── admin/              # SHARED admin: main admin page + shared word/photo library
 │   │   ├── index.js        # admin shell (tabs: Objek, Sinkron; editor tabs wiring)
@@ -182,7 +183,7 @@ After any change, verify at least these default-setting flows:
 - TariQ Kata: drag a letter into the correct slot snaps it; a letter dropped anywhere else stays where it was released and an encouraging sound plays; touching empty space and sliding onto a letter picks it up; on phones the letters stay big enough for a small finger; completing the session shows the win screen; each word shows its shared library photo.
 - TepuQ Cari: a name is spoken and tapping its photo starts the next round; a wrong tap only dims that photo; every X-th correct tap (parent setting, default 5) shows the milestone celebration; with fewer than two active photos the empty state appears and the back button still works.
 - TariQ Pasang: a piece snaps only into its own place; a wrong place bounces it back to the tray; touching empty space and sliding onto a piece picks it up; a finished picture shows the photo and starts the next one; every X-th finished picture (parent setting, default 3) shows the milestone celebration; with no usable photo the empty state appears and the back button still works.
-- TepuQ Lari: the 3D runner starts from the Game Picker, MULAI begins a run, and "‹ Pilih Game" returns to the Game Picker. The Three.js bundle is lazy-loaded so the shell's first paint stays light.
+- TepuQ Lari: the 3D runner starts from the Game Picker, MULAI begins a run, and "‹ Pilih Game" returns to the Game Picker. The Three.js bundle is lazy-loaded so the shell's first paint stays light. Everything Lari says and shows is in Indonesian (`src/lari-game/voice.js`).
 - TepuQ Tembak: `/tembak/` loads the marble shooter start overlay; **‹ Menu** returns to the Game Picker.
 - Admin mode: add/edit/delete object, settings, export/import ZIP. The object editor is the single shared library editor — the "Aktif di TariQ Kata" toggle decides which objects are Kata words.
 - Import/export of images and recorded audio (shared objects).
@@ -347,6 +348,7 @@ When changing styling, prefer editing `theme.css`. When changing game behavior t
 - Objects → Kata words adapter: `loadKataWordsFromObjects()` in `src/db.js`
 - TepuQ Lari entry (init/destroy): `src/lari-game/index.js`
 - TepuQ Lari Three.js runner: `src/lari-game/game.js`
+- TepuQ Lari Indonesian lines + voice choice (pure): `src/lari-game/voice.js`
 - Import/export ZIP: `src/admin/import-export.js`
 - Import/sync merge strategy: `src/admin/merge-objects.js`
 - Cloud sync: `src/sync-client.js`, `src/admin/sync.js`, `functions/api/login.js`, `functions/api/me.js`, `functions/api/sync.js`, `functions/api/logout.js`

@@ -94,6 +94,7 @@ TepuQ/
 │   │   ├── index.js              # initLari/destroyLari for the Game Picker
 │   │   ├── markup.js             # Stage HTML template (TepuQ Lari branding)
 │   │   ├── game.js               # createLariGame() Three.js runner + destroy
+│   │   ├── voice.js              # Indonesian lines + TTS voice choice (pure)
 │   │   └── styles.css            # Styles scoped under #lariStage
 │   ├── admin/                    # SHARED admin chrome (one page, per-game tabs)
 │   │   ├── index.js              # Admin shell: Objek/Sinkron + editor tabs

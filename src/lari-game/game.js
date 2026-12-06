@@ -4,6 +4,14 @@
 // { destroy } so src/game-picker.js can cleanly leave the game.
 
 import * as THREE from "three";
+import {
+  buildUtterance,
+  CHEER_WORDS,
+  cheerLine,
+  cheerSentences,
+  HIT_WORDS,
+  hitSentences,
+} from "./voice.js";
 
 /**
  * Boot TepuQ Lari. Assumes #lariStage already contains LARI_MARKUP.
@@ -1283,7 +1291,8 @@ export function createLariGame() {
   }
 
   // ---------------------------------------------------------
-  // SPEECH — say the object name (Web Speech API, no files)
+  // SPEECH — say the object name (Web Speech API, no files), always in
+  // Indonesian: every line comes from ./voice.js
   // ---------------------------------------------------------
   const Speak = {
     enabled: true,
@@ -1297,15 +1306,7 @@ export function createLariGame() {
       }
       try {
         this.busy = true;
-        const u = new SpeechSynthesisUtterance(text);
-        u.rate = 0.85;
-        u.pitch = 1.3;
-        u.volume = 1;
-        const voices = window.speechSynthesis.getVoices();
-        const v =
-          voices.find((x) => /en(-|_)?(US|GB)/i.test(x.lang) && /female|woman|girl|zira|samantha|google/i.test(x.name)) ||
-          voices.find((x) => /^en/i.test(x.lang));
-        if (v) u.voice = v;
+        const u = buildUtterance(text, window.speechSynthesis.getVoices(), window.SpeechSynthesisUtterance);
         u.onend = () => { this.busy = false; };
         u.onerror = () => { this.busy = false; };
         window.speechSynthesis.speak(u);
@@ -1340,9 +1341,8 @@ export function createLariGame() {
     },
     showCheer(itemCount) {
       const elc = document.getElementById("cheer-popup");
-      const words = ["YAY!", "WOW!", "GOOD JOB!", "AMAZING!", "SUPER!", "HOORAY!"];
-      elc.querySelector(".cheer-word").textContent = pick(words);
-      elc.querySelector(".cheer-sub").textContent = `${Math.floor(itemCount)} items! Keep going!`;
+      elc.querySelector(".cheer-word").textContent = pick(CHEER_WORDS);
+      elc.querySelector(".cheer-sub").textContent = cheerLine(itemCount);
       elc.classList.remove("show");
       void elc.offsetWidth;
       elc.classList.add("show");
@@ -1351,12 +1351,7 @@ export function createLariGame() {
       setTimeout(() => {
         [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => window.__blip(f), i * 70));
       }, 120);
-      Speak.say(pick([
-        `Yay! ${Math.floor(itemCount)} items!`,
-        `Wow! Great job!`,
-        `Amazing! Keep going!`,
-        `Good job! You found ${Math.floor(itemCount)} things!`,
-      ]), true);
+      Speak.say(pick(cheerSentences(itemCount)), true);
     },
   };
 
@@ -1536,10 +1531,10 @@ export function createLariGame() {
   // ---------------------------------------------------------
   /**
    * Each obstacle type gets its own slapstick routine:
-   *  puddle  → slip, spin, splash, "SPLAT!"
-   *  block   → trip & faceplant, dizzy stars, "BONK!"
-   *  balloon → float up tangled, balloon confetti, "WHEEE!"
-   *  cart    → big squash-bonk, POW burst, "POW!"
+   *  puddle  → slip, spin, splash, "BYUR!"
+   *  block   → trip & faceplant, dizzy stars, "GUBRAK!"
+   *  balloon → float up tangled, balloon confetti, "DOR!"
+   *  cart    → big squash-bonk, POW burst, "DUAAR!"
    */
   const HitFX = {
     active: false,
@@ -1589,14 +1584,14 @@ export function createLariGame() {
       void popup.offsetWidth; // reflow so animation restarts
 
       if (obstacleType === "puddle") {
-        // Slip on the puddle: spin + blue splash
+        // Slip on a puddle: spin + blue splash
         this.duration = 0.95;
         this.spinVel = rand(9, 12) * (Math.random() < 0.5 ? 1 : -1);
         this.tilt = 0.85;
         this.bounceVel = 2.2;
         spray(px, 0.25, pz, 0x7ec8ff, { count: 18, up: 1.4, flat: true, gravity: 16 });
         spray(px, 0.2, pz, 0xb8e6ff, { count: 10, up: 2.2, gravity: 14 });
-        popup.textContent = pick(["SPLAT!", "WHOOPS!", "SPLOOSH!"]);
+        popup.textContent = pick(HIT_WORDS.puddle);
         popup.classList.add("show", "fx-puddle");
         flash.style.background = "rgba(120,200,255,0.55)";
         AudioFX.splat();
@@ -1608,7 +1603,7 @@ export function createLariGame() {
         this.bounceVel = 3.2;
         spray(px, py + 0.6, pz, 0xffd66b, { count: 12, up: 1.2 });
         spray(px, py + 0.8, pz, 0xff8fab, { count: 8, up: 1.5 });
-        popup.textContent = pick(["BONK!", "OOPS!", "TRIP!"]);
+        popup.textContent = pick(HIT_WORDS.block);
         popup.classList.add("show", "fx-block");
         flash.style.background = "rgba(255,210,100,0.5)";
         AudioFX.bonk();
@@ -1623,12 +1618,12 @@ export function createLariGame() {
         spray(px, py + 1.1, pz, 0xff6b9d, { count: 5, up: 0.5, gravity: 2, scale: 0.4 });
         spray(px, py + 1.25, pz, 0xffd60a, { count: 4, up: 0.45, gravity: 2, scale: 0.4 });
         spray(px, py + 1.15, pz, 0x7bdff2, { count: 4, up: 0.55, gravity: 2, scale: 0.4 });
-        popup.textContent = pick(["WHEEE!", "POP!", "UH-OH!"]);
+        popup.textContent = pick(HIT_WORDS.balloon);
         popup.classList.add("show", "fx-balloon");
         flash.style.background = "rgba(255,150,200,0.5)";
         AudioFX.wheee();
       } else {
-        // Cart: squash bonk, hard shake, POW
+        // Cart: squash bonk, hard shake, big crash
         this.duration = 0.9;
         this.spinVel = rand(-10, -6);
         this.tilt = 1.35;
@@ -1648,7 +1643,7 @@ export function createLariGame() {
           life: 0.45, max: 0.45, gravity: 0, spin: 6,
           grow: 2.2,
         });
-        popup.textContent = pick(["POW!", "BAM!", "CRASH!"]);
+        popup.textContent = pick(HIT_WORDS.cart);
         popup.classList.add("show", "fx-cart");
         flash.style.background = "rgba(255,120,80,0.55)";
         AudioFX.pow();
@@ -2089,18 +2084,8 @@ export function createLariGame() {
         player.invuln = 1.15;
         // Funny obstacle-specific reaction (trip / splash / float / bonk)
         HitFX.trigger(o.type);
-        const names = {
-          puddle: "the puddle",
-          block: "the toy block",
-          balloon: "the balloons",
-          cart: "the cart",
-        };
         if (Math.random() < 0.55) {
-          Speak.say(pick([
-            `Oops! Watch out for ${names[o.type] || "that"}!`,
-            `Oh no! ${names[o.type] || "Something"}!`,
-            `Try to jump or move!`,
-          ]));
+          Speak.say(pick(hitSentences(o.type)));
         }
         hitEvent = { type: "hit", obstacle: o };
       }
