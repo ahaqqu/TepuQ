@@ -7,6 +7,7 @@ import { getMeta, putMeta } from '../db.js';
 import { renderGambarAdminTab } from '../gambar-admin/index.js';
 import { renderKataAdminTab } from '../kata-admin/index.js';
 import { renderCariAdminTab } from '../cari-admin/index.js';
+import { renderPasangAdminTab } from '../pasang-admin/index.js';
 
 function renderAdminBuildInfo() {
   const footer = document.getElementById('adminFooter');
@@ -22,8 +23,8 @@ function renderAdminBuildInfo() {
 // Shared admin shell: the main admin page lives here. It manages the one
 // shared word/photo library (object list + editor + sync + ZIP) and wires the
 // per-game tabs — "Pengaturan Game" (src/gambar-admin/), "Pengaturan Kata"
-// (src/kata-admin/) and "Pengaturan TepuQ Cari" (src/cari-admin/) — into the editor
-// panel.
+// (src/kata-admin/), "Pengaturan TepuQ Cari" (src/cari-admin/) and
+// "Pengaturan TariQ Pasang" (src/pasang-admin/) — into the editor panel.
 export async function renderAdmin(objects, settings) {
   renderObjectList(objects, (id) => selectObject(id, objects));
   bindAdminTabs();
@@ -41,6 +42,8 @@ export async function renderAdmin(objects, settings) {
   await renderKataAdminTab();
   // TepuQ Cari admin tab: settings only (it plays with the shared active objects).
   await renderCariAdminTab();
+  // TariQ Pasang admin tab: settings only (it plays with the shared active objects).
+  await renderPasangAdminTab();
 }
 
 export function reRenderAdmin() {
@@ -63,7 +66,7 @@ function bindAdminTabs() {
 }
 
 // Editor panel tabs: shared object editor, Gambar game settings, Kata settings,
-// TepuQ Cari settings.
+// TepuQ Cari settings, TariQ Pasang settings.
 function bindEditorTabs() {
   document.querySelectorAll('#editorTabs .tab').forEach((t) => {
     t.addEventListener('click', () => {
@@ -73,6 +76,7 @@ function bindEditorTabs() {
       document.getElementById('editorTabSettings').classList.toggle('hidden', t.dataset.editortab !== 'settings');
       document.getElementById('editorTabKataSettings').classList.toggle('hidden', t.dataset.editortab !== 'kata-settings');
       document.getElementById('editorTabCariSettings').classList.toggle('hidden', t.dataset.editortab !== 'cari-settings');
+      document.getElementById('editorTabPasangSettings').classList.toggle('hidden', t.dataset.editortab !== 'pasang-settings');
     });
   });
 }

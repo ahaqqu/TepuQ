@@ -217,8 +217,8 @@ body:not(.admin) #admin { display: none; }
 
 .tab.active { background: #4A90D9; color: #fff; }
 
-/* Four editor tabs (Objek, Game, Kata, TepuQ Cari) no longer fit on a phone in one
-   row: wrap instead of pushing "Editor Objek" off-screen. */
+/* Five editor tabs (Objek, Game, Kata, TepuQ Cari, TariQ Pasang) no longer fit on a phone
+   in one row: wrap instead of pushing "Editor Objek" off-screen. */
 #editorTabs { flex-wrap: wrap; }
 
 .settings-grid {

@@ -3,10 +3,10 @@
 ## Core Concepts
 
 ### TepuQ & TariQ
-The household app shell that hosts five games and a shared admin/sync layer. "TepuQ" means *tap* and "TariQ" means *drag*; together they are the product name. A player picks one game from the Game Picker, then plays that game.
+The household app shell that hosts six games and a shared admin/sync layer. "TepuQ" means *tap* and "TariQ" means *drag*; together they are the product name. A player picks one game from the Game Picker, then plays that game.
 
 ### Game Picker
-The top-level menu on the main page. Lists the installed games: TepuQ Gambar, TepuQ Cari, TariQ Kata, TepuQ Lari, and TepuQ Tembak. Choosing a game routes the player into that game; it is not a play-style.
+The top-level menu on the main page. Lists the installed games: TepuQ Gambar, TepuQ Cari, TariQ Pasang, TariQ Kata, TepuQ Lari, and TepuQ Tembak. Choosing a game routes the player into that game; it is not a play-style.
 
 ### TepuQ Gambar
 The original TepuQ card game: shows photo cards and speaks Indonesian names when the child taps or presses keys. Has two play modes, Bebas and Target, selected on the Gambar sub-picker. Formerly called just "TepuQ."
@@ -17,8 +17,11 @@ The spelling game: a word is shown as empty letter slots and the child drags sca
 ### TepuQ Cari
 The listen-and-find game: a name is spoken and the child taps its photo among a few photos. "Cari" means *find*. It has no content of its own — it plays with the objects switched on for TepuQ Gambar — and lives in `src/cari-game/`. It is the step between recognising a photo (TepuQ Gambar) and spelling its name (TariQ Kata), made for 2-year-olds.
 
+### TariQ Pasang
+The photo puzzle: a picture is cut into a few chunky pieces, a faded guide picture shows where each belongs, and the child drags the shuffled pieces onto their own places. "Pasang" means *fit/assemble*. It has no content of its own — it plays with the same pool as TepuQ Cari, the objects switched on for TepuQ Gambar that have a photo — and lives in `src/pasang-game/`. It is the step between understanding a spoken word (TepuQ Cari) and spelling its name (TariQ Kata), made for 2-year-olds.
+
 ### Celebration
-What a game does when the child succeeds, so the child feels encouraged and appreciated for playing. Every game celebrates. A small celebration follows each success; a milestone celebration is the bigger one that personally names the logged-in child, e.g. "Kamu hebat, Qila!" ("Kamu hebat!" when nobody is logged in). Milestones: TepuQ Target every 5th tap, TepuQ Cari every X correct taps, TariQ Kata at the end of a session.
+What a game does when the child succeeds, so the child feels encouraged and appreciated for playing. Every game celebrates. A small celebration follows each success; a milestone celebration is the bigger one that personally names the logged-in child, e.g. "Kamu hebat, Qila!" ("Kamu hebat!" when nobody is logged in). Milestones: TepuQ Target every 5th tap, TepuQ Cari every X correct taps, TariQ Pasang every X finished pictures, TariQ Kata at the end of a session.
 
 ### TepuQ Lari
 The 3D endless runner: the child runs as a bunny down three lanes, collecting stars and named objects (kucing, susu, pisang…) while dodging or clearing obstacles. Two play styles on its start overlay: **Main Terus** (no game over) and **3 Hati**. Lives in `src/lari-game/`; uses Three.js and is lazy-loaded from the Game Picker. No IndexedDB stores — Lari is self-contained.
@@ -27,7 +30,7 @@ The 3D endless runner: the child runs as a bunny down three lanes, collecting st
 The marble shooter: a toy-diorama Zuma-like game where the player aims a tarsius guardian, fires colored seed-shots, and matches 3+ marbles to pop them before they reach the Skull Cave. Lives as a standalone Three.js page at `public/tembak/` (own HTML/CSS/JS, vendored Three.js) and is launched from the Game Picker. "Tembak" means *shoot*.
 
 ### Play Mode
-A variant *within* a game. TepuQ Gambar has Bebas and Target. TariQ Kata currently has one play mode (spell the word) and TepuQ Cari has one (find the photo); the concept exists so future Kata variants can hang off the same Game → Play Mode structure.
+A variant *within* a game. TepuQ Gambar has Bebas and Target. TariQ Kata currently has one play mode (spell the word), TepuQ Cari has one (find the photo), and TariQ Pasang has one (assemble the picture); the concept exists so future Kata variants can hang off the same Game → Play Mode structure.
 
 ### Family
 A single household that uses TepuQ together. A Family is the unit of identity for cloud sync: all devices logged in with the same credentials share the same Family data. There is no per-person identity inside a Family.
@@ -89,7 +92,27 @@ One ask in TepuQ Cari: 2–4 photos are shown (default 3; parent setting "Jumlah
 ### Pool
 The photos TepuQ Cari may ask for: the objects switched on for TepuQ Gambar (`active`) that have a photo. The game needs at least two, otherwise it shows an empty state. The target rotates through the whole Pool before any repeat.
 
+## TariQ Pasang Concepts
+
+### Picture
+One puzzle in TariQ Pasang: an object's photo from the shared Pool, cut into 2, 4, or 6 rectangular Pieces (default 4; parent setting "Jumlah Potongan per Foto"). Pictures rotate through the whole Pool before any repeat.
+
+### Piece
+A chunky rectangle cut from the Picture. The child drags it from the Tray onto the Board; it snaps only into its own place and, once placed, stays there for good.
+
+### Board
+The faded guide picture with an empty outline for every Piece, showing where each Piece belongs. A Piece dropped on a wrong place bounces back to the Tray with a "boing"; a Piece dropped in empty space glides back silently.
+
+### Tray
+The holding area for the shuffled Pieces, with the same footprint as the Board: below the picture in portrait, beside it on wide screens, so the child moves Pieces across one to one.
+
+### Hint
+A silent help after 8 seconds without progress: one loose Piece and its own place pulse together for 2 seconds, repeating until the child places a Piece.
+
+### Milestone
+The big celebration after every X finished Pictures (default 3, parent setting "Rayakan Setiap"): the play area is hidden and the voice says "Kamu hebat, Qila!" ("Kamu hebat!" when nobody is logged in), with the same choreography as TepuQ Cari's milestone. Every finished Picture also gets a small celebration (confetti, success chime, the name spoken).
+
 ## Deployment
 
 ### Pages Project
-The single Cloudflare Pages project (`tepuq`) that serves the whole TepuQ & TariQ shell — TepuQ Gambar, TepuQ Cari, TariQ Kata, TepuQ Lari, and TepuQ Tembak — from one build. The project URL is the family-facing custom domain **`https://tepuq.ahaqqu.com`**; `https://tepuq.pages.dev` is the underlying Pages origin. There is one deploy per push to `main`; all games ship together.
+The single Cloudflare Pages project (`tepuq`) that serves the whole TepuQ & TariQ shell — TepuQ Gambar, TepuQ Cari, TariQ Pasang, TariQ Kata, TepuQ Lari, and TepuQ Tembak — from one build. The project URL is the family-facing custom domain **`https://tepuq.ahaqqu.com`**; `https://tepuq.pages.dev` is the underlying Pages origin. There is one deploy per push to `main`; all games ship together.
