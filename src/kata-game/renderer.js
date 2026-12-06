@@ -4,6 +4,7 @@
 // layout so the drag engine works in real pixels.
 
 import { scatterLetters } from './slots.js';
+import { isPhoneViewport, computePhoneLayout } from './layout.js';
 import { bindDrag, snapToSlot } from './drag-engine.js';
 
 // A fun, bright palette so each letter gets its own color — more engaging for a
@@ -55,6 +56,10 @@ export function clearStage() {
 export function renderWord(wordRecord, settings, state) {
   clearStage();
   if (!stage || !wordRecord) return;
+
+  // Phones use their own layout (layout.js, ADR 0010): the letters are sized
+  // independently of the targets so they stay big enough for a small finger.
+  const phone = isPhoneViewport(window.innerWidth, window.innerHeight);
 
   const word = wordRecord.word.toLowerCase();
   const letters = word.split('');
@@ -115,26 +120,37 @@ export function renderWord(wordRecord, settings, state) {
   // Defer measuring until the scatter area is laid out.
   requestAnimationFrame(() => {
     const area = { width: scatter.clientWidth, height: scatter.clientHeight };
-    const fit = fitTileSize(letters.length, area, sizes.letterSize);
-    // Keep the draggable letters the same size as the target slots so the
-    // toddler has a consistent visual target. The shared size is the smaller
-    // of the slot-row fit and the scatter-area fit, guaranteeing both fit.
-    const commonSize = Math.min(slotSize, fit.size);
-    stage.style.setProperty('--kata-slot-size', `${commonSize}px`);
-    stage.style.setProperty('--kata-tile-size', `${commonSize}px`);
-    slotRow.querySelectorAll('.kata-slot').forEach((slot) => {
-      slot.style.width = `${commonSize}px`;
-      slot.style.height = `${commonSize}px`;
-    });
+    let commonSize;
+    let origins;
+    if (phone) {
+      // Phones: the layout maths sizes the targets, the photo and the letters.
+      const layout = applyPhoneLayout({ scatter, slotRow, photo, backBtn, letters: letters.length, settings });
+      commonSize = layout.tileSize;
+      origins = scatterLetters(word, area, commonSize, Math.random, {
+        cells: layout.cells,
+      });
+    } else {
+      const fit = fitTileSize(letters.length, area, sizes.letterSize);
+      // Keep the draggable letters the same size as the target slots so the
+      // toddler has a consistent visual target. The shared size is the smaller
+      // of the slot-row fit and the scatter-area fit, guaranteeing both fit.
+      commonSize = Math.min(slotSize, fit.size);
+      stage.style.setProperty('--kata-slot-size', `${commonSize}px`);
+      stage.style.setProperty('--kata-tile-size', `${commonSize}px`);
+      slotRow.querySelectorAll('.kata-slot').forEach((slot) => {
+        slot.style.width = `${commonSize}px`;
+        slot.style.height = `${commonSize}px`;
+      });
 
-    // When the tiles had to shrink to fit, scatter them on a deterministic
-    // grid (shuffled into cells) so they can never spill onto the photo.
-    // A little extra spacing (TILE_GAP_RATIO) keeps the neon outlines from
-    // visually merging on small screens.
-    const origins = scatterLetters(word, area, commonSize, Math.random, {
-      gridFirst: fit.shrunk,
-      cellSize: fit.cellSize,
-    });
+      // When the tiles had to shrink to fit, scatter them on a deterministic
+      // grid (shuffled into cells) so they can never spill onto the photo.
+      // A little extra spacing (TILE_GAP_RATIO) keeps the neon outlines from
+      // visually merging on small screens.
+      origins = scatterLetters(word, area, commonSize, Math.random, {
+        gridFirst: fit.shrunk,
+        cellSize: fit.cellSize,
+      });
+    }
 
     letters.forEach((letter, tileIndex) => {
       const tile = document.createElement('div');
@@ -159,6 +175,12 @@ export function renderWord(wordRecord, settings, state) {
         snapDistance: () => settings.snapDistance,
         onSnap: (ti, si) => handleSnap(ti, si, state, settings, slotRow, scatter),
         onReject: (ti) => handleReject(ti, scatter),
+        // Slide-to-grab: a finger that starts on empty space (or the photo)
+        // and slides onto a letter picks that letter up. The whole stage is
+        // the slide area, so the first line of letters — which starts beside
+        // the back button — is covered too.
+        slideGrab: true,
+        slideArea: stage,
       });
       cleanups.push(cleanup);
     });
@@ -234,6 +256,68 @@ function fitTileSize(n, area, preferred) {
   }
   const cell = t * (1 + TILE_GAP_RATIO);
   return { size: Math.round(t), cellSize: Math.round(cell), shrunk: true };
+}
+
+// Phone layout (see layout.js and ADR 0010): size the targets, the photo and
+// the letters from the real CSS metrics, then write the sizes to the DOM.
+function applyPhoneLayout({ scatter, slotRow, photo, backBtn, letters, settings }) {
+  const metrics = readLayoutMetrics(slotRow);
+  // The letters live inside the letter area, which the stylesheet caps at
+  // 900px and centres on wide-but-short viewports, so its own width and its
+  // left edge are the reference — not the window's.
+  const areaLeft = scatter.getBoundingClientRect().left;
+  const layout = computePhoneLayout({
+    width: scatter.clientWidth + 2 * metrics.stagePad,
+    height: window.innerHeight,
+    letters,
+    letterSize: settings.letterSize || 90,
+    slotSize: settings.slotSize || 100,
+    photoHeight: photo ? photo.offsetHeight : 0,
+    buttonRight: backBtn.getBoundingClientRect().right - areaLeft,
+    // The letter area never renders shorter than its CSS min-height.
+    minScatterHeight: parseFloat(getComputedStyle(scatter).minHeight) || 0,
+    metrics,
+  });
+
+  stage.style.setProperty('--kata-slot-size', `${layout.slotSize}px`);
+  stage.style.setProperty('--kata-tile-size', `${layout.tileSize}px`);
+  slotRow.querySelectorAll('.kata-slot').forEach((slot) => {
+    slot.style.width = `${layout.slotSize}px`;
+    slot.style.height = `${layout.slotSize}px`;
+  });
+  // With two target rows, wrap after exactly slotsPerRow slots.
+  slotRow.style.flexWrap = layout.slotRows === 1 ? 'nowrap' : 'wrap';
+  slotRow.style.maxWidth = layout.slotRows === 1
+    ? 'none'
+    : `${layout.slotsPerRow * layout.slotSize + (layout.slotsPerRow - 1) * metrics.slotGap}px`;
+  // The photo keeps its stylesheet height unless the letters need the room.
+  if (photo) photo.style.setProperty('--kata-photo-h', `${layout.photoHeight}px`);
+
+  // A letter that snaps into a smaller target shrinks a little, so
+  // neighbouring placed letters keep clear of each other.
+  const placedSize = Math.min(layout.tileSize, 1.25 * (layout.slotSize + metrics.slotGap));
+  if (placedSize < layout.tileSize) {
+    scatter.style.setProperty('--kata-placed-scale', (placedSize / layout.tileSize).toFixed(4));
+  }
+  return layout;
+}
+
+// The CSS lengths the phone layout maths needs, read from the real elements
+// so the maths and the stylesheet cannot drift apart.
+function readLayoutMetrics(slotRow) {
+  const bottom = slotRow.parentElement;
+  const px = (value) => parseFloat(value) || 0;
+  const stageStyle = getComputedStyle(stage);
+  const bottomStyle = getComputedStyle(bottom);
+  const rowStyle = getComputedStyle(slotRow);
+  return {
+    stagePad: px(stageStyle.paddingTop),
+    stageGap: px(stageStyle.rowGap),
+    bottomPad: px(bottomStyle.paddingBottom),
+    bottomGap: px(bottomStyle.rowGap),
+    slotGap: px(rowStyle.columnGap),
+    slotRowGap: px(rowStyle.rowGap),
+  };
 }
 
 // Build the live slot list with centers (viewport coords) and filled state,

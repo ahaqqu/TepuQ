@@ -78,7 +78,8 @@ TepuQ/
 │   │   ├── index.js              # Game loop + state machine wiring
 │   │   ├── game-state.js         # LOADING/PLAYING/VICTORY state machine
 │   │   ├── slots.js              # Pure slot derivation + snap hit-testing
-│   │   ├── drag-engine.js        # Touch + mouse drag with magnetic snap
+│   │   ├── layout.js             # Phone layout maths: letter, target and photo sizes (pure)
+│   │   ├── drag-engine.js        # Touch + mouse drag with magnetic snap + slide-to-grab
 │   │   ├── renderer.js           # DOM: slots, tiles, photo, confetti, win screen
 │   │   └── audio.js              # TTS letters/word + success chime
 │   ├── cari-game/                # TepuQ Cari (listen-and-find game)
@@ -121,7 +122,7 @@ TepuQ/
 │   └── e2e/                      # Playwright (game, kata, cari, pasang, tembak, admin, sync, deploy smoke)
 ├── docs/
 │   ├── architecture.md           # This document
-│   ├── adr/                      # Architecture Decision Records (0001–0009)
+│   ├── adr/                      # Architecture Decision Records (0001–0010)
 │   └── assets-sources.md         # Starter media provenance/licensing
 ├── AGENTS.md                     # Agent & contributor guide
 ├── CONTEXT.md                    # Domain glossary (English)
@@ -135,6 +136,7 @@ TepuQ/
 - **One database, many stores.** `tepuq_db` (v10) holds `objects`, `settings`, `meta` (shared), plus `kata_settings`, `kata_progress`, `cari_settings` and `pasang_settings`. Since v7 there is no `kata_words` store: TariQ Kata reads its words from the shared `objects` store through `loadKataWordsFromObjects()` in `src/db.js` (ADR 0005). Each object carries `active` (Gambar, Cari and Pasang) and `kataEnabled` (Kata) toggles; multi-word names are auto-excluded from Kata.
 - **TepuQ Cari has no content of its own.** It plays with the objects switched on for TepuQ Gambar that have a photo, and keeps only its two settings in `cari_settings` (ADR 0008). TepuQ Target (every 5th tap), TariQ Kata (end of session), TepuQ Cari (every X-th correct tap) and TariQ Pasang (every X-th finished picture) celebrate the child by name.
 - **TariQ Pasang has no content of its own.** It plays with the same pool as TepuQ Cari (the objects switched on for TepuQ Gambar that have a photo) and imports TariQ Kata's drag engine unchanged (ADR 0009), keeping only its two settings in `pasang_settings`.
+- **TariQ Kata sizes phones separately.** On phones (shorter edge under 600 px) `src/kata-game/layout.js` computes letter, target and photo sizes together so the letters stay big enough for a small finger; tablets and desktops keep the original sizing. The shared drag engine (`drag-engine.js`) can pick up a tile from a slide that starts on empty space (`slideGrab`), used by both TariQ Kata and TariQ Pasang (ADR 0010).
 - **Browser-first.** Everything works offline with zero configuration. Cloud sync is an add-on, never a requirement.
 - **Starter media is cache-busted by `DB_VERSION`.** Starter images are served as plain URLs (`?v=<DB_VERSION>`); bumping the version in `src/config.js` invalidates stale caches for every browser on the next load.
 - **Mobile-safe input.** `src/gambar-game/input.js` only calls `preventDefault()` during actual gameplay; the mode picker and all native UI (forms, links, inputs) keep native click behavior (see AGENTS.md "Tap / Click Must Work on Mobile").

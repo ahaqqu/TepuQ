@@ -214,6 +214,10 @@ function bindPieceDrags() {
       snapDistance: () => snapDistanceFor(layout.pieceW, layout.pieceH),
       onSnap: handleSnap,
       onReject: handleReject,
+      // Slide-to-grab: a finger that starts on empty space in the play area
+      // and slides onto a piece picks it up, so a toddler does not have to
+      // hit the piece with the very first touch (same as TariQ Kata).
+      slideGrab: true,
     });
     dragCleanups.push(cleanup);
   });

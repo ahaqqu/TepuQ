@@ -21,6 +21,9 @@ export function buildSlots(word) {
 // instead of random attempts. This guarantees long words on short screens
 // never spill onto the photo below.
 //
+// opts.cells: ready-made positions (the phone layout computes them). The
+// letters are shuffled into them, exactly as into the gridFirst cells.
+//
 // opts.cellSize: optional spacing between tile centers. Defaults to tileSize
 // for backward compatibility; the renderer passes a slightly larger cell so
 // neon outlines have room on small screens.
@@ -36,6 +39,16 @@ export function scatterLetters(word, area, tileSize, rng = Math.random, opts = {
   const maxY = Math.max(minY, area.height - tileSize - pad);
 
   const order = shuffledIndices(letters.length, rng);
+
+  // opts.cells: ready-made positions (the phone layout computes them). The
+  // letters are shuffled into them, exactly as into the grid below.
+  if (opts.cells) {
+    const ordered = new Array(letters.length);
+    order.forEach((tileIndex, i) => {
+      ordered[tileIndex] = opts.cells[i];
+    });
+    return ordered;
+  }
 
   if (opts.gridFirst) {
     const cols = Math.max(1, Math.floor((maxX - minX) / cellSize) + 1);
@@ -119,6 +132,27 @@ export function findSnapSlot(tileLetter, tileCenter, slots, snapDistance) {
     const d = distance(tileCenter, slot.center);
     if (d <= snapDistance && d < bestDist) {
       best = slot.index;
+      bestDist = d;
+    }
+  }
+  return best;
+}
+
+// Which tile a sliding finger should pick up: the first whose box, grown by
+// `margin` px on every side, contains the point. When two grown boxes overlap,
+// the box whose real edge is nearest to the point wins. `boxes` is a list of
+// viewport rectangles [{left, top, right, bottom}]. Returns the index in
+// `boxes`, or -1 when the point is outside every grown box.
+export function tileAtPoint(point, boxes, margin = 0) {
+  let best = -1;
+  let bestDist = Infinity;
+  for (let index = 0; index < boxes.length; index++) {
+    const box = boxes[index];
+    const dx = Math.max(box.left - point.x, 0, point.x - box.right);
+    const dy = Math.max(box.top - point.y, 0, point.y - box.bottom);
+    const d = Math.hypot(dx, dy);
+    if (d <= margin && d < bestDist) {
+      best = index;
       bestDist = d;
     }
   }
