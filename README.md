@@ -2,12 +2,13 @@
 
 TepuQ & TariQ adalah permainan browser sederhana untuk anak 15 bulan ke atas yang belajar mengenal objek, suara, kata, dan koordinasi tangan–penglihatan. "TepuQ" berarti *tap* (ketuk) dan "TariQ" berarti *drag* (tarik).
 
-Halaman utama menampilkan **Game Picker** — menu untuk memilih salah satu dari lima game:
+Halaman utama menampilkan **Game Picker** — menu untuk memilih salah satu dari enam game:
 
 - **TepuQ Gambar** — permainan kartu foto dengan dua mode bermain:
   - **TepuQ Bebas** — anak menekan tombol keyboard atau mengetuk layar mana saja. Kartu foto muncul dengan suara.
   - **TepuQ Target** — anak harus mengetuk kartu fotonya untuk melanjutkan ke objek berikutnya.
 - **TepuQ Cari** — permainan cari gambar untuk anak 2 tahun: game menyebut nama sebuah objek dan anak mengetuk fotonya di antara beberapa foto. Mengetuk foto yang salah hanya membuat fotonya meredup. Setiap 5 ketukan benar, perayaan besar memuji anak dengan namanya, misalnya "Kamu hebat, Qila!" (atau "Kamu hebat!" jika belum login).
+- **TariQ Pasang** — permainan puzzle foto untuk anak 2 tahun: foto dipotong menjadi 2, 4, atau 6 kepingan dan anak menyeret tiap kepingan ke tempatnya pada gambar panduan yang samar. Kepingan yang dijatuhkan di tempat salah memantul kembali. Setiap foto selesai dirayakan, dan setiap 3 foto selesai, perayaan besar memuji anak dengan namanya, misalnya "Kamu hebat, Qila!" (atau "Kamu hebat!" jika belum login).
 - **TariQ Kata** — permainan mengeja: sebuah kata tampil sebagai kotak-kotak huruf kosong dengan fotonya, dan anak menyeret huruf-huruf yang tersebar ke kotak yang tepat. Huruf yang benar menempel dan berubah hijau; menyelesaikan sesi menampilkan layar kemenangan.
 - **TepuQ Lari** — permainan lari 3D: anak berlari sebagai kelinci, mengumpulkan bintang dan benda (kucing, susu, pisang…), serta menghindari rintangan. Bisa dimainkan terus-menerus atau dengan 3 hati.
 - **TepuQ Tembak** — permainan marble shooter 3D: bidik penjaga tarsius, tembak bola berwarna, cocokkan 3+ untuk meledak, dan jaga agar marbles tidak sampai ke Skull Cave. Berjalan di halaman tersendiri (`/tembak/`).
@@ -38,10 +39,11 @@ Buka di browser:
 - Atur kecepatan, pitch, dan volume suara TTS Bahasa Indonesia.
 - Atur tombol cepat (key binding) untuk objek tertentu.
 - Atur mode yang tersedia dan mode layar penuh.
-- Atur toggle "Aktif di TepuQ Gambar & TepuQ Cari" per objek untuk memilih objek mana yang menjadi gambar di TepuQ Gambar dan TepuQ Cari.
+- Atur toggle "Aktif di TepuQ Gambar, TepuQ Cari & TariQ Pasang" per objek untuk memilih objek mana yang menjadi gambar di TepuQ Gambar, TepuQ Cari, dan TariQ Pasang.
 - Atur toggle "Aktif di TariQ Kata" per objek untuk memilih objek mana yang menjadi kata di TariQ Kata.
 - Atur pengaturan TariQ Kata: ukuran huruf/kotak, jarak snap, dan panjang sesi.
 - Atur pengaturan TepuQ Cari: jumlah foto per ronde (2–4) dan setiap berapa ketukan benar perayaan besar dimainkan.
+- Atur pengaturan TariQ Pasang: jumlah potongan per foto (2, 4, atau 6) dan setiap berapa foto selesai perayaan besar dimainkan.
 - Export data ke ZIP (`tepuq-data.zip`) untuk backup.
 - Import ZIP untuk memindahkan data antar browser atau perangkat.
 

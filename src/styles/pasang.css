@@ -1,0 +1,291 @@
+/* TariQ Pasang game styles: drag-and-assemble photo puzzle. A faded guide
+   picture (the board) shows where every piece belongs; the shuffled pieces
+   wait in a tray with the same footprint. Sizes and positions are measured
+   per picture by src/pasang-game/renderer.js as play-area px, so this sheet
+   only shapes the pieces; the element/class names follow the DOM built by
+   src/pasang-game/renderer.js. */
+
+:root {
+  --pasang-text: #1e293b;
+}
+
+#pasangStage {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1vmin;
+  padding: 2vmin;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  /* The play area itself opts out of browser gestures for dragging; buttons
+     keep normal taps, only the double-tap zoom delay switched off. */
+  touch-action: manipulation;
+  overscroll-behavior: none;
+  background: linear-gradient(135deg, #ffefc9 0%, #ffdee8 35%, #d2f1ea 70%, #e2e0ff 100%);
+  z-index: 26; /* above #backTrigger (z-index 25) so the back button is clickable */
+}
+
+/* Back-to-menu button (same look as TepuQ Cari's) */
+.pasang-back-btn {
+  position: absolute;
+  top: 3vmin;
+  left: 3vmin;
+  font-family: var(--font);
+  font-size: clamp(16px, 2.6vmin, 22px);
+  padding: 12px 22px;
+  min-height: 60px;
+  min-width: 60px;
+  background: rgba(255,255,255,0.92);
+  border: none;
+  border-radius: 16px;
+  cursor: pointer;
+  color: var(--pasang-text);
+  font-weight: 700;
+  z-index: 30;
+  box-shadow: 0 3px 8px rgba(0,0,0,0.12);
+}
+.pasang-back-btn:hover { background: #fff; }
+
+/* ---- Round speaker button: tap to hear the name again ------------------- */
+.pasang-top {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.pasang-prompt {
+  width: clamp(64px, 12vmin, 96px);
+  height: clamp(64px, 12vmin, 96px);
+  border-radius: 50%;
+  border: none;
+  background: rgba(255,255,255,0.92);
+  box-shadow: 0 3px 8px rgba(0,0,0,0.12);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(32px, 6vmin, 48px);
+  line-height: 1;
+}
+.pasang-prompt:hover { background: #fff; }
+/* The button bounces while the name is being said. */
+.pasang-prompt--speaking {
+  animation: pasang-prompt-bounce 0.4s ease-in-out infinite alternate;
+}
+
+@keyframes pasang-prompt-bounce {
+  from { transform: scale(1); }
+  to { transform: scale(1.15); }
+}
+
+/* ---- Play area: board + tray, everything positioned in px --------------- */
+.pasang-area {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  /* The drag engine needs a raw pointer stream: no scroll/zoom on touches. */
+  touch-action: none;
+}
+
+.pasang-board,
+.pasang-tray {
+  position: absolute;
+}
+
+/* Soft panel drawn behind the tray cells (visual only). */
+.pasang-tray {
+  background: rgba(255,255,255,0.45);
+  border-radius: 18px;
+  box-shadow: inset 0 0 0 2px rgba(255,255,255,0.6);
+}
+
+/* Slots: a dashed outline around a faded crop of the piece that belongs
+   there. The outline is inset so the slot keeps the piece's exact box. */
+.pasang-slot {
+  position: absolute;
+  overflow: hidden;
+  border-radius: 10px;
+  background: rgba(255,255,255,0.55);
+  outline: 2px dashed rgba(30,41,59,0.35);
+  outline-offset: -2px;
+}
+
+.pasang-slot-img {
+  position: absolute;
+  max-width: none; /* the reset caps images at 100%; the crop must overflow */
+  opacity: 0.3;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+}
+
+.pasang-slot.filled { outline-color: transparent; }
+
+/* Whole photo, hidden until the picture is complete, then it pops in. */
+.pasang-board-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: none;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.pasang-board.pasang-complete .pasang-slot {
+  outline-color: transparent;
+  transition: opacity 0.4s ease;
+  opacity: 0;
+}
+
+.pasang-board.pasang-complete .pasang-board-photo {
+  display: block;
+  animation: pasang-photo-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+@keyframes pasang-photo-pop {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* ---- Pieces: chunky white-framed crops of the photo --------------------- */
+.pasang-piece {
+  position: absolute;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #fff;
+  /* Chunky white border as an inset ring: it decorates without shifting the
+     crop, and the piece keeps the slot's exact box for the snap math. */
+  box-shadow: inset 0 0 0 3px #fff, 0 3px 8px rgba(0,0,0,0.22);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+.pasang-piece:active { cursor: grabbing; }
+
+.pasang-piece-photo {
+  position: absolute;
+  max-width: none; /* the reset caps images at 100%; the crop must overflow */
+  pointer-events: none; /* the piece itself stays the drag target */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  /* Pop in on the inner img: the engine scales the piece itself during a
+     drag, so the two transforms must never fight. */
+  animation: pasang-piece-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+
+@keyframes pasang-piece-pop {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.pasang-piece.placed {
+  pointer-events: none; /* placed pieces are there for good */
+  cursor: default;
+}
+
+.pasang-piece.dragging { z-index: 50; }
+
+/* The glide back to the tray after a rejected drop (removed after 250ms). */
+.pasang-piece--returning {
+  transition: left 0.25s ease-out, top 0.25s ease-out;
+}
+
+/* ---- Hint: a loose piece and its place pulse together -------------------- */
+.pasang-piece.pasang-hint:not(.dragging),
+.pasang-slot.pasang-hint {
+  /* A gentle brightness pulse (three 0.6s beats): it never touches
+     transform, so it cannot fight the drag engine. */
+  animation: pasang-hint-pulse 0.6s ease-in-out 3;
+}
+
+@keyframes pasang-hint-pulse {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.4); }
+}
+
+/* ---- Milestone celebration ------------------------------------------------ */
+/* The big overlay is the only thing on screen: hide the play area and the
+   speaker button, keep the back button. `visibility` (not `display`) keeps
+   the board's layout measurable during the pause. */
+#pasangStage[data-phase="milestone"] .pasang-area,
+#pasangStage[data-phase="milestone"] .pasang-top {
+  visibility: hidden;
+}
+
+.pasang-celebration {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2vmin;
+  z-index: 35; /* above the board and the buttons (30), below the confetti (40) */
+  pointer-events: none;
+  text-align: center;
+  animation: celebrationIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.pasang-celebration__text {
+  font-size: clamp(32px, 8vmin, 72px);
+  font-weight: 900;
+  color: #fff;
+  text-shadow:
+    0 2px 0 #ff6b6b,
+    0 4px 0 #ffd93d,
+    0 6px 0 #4ecdc4,
+    0 8px 16px rgba(0,0,0,0.35);
+  animation: celebrateText 0.8s ease-in-out infinite alternate;
+}
+.pasang-celebration__line { display: inline-block; }
+
+.pasang-celebration__emoji {
+  font-size: clamp(48px, 12vmin, 120px);
+  animation: emojiBounce 0.7s ease-in-out infinite alternate;
+  filter: drop-shadow(0 0.4vmin 1vmin rgba(0,0,0,0.25));
+}
+
+/* ---- Empty state ---------------------------------------------------------- */
+.pasang-empty {
+  text-align: center;
+  color: var(--pasang-text);
+  margin-top: 20vmin;
+}
+.pasang-empty a {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 12px 24px;
+  background: #6366f1;
+  color: #fff;
+  border-radius: 12px;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+/* ---- Keyboard focus (buttons) --------------------------------------------- */
+.pasang-prompt:focus-visible,
+.pasang-back-btn:focus-visible {
+  outline: 4px solid #6366f1;
+  outline-offset: 4px;
+}
+
+/* Phones: smaller back button, same as TepuQ Cari's. */
+@media (max-width: 640px) {
+  .pasang-back-btn {
+    font-size: 14px;
+    padding: 8px 14px;
+    min-height: 44px;
+    min-width: 44px;
+    border-radius: 12px;
+  }
+}

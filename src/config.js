@@ -7,7 +7,8 @@ export const DB_NAME = 'tepuq_db';
 // drops the `kata_words` store — one shared word/photo library for both games.
 // v8 re-encodes all starter images from JPEG to WebP (quality 75).
 // v9 adds the TepuQ Cari settings store (cari_settings).
-export const DB_VERSION = 9;
+// v10 adds the TariQ Pasang settings store (pasang_settings).
+export const DB_VERSION = 10;
 
 export const DEFAULT_SETTINGS = {
   backgroundStyle: 'combined',
@@ -102,4 +103,14 @@ export const CARI_DB_STORES = {
 export const CARI_DEFAULT_SETTINGS = {
   choices: 3,          // photos per round (2-4); the child taps the named one
   celebrateEvery: 5,   // correct taps between milestone celebrations (2-10)
+};
+
+// TariQ Pasang (photo puzzle) defaults. See ADR 0009.
+export const PASANG_DB_STORES = {
+  settings: 'pasang_settings',
+};
+
+export const PASANG_DEFAULT_SETTINGS = {
+  pieces: 4,          // photo pieces per puzzle (2, 4 or 6)
+  celebrateEvery: 3,  // finished puzzles between milestone celebrations (2-10)
 };

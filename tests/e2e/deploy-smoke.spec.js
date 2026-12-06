@@ -164,6 +164,44 @@ test.describe('Post-deploy smoke tests', () => {
     });
   });
 
+  test('TariQ Pasang shows four pieces and snaps a dragged piece', async ({ page }) => {
+    await Given('the game is opened on the deployed site', async () => {
+      await page.goto('/');
+      await expect(page.locator('#gamePicker')).toBeVisible();
+    });
+
+    await When('the user picks TariQ Pasang', async () => {
+      await page.locator('#btnGamePasang').click({ force: true });
+      await expect(page.locator('#pasangStage')).toBeVisible();
+      await expect(page.locator('#pasangStage')).toHaveAttribute('data-phase', 'playing');
+    });
+
+    await Then('four pieces are shown, each using a default HTTP starter image', async () => {
+      await expect(page.locator('#pasangStage .pasang-piece')).toHaveCount(4);
+      const srcs = await page.locator('#pasangStage .pasang-piece-photo').evaluateAll((imgs) =>
+        imgs.map((img) => img.getAttribute('src'))
+      );
+      srcs.forEach((src) => {
+        expect(src).toMatch(/assets\/starter\/.+\.webp/);
+        expect(src).not.toMatch(/^blob:/);
+      });
+    });
+
+    await When('the child drags the first piece to its slot', async () => {
+      const pieceBox = await page.locator('#pasangStage .pasang-piece[data-piece-index="0"]').boundingBox();
+      const slotBox = await page.locator('#pasangStage .pasang-slot[data-slot-index="0"]').boundingBox();
+      await page.mouse.move(pieceBox.x + pieceBox.width / 2, pieceBox.y + pieceBox.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(slotBox.x + slotBox.width / 2, slotBox.y + slotBox.height / 2, { steps: 10 });
+      await page.mouse.up();
+    });
+
+    await Then('the piece counts as placed', async () => {
+      await expect(page.locator('#pasangStage')).toHaveAttribute('data-placed', '1');
+      await expect(page.locator('#pasangStage .pasang-piece[data-piece-index="0"]')).toHaveClass(/placed/);
+    });
+  });
+
   test('TepuQ Lari boots the 3D runner start overlay from the Game Picker', async ({ page }) => {
     await Given('the game is opened on the deployed site', async () => {
       await page.goto('/');

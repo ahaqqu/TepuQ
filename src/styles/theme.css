@@ -88,6 +88,7 @@
 .mode-btn:nth-child(3) { animation-delay: 0.8s; }
 .mode-btn:nth-child(4) { animation-delay: 1.2s; }
 .mode-btn:nth-child(5) { animation-delay: 1.6s; }
+.mode-btn:nth-child(6) { animation-delay: 2s; }
 
 @keyframes buttonPulse {
   0%, 100% { transform: scale(1); box-shadow: 0 0 0 rgba(255,255,255,0); }
@@ -104,6 +105,7 @@
 .mode-btn:nth-child(3) .mode-icon { animation-delay: 1s; }
 .mode-btn:nth-child(4) .mode-icon { animation-delay: 1.5s; }
 .mode-btn:nth-child(5) .mode-icon { animation-delay: 2s; }
+.mode-btn:nth-child(6) .mode-icon { animation-delay: 2.5s; }
 
 @keyframes iconBob {
   0%, 100% { transform: translateY(0); }
@@ -495,4 +497,40 @@
 
 .effect-flash {
   background: #fff;
+}
+
+/* Phones held sideways (short landscape viewport): show all six picker
+   buttons in ONE centred row. --pick is capped by the row budget
+   (6 buttons + 5 gaps of 0.14 pick across the picker's 20px side padding),
+   so the squares only shrink as much as the row needs. Labels, icons,
+   padding and gaps scale with --pick; the subtitle is hidden. */
+@media (orientation: landscape) and (max-height: 500px) {
+  #gamePicker {
+    --pick: min(34vmin, calc((100vw - 40px) / 6.7));
+  }
+
+  /* The doubled class out-ranks kata.css's later-imported
+     `#gamePicker .mode-buttons { gap: 18px }`. */
+  #gamePicker .mode-buttons.mode-buttons {
+    flex-wrap: nowrap;
+    gap: calc(var(--pick) * 0.14);
+  }
+
+  #gamePicker .mode-btn {
+    width: var(--pick);
+    height: var(--pick);
+    font-size: calc(var(--pick) * 0.12);
+    gap: calc(var(--pick) * 0.05);
+    padding: calc(var(--pick) * 0.02);
+    margin-bottom: 0;
+  }
+
+  #gamePicker .mode-btn small {
+    display: none;
+  }
+
+  #gamePicker .mode-icon {
+    font-size: calc(var(--pick) * 0.28);
+    line-height: 1;
+  }
 }

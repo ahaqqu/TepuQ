@@ -4,7 +4,7 @@ import {
   KATA_DEFAULT_SETTINGS,
   KATA_DEFAULT_PROGRESS,
 } from './config.js';
-import { CARI_DB_STORES, CARI_DEFAULT_SETTINGS } from './config.js';
+import { CARI_DB_STORES, CARI_DEFAULT_SETTINGS, PASANG_DB_STORES, PASANG_DEFAULT_SETTINGS } from './config.js';
 
 let db = null;
 
@@ -46,6 +46,10 @@ export async function initDB() {
       // TepuQ Cari settings store (added in DB_VERSION 9). See ADR 0008.
       if (!d.objectStoreNames.contains(CARI_DB_STORES.settings)) {
         d.createObjectStore(CARI_DB_STORES.settings, { keyPath: 'key' });
+      }
+      // TariQ Pasang settings store (added in DB_VERSION 10). See ADR 0009.
+      if (!d.objectStoreNames.contains(PASANG_DB_STORES.settings)) {
+        d.createObjectStore(PASANG_DB_STORES.settings, { keyPath: 'key' });
       }
       // v7 migration: existing objects gain the Kata toggle (true unless the
       // name is multi-word and therefore not spellable).
@@ -467,4 +471,47 @@ async function reconcileCariSettings(stored) {
     return fresh;
   }
   return { ...CARI_DEFAULT_SETTINGS, ...stored };
+}
+
+// ---- TariQ Pasang data access -------------------------------------------
+// TariQ Pasang owns one store (pasang_settings) inside the shared tepuq_db. Its
+// photo pool is NOT a separate store: it plays with the shared `objects` store.
+// Settings stay per-Device like Kata's (not part of the sync payload).
+
+export function getPasangSettings() {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([PASANG_DB_STORES.settings], 'readonly');
+    const req = tx.objectStore(PASANG_DB_STORES.settings).get('pasang_settings');
+    req.onsuccess = () => {
+      const s = req.result || {};
+      delete s.key;
+      resolve(s);
+    };
+    req.onerror = () => reject(req.error);
+  });
+}
+
+export function putPasangSettings(s) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([PASANG_DB_STORES.settings], 'readwrite');
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.objectStore(PASANG_DB_STORES.settings).put({ key: 'pasang_settings', ...s });
+  });
+}
+
+// Load TariQ Pasang settings for the game/admin, mirroring loadCariSettings().
+export async function loadPasangSettings() {
+  return reconcilePasangSettings(await getPasangSettings());
+}
+
+// Same default-vs-user reconciliation pattern as Gambar's reconcileSettings:
+// until the parent saves TariQ Pasang settings explicitly, keep them on the defaults.
+async function reconcilePasangSettings(stored) {
+  if (stored._source !== 'user') {
+    const fresh = { ...PASANG_DEFAULT_SETTINGS, _source: 'default' };
+    await putPasangSettings(fresh);
+    return fresh;
+  }
+  return { ...PASANG_DEFAULT_SETTINGS, ...stored };
 }

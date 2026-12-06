@@ -1,17 +1,18 @@
 // Top-level Game Picker: shows the installed games (TepuQ Gambar, TepuQ Cari,
-// TariQ Kata, TepuQ Lari, TepuQ Tembak) and routes the player into the chosen
-// game. This is the first menu level; TepuQ Gambar then shows its existing
-// Bebas/Target sub-picker (mode-manager.js). TepuQ Tembak is a standalone page
-// at /tembak/ (Three.js). See ADR 0002.
+// TariQ Pasang, TariQ Kata, TepuQ Lari, TepuQ Tembak) and routes the player
+// into the chosen game. This is the first menu level; TepuQ Gambar then shows
+// its existing Bebas/Target sub-picker (mode-manager.js). TepuQ Tembak is a
+// standalone page at /tembak/ (Three.js). See ADR 0002.
 
 import { initGame, destroyGame } from './gambar-game/mode-manager.js';
 import { bindGameInput, unbindGameInput } from './gambar-game/input.js';
 import { initKata, destroyKata } from './kata-game/index.js';
 import { initCari, destroyCari } from './cari-game/index.js';
-import { loadKataData, loadCariSettings } from './db.js';
+import { initPasang, destroyPasang } from './pasang-game/index.js';
+import { loadKataData, loadCariSettings, loadPasangSettings } from './db.js';
 import { playSfx, unlockSpeechForGameplay } from './speech.js';
 
-let currentGame = null; // 'gambar' | 'cari' | 'kata' | 'lari' | null
+let currentGame = null; // 'gambar' | 'cari' | 'pasang' | 'kata' | 'lari' | null
 let gambarInputCleanup = null;
 // Lari is lazy-loaded (Three.js) so the shell's first paint stays light.
 let destroyLariFn = null;
@@ -24,9 +25,11 @@ export function initGamePicker(appState) {
   const btnTembak = document.getElementById('btnGameTembak');
   if (!picker || !btnGambar || !btnKata) return;
   const btnCari = document.getElementById('btnGameCari');
+  const btnPasang = document.getElementById('btnGamePasang');
 
   btnGambar.onclick = () => startGambar(appState);
   if (btnCari) btnCari.onclick = () => startCari(appState);
+  if (btnPasang) btnPasang.onclick = () => startPasang(appState);
   btnKata.onclick = () => startKata(appState);
   if (btnLari) btnLari.onclick = () => startLari();
   // Tembak is a real link (native mobile tap); only play the pick sound.
@@ -36,13 +39,17 @@ export function initGamePicker(appState) {
     });
   }
 
-  // Kata's and TepuQ Cari's in-game back buttons dispatch these events to
-  // avoid a circular import.
+  // Kata's, TepuQ Cari's and TariQ Pasang's in-game back buttons dispatch
+  // these events to avoid a circular import.
   window.addEventListener('tepuq:kata-back-to-menu', () => {
     playSfx('assets/sfx/back-menu.mp3', 0.7);
     showGamePicker();
   });
   window.addEventListener('tepuq:cari-back-to-menu', () => {
+    playSfx('assets/sfx/back-menu.mp3', 0.7);
+    showGamePicker();
+  });
+  window.addEventListener('tepuq:pasang-back-to-menu', () => {
     playSfx('assets/sfx/back-menu.mp3', 0.7);
     showGamePicker();
   });
@@ -60,11 +67,13 @@ export function showGamePicker() {
   const modePicker = document.getElementById('modePicker');
   const kataStage = document.getElementById('kataStage');
   const cariStage = document.getElementById('cariStage');
+  const pasangStage = document.getElementById('pasangStage');
   const lariStage = document.getElementById('lariStage');
   if (picker) picker.classList.remove('hidden');
   if (modePicker) modePicker.classList.add('hidden');
   if (kataStage) kataStage.classList.add('hidden');
   if (cariStage) cariStage.classList.add('hidden');
+  if (pasangStage) pasangStage.classList.add('hidden');
   if (lariStage) lariStage.classList.add('hidden');
   currentGame = null;
 }
@@ -106,6 +115,21 @@ async function startCari(appState) {
   await initCari(appState.objects, settings, appState.settings);
 }
 
+async function startPasang(appState) {
+  playSfx('assets/sfx/select-game.mp3');
+  // iOS only unlocks speech inside a user gesture, so warm it up before the
+  // first await (the same call TepuQ Gambar makes when a mode starts).
+  unlockSpeechForGameplay();
+  const picker = document.getElementById('gamePicker');
+  if (picker) picker.classList.add('hidden');
+  const pasangStage = document.getElementById('pasangStage');
+  if (pasangStage) pasangStage.classList.remove('hidden');
+  currentGame = 'pasang';
+  const settings = await loadPasangSettings();
+  // TariQ Pasang reuses Gambar's shared speech settings for TTS rate/pitch/volume.
+  await initPasang(appState.objects, settings, appState.settings);
+}
+
 async function startLari() {
   playSfx('assets/sfx/select-game.mp3');
   const picker = document.getElementById('gamePicker');
@@ -122,6 +146,9 @@ async function startLari() {
 function destroyCurrentGame() {
   if (currentGame === 'cari') {
     destroyCari();
+  }
+  if (currentGame === 'pasang') {
+    destroyPasang();
   }
   if (currentGame === 'kata') {
     destroyKata();
