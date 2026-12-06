@@ -85,6 +85,7 @@ TepuQ/
 │   ├── cari-game/                # TepuQ Cari (listen-and-find game)
 │   │   ├── index.js              # Game loop: rounds, timers, celebrations
 │   │   ├── game-state.js         # Pool, rounds, taps, milestone (pure, no DOM)
+│   │   ├── selection.js          # Release-based, single-finger selection tracker (pure, no DOM)
 │   │   └── renderer.js           # DOM: speaker button, photo board, overlay, empty state
 │   ├── pasang-game/              # TariQ Pasang (photo puzzle)
 │   │   ├── index.js              # Game loop: pieces, hints, celebrations

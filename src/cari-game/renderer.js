@@ -4,7 +4,12 @@
 // exactly, so the element/class names here are the stylesheet contract.
 
 import { gridFor, fitTileSize } from './game-state.js';
+import { createCariSelectionTracker } from './selection.js';
 import { getPlaceholder } from '../utils.js';
+
+// Toddler-safe selection (see ./selection.js): photos are chosen where a
+// finger LIFTS, and only when that finger is the only one on the screen.
+const selection = createCariSelectionTracker();
 
 let stage = null;
 let backBtn = null;
@@ -28,6 +33,15 @@ export function initCariRenderer(container, { onCardTap, onReplay, onBackToMenu 
   onBackToMenuCb = onBackToMenu;
   stage = container;
   clearCariStage();
+  selection.reset();
+
+  // Selection listens for presses anywhere on the stage (a finger may start
+  // on empty space and slide onto a photo) and decides on release. pointerup
+  // is also tracked on window so a finger lifted past the stage edge still
+  // resolves. Native clicks keep working: nothing here preventDefaults.
+  stage.addEventListener('pointerdown', onStagePointerDown);
+  window.addEventListener('pointerup', onStagePointerUp);
+  window.addEventListener('pointercancel', onStagePointerCancel);
 
   // Back-to-menu button (top-left, toddler-safe minimum size).
   backBtn = document.createElement('button');
@@ -71,6 +85,7 @@ export function initCariRenderer(container, { onCardTap, onReplay, onBackToMenu 
 }
 
 export function clearCariStage() {
+  unbindSelection();
   revokeUrls(objectUrls);
   objectUrls = [];
   if (stage) {
@@ -197,9 +212,41 @@ function createCard(obj, index) {
   img.draggable = false;
   setPhotoSource(img, obj);
   card.appendChild(img);
-  card.addEventListener('click', (event) => onCardTapCb?.(obj.id, card, event));
   return card;
 }
+
+// ---- Release-based selection (toddler-safe) --------------------------------
+// Toddlers touch with several fingers at once and their fingers slide, so a
+// photo is never chosen on touch-down or on click: the tracker (selection.js)
+// decides on pointerup, where the finger lifted, and only when that finger
+// was the only one on the screen.
+
+function onStagePointerDown(e) {
+  // Same guard as the drag engine: only the left mouse button counts.
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  selection.down(e.pointerId);
+}
+
+function onStagePointerUp(e) {
+  if (!selection.up(e.pointerId)) return;
+  // Where the finger LIFTED decides, so a finger that slid onto a photo from
+  // empty space still finds it.
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  const card = el?.closest?.('.cari-card');
+  if (card) onCardTapCb?.(card.dataset.objectId, card, e);
+}
+
+function onStagePointerCancel(e) {
+  selection.cancel(e.pointerId);
+}
+
+function unbindSelection() {
+  stage?.removeEventListener('pointerdown', onStagePointerDown);
+  window.removeEventListener('pointerup', onStagePointerUp);
+  window.removeEventListener('pointercancel', onStagePointerCancel);
+  selection.reset();
+}
+
 
 // Photo source, the same rule as TepuQ Gambar's cards: a custom imageBlob wins
 // (temporary object URL, revoked when the stage is cleared), otherwise the

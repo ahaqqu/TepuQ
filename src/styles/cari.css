@@ -21,9 +21,11 @@
   overflow: hidden;
   user-select: none;
   -webkit-user-select: none;
-  /* Cards are plain buttons: taps need no custom touch handling, only the
-     double-tap zoom delay switched off. */
-  touch-action: manipulation;
+  /* Selection happens where a finger lifts (it may start on empty space and
+     slide onto a photo), so the stage never hands a touch to scroll/zoom:
+     that would pointercancel the gesture and lose the release. `none` on the
+     stage covers every touch that starts on it, cards included. */
+  touch-action: none;
   overscroll-behavior: none;
   background: linear-gradient(135deg, #fff3c4 0%, #ffe0e9 35%, #cdf2ec 70%, #e5d8ff 100%);
   z-index: 26; /* above #backTrigger (z-index 25) so the back button is clickable */
