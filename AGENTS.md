@@ -58,7 +58,8 @@ TepuQ/
 │   │   ├── index.js        # game loop + state machine
 │   │   ├── game-state.js   # Kata state machine (LOADING/PLAYING/VICTORY)
 │   │   ├── slots.js        # slot derivation + snap hit-testing (pure)
-│   │   ├── drag-engine.js  # touch+mouse drag with magnetic snap (shared with TariQ Pasang)
+│   │   ├── layout.js       # phone layout maths: letter, target and photo sizes (pure)
+│   │   ├── drag-engine.js  # touch+mouse drag, magnetic snap, slide-to-grab (shared with TariQ Pasang)
 │   │   ├── renderer.js     # DOM: slots, tiles, photo, confetti, win screen
 │   │   └── audio.js        # TTS letters/word + success chime
 │   ├── cari-game/          # TepuQ Cari (listen-and-find game) modules (Cari-only)
@@ -111,7 +112,7 @@ TepuQ/
 │   └── e2e/                # Playwright tests
 ├── docs/
 │   ├── architecture.md     # architecture, tech stack, structure, sync mechanism
-│   ├── adr/                # Architecture Decision Records (0001-0009)
+│   ├── adr/                # Architecture Decision Records (0001-0010)
 │   └── assets-sources.md   # starter media provenance + licenses
 ├── AGENTS.md               # this file
 ├── CONTEXT.md              # domain glossary (English)
@@ -158,9 +159,9 @@ After any change, verify at least these default-setting flows:
 3. See the **Game Picker** with TepuQ Gambar, TepuQ Cari, TariQ Pasang, TariQ Kata, TepuQ Lari, and TepuQ Tembak buttons.
 4. Click **TepuQ Gambar** → see the Bebas/Target sub-picker → click **TepuQ Bebas** → press any key → a card appears and audio speaks.
 5. Long-press top-left corner → return to mode picker; "Pilih Game" returns to the Game Picker.
-6. Click **TariQ Kata** → a word appears with its shared photo, empty slots, and scattered letter tiles → drag a letter into its slot → it snaps and turns green.
+6. Click **TariQ Kata** → a word appears with its shared photo, empty slots, and scattered letter tiles → drag a letter into its slot → it snaps and turns green → on a phone-sized viewport the letters are much bigger than the targets → touch empty space and slide onto a letter: it follows the finger and can be dropped into its slot.
 7. Click **TepuQ Cari** → three photos pop in and a name is spoken → tap a wrong photo: it dims, a "boing" plays and the name is repeated → tap the right photo: confetti, the chime, and the next round → after five correct taps the big celebration shows and says "Kamu hebat!" (with the child's name after a cloud login).
-8. Click **TariQ Pasang** → a faded guide picture appears with an empty outline for each piece and the shuffled pieces wait in a tray, and the name is spoken → drag a piece into its own place: it snaps in → drop a piece on a wrong place: it bounces back to the tray with a "boing" → finish the picture: the whole photo pops in with confetti and the chime → after three finished pictures the big celebration shows and says "Kamu hebat!" (with the child's name after a cloud login).
+8. Click **TariQ Pasang** → a faded guide picture appears with an empty outline for each piece and the shuffled pieces wait in a tray, and the name is spoken → drag a piece into its own place: it snaps in → drop a piece on a wrong place: it bounces back to the tray with a "boing" → finish the picture: the whole photo pops in with confetti and the chime → after three finished pictures the big celebration shows and says "Kamu hebat!" (with the child's name after a cloud login) → touch empty space and slide onto a piece: it follows the finger.
 9. Click **TepuQ Lari** → the 3D runner start overlay appears → **MULAI!** starts a run with the HUD → **‹ Pilih Game** returns to the Game Picker.
 10. Click **TepuQ Tembak** → the marble shooter loads at `/tembak/` with its start overlay → **‹ Menu** returns to the Game Picker.
 11. Open `http://localhost:5173?mode=admin` → see the object list (shared library) with the Objek/Sinkron tabs and the Editor Objek / Pengaturan Game / Pengaturan Kata / Pengaturan TepuQ Cari / Pengaturan TariQ Pasang editor tabs.
@@ -178,9 +179,9 @@ After any change, verify at least these default-setting flows:
 - Starter objects list and seeding in `src/db.js`; each starter object's `kataEnabled` toggle.
 - Game Picker: all six games must launch from the main page.
 - TepuQ Gambar: Bebas and Target must both work.
-- TariQ Kata: drag a letter into the correct slot snaps it; wrong slot bounces back; completing the session shows the win screen; each word shows its shared library photo.
+- TariQ Kata: drag a letter into the correct slot snaps it; a letter dropped anywhere else stays where it was released and an encouraging sound plays; touching empty space and sliding onto a letter picks it up; on phones the letters stay big enough for a small finger; completing the session shows the win screen; each word shows its shared library photo.
 - TepuQ Cari: a name is spoken and tapping its photo starts the next round; a wrong tap only dims that photo; every X-th correct tap (parent setting, default 5) shows the milestone celebration; with fewer than two active photos the empty state appears and the back button still works.
-- TariQ Pasang: a piece snaps only into its own place; a wrong place bounces it back to the tray; a finished picture shows the photo and starts the next one; every X-th finished picture (parent setting, default 3) shows the milestone celebration; with no usable photo the empty state appears and the back button still works.
+- TariQ Pasang: a piece snaps only into its own place; a wrong place bounces it back to the tray; touching empty space and sliding onto a piece picks it up; a finished picture shows the photo and starts the next one; every X-th finished picture (parent setting, default 3) shows the milestone celebration; with no usable photo the empty state appears and the back button still works.
 - TepuQ Lari: the 3D runner starts from the Game Picker, MULAI begins a run, and "‹ Pilih Game" returns to the Game Picker. The Three.js bundle is lazy-loaded so the shell's first paint stays light.
 - TepuQ Tembak: `/tembak/` loads the marble shooter start overlay; **‹ Menu** returns to the Game Picker.
 - Admin mode: add/edit/delete object, settings, export/import ZIP. The object editor is the single shared library editor — the "Aktif di TariQ Kata" toggle decides which objects are Kata words.
@@ -332,6 +333,7 @@ When changing styling, prefer editing `theme.css`. When changing game behavior t
 - Kata settings tab: `src/kata-admin/settings-form.js`
 - Kata game loop: `src/kata-game/index.js`
 - Kata photo/slot rendering: `src/kata-game/renderer.js`
+- Kata phone layout maths (pure): `src/kata-game/layout.js`
 - TepuQ Cari game loop: `src/cari-game/index.js`
 - TepuQ Cari rounds, taps and milestone (pure logic): `src/cari-game/game-state.js`
 - TepuQ Cari board rendering: `src/cari-game/renderer.js`
@@ -339,6 +341,7 @@ When changing styling, prefer editing `theme.css`. When changing game behavior t
 - TariQ Pasang game loop: `src/pasang-game/index.js`
 - TariQ Pasang pieces, tray and milestone (pure logic): `src/pasang-game/game-state.js`
 - TariQ Pasang board rendering: `src/pasang-game/renderer.js`
+- Slide-to-grab drag engine (shared by Kata + Pasang): `src/kata-game/drag-engine.js`
 - TariQ Pasang settings tab: `src/pasang-admin/settings-form.js`
 - Objects → Kata words adapter: `loadKataWordsFromObjects()` in `src/db.js`
 - TepuQ Lari entry (init/destroy): `src/lari-game/index.js`

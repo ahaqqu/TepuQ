@@ -4,6 +4,59 @@ const Given = test.step;
 const When = test.step;
 const Then = test.step;
 
+// ---- Slide-to-grab helpers (kept local: specs must not import each other) --
+
+function smokeCenterOf(box) {
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+// A point on empty space of the given container, clear of the Menu/back button
+// and of every draggable element, from which a straight slide to the target
+// element's centre touches that element first.
+async function smokeSlideStart(page, containerSelector, draggableSelector, targetLocator, buttonSelector) {
+  return page.evaluate(({ container, draggable, button, targetIndex }) => {
+    const area = document.querySelector(container).getBoundingClientRect();
+    const btn = button ? document.querySelector(button).getBoundingClientRect() : null;
+    const all = Array.from(document.querySelectorAll(draggable))
+      .filter((el) => !el.classList.contains('placed'));
+    const targetEl = all.find((el) => Number(el.dataset.tileIndex ?? el.dataset.pieceIndex) === targetIndex);
+    const target = targetEl.getBoundingClientRect();
+    const others = all.filter((el) => el !== targetEl).map((el) => el.getBoundingClientRect());
+    const goal = { x: target.left + target.width / 2, y: target.top + target.height / 2 };
+    const outside = (x, y, r, m) => x < r.left - m || x > r.right + m || y < r.top - m || y > r.bottom + m;
+    const clearPoint = (x, y) => (!btn || outside(x, y, btn, 6)) && others.every((r) => outside(x, y, r, 14));
+    const clearPath = (x, y) => {
+      const steps = Math.ceil(Math.hypot(goal.x - x, goal.y - y) / 3);
+      for (let s = 0; s <= steps; s++) {
+        const px = x + ((goal.x - x) * s) / steps;
+        const py = y + ((goal.y - y) * s) / steps;
+        if (px >= target.left && px <= target.right && py >= target.top && py <= target.bottom) return true;
+        if (!others.every((r) => outside(px, py, r, 9))) return false;
+      }
+      return true;
+    };
+    let best = null;
+    let bestDistance = Infinity;
+    for (let y = area.top + 4; y <= area.bottom - 4; y += 5) {
+      for (let x = area.left + 4; x <= area.right - 4; x += 5) {
+        if (!clearPoint(x, y) || !clearPath(x, y)) continue;
+        const distance = Math.hypot(x - goal.x, y - goal.y);
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          best = { x, y };
+        }
+      }
+    }
+    if (!best) throw new Error('no empty slide start point');
+    return best;
+  }, {
+    container: containerSelector,
+    draggable: draggableSelector,
+    button: buttonSelector,
+    targetIndex: Number(await targetLocator.evaluate((el) => el.dataset.tileIndex ?? el.dataset.pieceIndex)),
+  });
+}
+
 test.describe('Post-deploy smoke tests', () => {
   test('TepuQ Bebas advances on keypress with default HTTP image', async ({ page }) => {
     await Given('the game is opened on the deployed site', async () => {
@@ -129,6 +182,27 @@ test.describe('Post-deploy smoke tests', () => {
       const tileCount = await page.locator('.kata-scatter .kata-tile').count();
       expect(tileCount).toEqual(slotCount);
     });
+
+    await When('the child touches empty space and slides onto the first letter', async () => {
+      const firstTile = page.locator('.kata-scatter .kata-tile[data-tile-index="0"]');
+      const start = await smokeSlideStart(page, '#kataStage', '.kata-scatter .kata-tile', firstTile, '.kata-back-btn');
+      const tileCenter = smokeCenterOf(await firstTile.boundingBox());
+      const slotCenter = smokeCenterOf(await page.locator('.kata-slot-row .kata-slot[data-index="0"]').boundingBox());
+      await page.mouse.move(start.x, start.y);
+      await page.mouse.down();
+      await page.mouse.move(tileCenter.x, tileCenter.y, { steps: 6 });
+      const carried = smokeCenterOf(await firstTile.boundingBox());
+      await page.mouse.move(
+        slotCenter.x - (carried.x - tileCenter.x),
+        slotCenter.y - (carried.y - tileCenter.y),
+        { steps: 8 }
+      );
+      await page.mouse.up();
+    });
+
+    await Then('the letter snaps into its slot', async () => {
+      await expect(page.locator('.kata-slot.filled')).toHaveCount(1);
+    });
   });
 
   test('TepuQ Cari shows three starter photos and advances on a correct tap', async ({ page }) => {
@@ -199,6 +273,27 @@ test.describe('Post-deploy smoke tests', () => {
     await Then('the piece counts as placed', async () => {
       await expect(page.locator('#pasangStage')).toHaveAttribute('data-placed', '1');
       await expect(page.locator('#pasangStage .pasang-piece[data-piece-index="0"]')).toHaveClass(/placed/);
+    });
+
+    await When('the child touches empty space and slides onto the second piece', async () => {
+      const secondPiece = page.locator('#pasangStage .pasang-piece[data-piece-index="1"]');
+      const start = await smokeSlideStart(page, '#pasangPlayArea', '#pasangStage .pasang-piece', secondPiece, null);
+      const pieceCenter = smokeCenterOf(await secondPiece.boundingBox());
+      const slotCenter = smokeCenterOf(await page.locator('#pasangStage .pasang-slot[data-slot-index="1"]').boundingBox());
+      await page.mouse.move(start.x, start.y);
+      await page.mouse.down();
+      await page.mouse.move(pieceCenter.x, pieceCenter.y, { steps: 6 });
+      const carried = smokeCenterOf(await secondPiece.boundingBox());
+      await page.mouse.move(
+        slotCenter.x - (carried.x - pieceCenter.x),
+        slotCenter.y - (carried.y - pieceCenter.y),
+        { steps: 8 }
+      );
+      await page.mouse.up();
+    });
+
+    await Then('the second piece snaps into its slot', async () => {
+      await expect(page.locator('#pasangStage')).toHaveAttribute('data-placed', '2');
     });
   });
 

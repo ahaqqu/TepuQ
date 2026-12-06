@@ -28,6 +28,9 @@ async function startKata(page) {
   await expect(page.locator('#gamePicker')).toBeVisible();
   await page.locator('#btnGameKata').click({ force: true });
   await expect(page.locator('#kataStage')).toBeVisible();
+  // The stage shows before the first word has rendered. Wait for its slots,
+  // so tests that count them never see an empty row.
+  await expect(page.locator('.kata-slot-row .kata-slot').first()).toBeVisible();
 }
 
 // Drag a letter tile into the correct slot using real pointer events. The tile
@@ -63,6 +66,239 @@ async function dragTileToMatchingSlot(page) {
 
 function resetUsedTiles() {
   usedTileIndices.clear();
+}
+
+// ---- Deterministic words + slide-to-grab helpers --------------------------
+
+// Six-letter starter words, used to make the word length predictable.
+const SIX_LETTER_WORDS = ['Kucing', 'Pisang'];
+
+// Make the Kata word pool deterministic: switch TariQ Kata off for every
+// object except the named ones, straight in IndexedDB (the same store the
+// admin editor writes), then start the game so the pool is read fresh.
+async function startKataWithOnly(page, names) {
+  await page.goto('/');
+  await expect(page.locator('html')).not.toHaveClass(/bootstrapping/);
+  await page.evaluate((keep) => new Promise((resolve, reject) => {
+    const req = indexedDB.open('tepuq_db');
+    req.onsuccess = () => {
+      const db = req.result;
+      const tx = db.transaction(['objects'], 'readwrite');
+      const store = tx.objectStore('objects');
+      store.getAll().onsuccess = (e) => {
+        e.target.result.forEach((o) => store.put({ ...o, kataEnabled: keep.includes(o.name) }));
+      };
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onerror = () => reject(tx.error);
+    };
+    req.onerror = () => reject(req.error);
+  }), names);
+  await startKata(page);
+}
+
+// Make the Kata pool one word of a length no starter object has (there is no
+// 7-letter starter word): rename the first object straight in IndexedDB,
+// switch TariQ Kata off for every other object, then start the game.
+async function startKataWithOnlyWord(page, name) {
+  await page.goto('/');
+  await expect(page.locator('html')).not.toHaveClass(/bootstrapping/);
+  await page.evaluate((word) => new Promise((resolve, reject) => {
+    const req = indexedDB.open('tepuq_db');
+    req.onsuccess = () => {
+      const db = req.result;
+      const tx = db.transaction(['objects'], 'readwrite');
+      const store = tx.objectStore('objects');
+      store.getAll().onsuccess = (e) => {
+        const all = e.target.result;
+        const first = all.find((o) => o.kataEnabled) || all[0];
+        all.forEach((o) => store.put(
+          o === first ? { ...o, name: word, kataEnabled: true } : { ...o, kataEnabled: false },
+        ));
+      };
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onerror = () => reject(tx.error);
+    };
+    req.onerror = () => reject(req.error);
+  }), name);
+  await startKata(page);
+}
+
+function tileLocator(page, tileIndex) {
+  return page.locator(`.kata-scatter .kata-tile[data-tile-index="${tileIndex}"]`);
+}
+
+function centerOf(box) {
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+// A point on EMPTY space of the Kata stage from which a straight slide to the
+// given tile's centre touches that tile first: the point is clear of the Menu
+// button and of every unplaced tile — the target tile included, so the press
+// itself never lands on a tile — and the path stays far enough from every
+// other unplaced tile that it cannot be picked up instead. The nearest such
+// point is returned. Works for placed tiles too (the "others" are then all
+// unplaced tiles).
+async function slideStartPoint(page, tileIndex) {
+  return page.evaluate((ti) => {
+    const stageEl = document.getElementById('kataStage');
+    const stage = stageEl.getBoundingClientRect();
+    const btn = stageEl.querySelector('.kata-back-btn').getBoundingClientRect();
+    const targetEl = document.querySelector(`.kata-scatter .kata-tile[data-tile-index="${ti}"]`);
+    const target = targetEl.getBoundingClientRect();
+    const others = Array.from(document.querySelectorAll('.kata-scatter .kata-tile:not(.placed)'))
+      .filter((el) => el !== targetEl)
+      .map((el) => el.getBoundingClientRect());
+    const goal = { x: target.left + target.width / 2, y: target.top + target.height / 2 };
+    const outside = (x, y, r, m) => x < r.left - m || x > r.right + m || y < r.top - m || y > r.bottom + m;
+    const clearPoint = (x, y) => outside(x, y, btn, 6) && outside(x, y, target, 14) && others.every((r) => outside(x, y, r, 14));
+    const clearPath = (x, y) => {
+      const steps = Math.ceil(Math.hypot(goal.x - x, goal.y - y) / 3);
+      for (let s = 0; s <= steps; s++) {
+        const px = x + ((goal.x - x) * s) / steps;
+        const py = y + ((goal.y - y) * s) / steps;
+        if (px >= target.left && px <= target.right && py >= target.top && py <= target.bottom) return true;
+        if (!others.every((r) => outside(px, py, r, 9))) return false;
+      }
+      return true;
+    };
+    let best = null;
+    let bestDistance = Infinity;
+    for (let y = stage.top + 4; y <= stage.bottom - 4; y += 5) {
+      for (let x = stage.left + 4; x <= stage.right - 4; x += 5) {
+        if (!clearPoint(x, y) || !clearPath(x, y)) continue;
+        const distance = Math.hypot(x - goal.x, y - goal.y);
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          best = { x, y };
+        }
+      }
+    }
+    if (!best) throw new Error('no empty slide start point for this tile');
+    return best;
+  }, tileIndex);
+}
+
+// Like slideStartPoint, but the point must also have room for a straight
+// empty slide of `radius` px: the nearest plain empty point is often hemmed
+// in by the packed letter tiles (they sit in a row with only ~17px gaps),
+// leaving no clear little slide from it.
+async function slideStartPointWithRoom(page, tileIndex, radius) {
+  return page.evaluate(({ ti, radius: r }) => {
+    const stageEl = document.getElementById('kataStage');
+    const stage = stageEl.getBoundingClientRect();
+    const btn = stageEl.querySelector('.kata-back-btn').getBoundingClientRect();
+    const tiles = Array.from(document.querySelectorAll('.kata-scatter .kata-tile:not(.placed)'))
+      .map((el) => el.getBoundingClientRect());
+    const goalEl = document.querySelector(`.kata-scatter .kata-tile[data-tile-index="${ti}"]`);
+    const goalRect = goalEl.getBoundingClientRect();
+    const goal = { x: goalRect.left + goalRect.width / 2, y: goalRect.top + goalRect.height / 2 };
+    const outside = (x, y, rect, m) => x < rect.left - m || x > rect.right + m || y < rect.top - m || y > rect.bottom + m;
+    const okEnd = (x, y) => x >= stage.left + 4 && x <= stage.right - 4 && y >= stage.top + 4 && y <= stage.bottom - 4 &&
+      outside(x, y, btn, 6) && tiles.every((rect) => outside(x, y, rect, 14));
+    const clearSlide = (x, y) => {
+      for (let angle = 0; angle < 360; angle += 30) {
+        const rad = (angle * Math.PI) / 180;
+        const ex = x + r * Math.cos(rad);
+        const ey = y + r * Math.sin(rad);
+        if (!okEnd(ex, ey)) continue;
+        let clear = true;
+        for (let s = 0; s <= 10; s++) {
+          const px = x + ((ex - x) * s) / 10;
+          const py = y + ((ey - y) * s) / 10;
+          if (!tiles.every((rect) => outside(px, py, rect, 9))) { clear = false; break; }
+        }
+        if (clear) return true;
+      }
+      return false;
+    };
+    let best = null;
+    let bestDistance = Infinity;
+    for (let y = stage.top + 4; y <= stage.bottom - 4; y += 5) {
+      for (let x = stage.left + 4; x <= stage.right - 4; x += 5) {
+        if (tiles.some((rect) => !outside(x, y, rect, 14))) continue;
+        if (x >= btn.left - 6 && x <= btn.right + 6 && y >= btn.top - 6 && y <= btn.bottom + 6) continue;
+        if (!clearSlide(x, y)) continue;
+        const distance = Math.hypot(x - goal.x, y - goal.y);
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          best = { x, y };
+        }
+      }
+    }
+    if (!best) throw new Error('no empty slide start point with room for the little slide');
+    return best;
+  }, { ti: tileIndex, radius });
+}
+
+// Slide-to-grab with the real mouse: press on empty space, slide onto the tile
+// (it is picked up there), then carry it so that its centre lands exactly on
+// `point`, and release. Returns the press point.
+async function slideTileToPoint(page, tileIndex, point) {
+  const start = await slideStartPoint(page, tileIndex);
+  const tileCenter = centerOf(await tileLocator(page, tileIndex).boundingBox());
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(tileCenter.x, tileCenter.y, { steps: 6 });
+  // The tile keeps the offset it had when it was picked up, so aim with that
+  // offset rather than with the pointer itself.
+  const carried = centerOf(await tileLocator(page, tileIndex).boundingBox());
+  await page.mouse.move(
+    point.x - (carried.x - tileCenter.x),
+    point.y - (carried.y - tileCenter.y),
+    { steps: 8 }
+  );
+  await page.mouse.up();
+  return start;
+}
+
+// Slide the first unfilled slot's own letter from empty space into that slot.
+// Returns true when a slide was performed.
+async function slideTileToMatchingSlot(page) {
+  await page.locator('.kata-scatter .kata-tile').first().waitFor({ state: 'visible' });
+  const slots = await page.locator('.kata-slot-row .kata-slot').all();
+  for (let s = 0; s < slots.length; s++) {
+    if (await slots[s].evaluate((el) => el.classList.contains('filled'))) continue;
+    let start = null;
+    try {
+      start = await slideStartPoint(page, s);
+    } catch {
+      continue; // this tile cannot be reached first from any empty point
+    }
+    const slotCenter = centerOf(await slots[s].boundingBox());
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    const tileCenter = centerOf(await tileLocator(page, s).boundingBox());
+    await page.mouse.move(tileCenter.x, tileCenter.y, { steps: 6 });
+    const carried = centerOf(await tileLocator(page, s).boundingBox());
+    await page.mouse.move(
+      slotCenter.x - (carried.x - tileCenter.x),
+      slotCenter.y - (carried.y - tileCenter.y),
+      { steps: 8 }
+    );
+    await page.mouse.up();
+    return true;
+  }
+  return false;
+}
+
+// Centres of every unplaced letter tile, by tile index.
+async function unplacedTileCenters(page) {
+  const centers = {};
+  const tiles = await page.locator('.kata-scatter .kata-tile:not(.placed)').all();
+  for (const tile of tiles) {
+    const index = Number(await tile.getAttribute('data-tile-index'));
+    centers[index] = centerOf(await tile.boundingBox());
+  }
+  return centers;
+}
+
+function maxShift(before, after, skip = []) {
+  let max = 0;
+  for (const key of Object.keys(before)) {
+    if (skip.includes(Number(key)) || !after[key]) continue;
+    max = Math.max(max, Math.hypot(after[key].x - before[key].x, after[key].y - before[key].y));
+  }
+  return max;
 }
 
 test.describe('TariQ Kata', () => {
@@ -182,26 +418,25 @@ test.describe('TariQ Kata', () => {
     });
   });
 
-  test('phone viewport keeps a bigger photo and slightly bigger letters', async ({ page }) => {
+  test('phone viewport shows much bigger letters', async ({ page }) => {
     await Given('TariQ Kata is started on a phone-sized viewport', async () => {
       await page.setViewportSize({ width: 390, height: 844 });
       await startKata(page);
       await expect(page.locator('.kata-tile').first()).toBeVisible();
     });
 
-    await Then('the photo is bigger than the old mobile size', async () => {
+    await Then('the photo still has a useful size', async () => {
       // The image is scaled proportionally; height is the controlling dimension.
       const box = await page.locator('.kata-photo').boundingBox();
-      expect(box.height).toBeGreaterThanOrEqual(110);
+      expect(box.height).toBeGreaterThanOrEqual(96);
     });
 
-    await Then('the letters stay at least as big as the base settings', async () => {
-      // Mobile scale 1.15x, then adapted to the word length so nothing
-      // overflows. Tiles and slots share the same fitted size.
+    await Then('the letters are far bigger than the old 78px phone size', async () => {
+      // Phones use their own layout (src/kata-game/layout.js): letters are
+      // sized for a small finger, independently of the target slots, and
+      // only shrink for very long words.
       const tileBox = await page.locator('.kata-tile').first().boundingBox();
-      const slotBox = await page.locator('.kata-slot').first().boundingBox();
-      expect(tileBox.width).toBeGreaterThanOrEqual(75);
-      expect(slotBox.width).toBe(tileBox.width);
+      expect(tileBox.width).toBeGreaterThanOrEqual(110);
     });
   });
 
@@ -524,6 +759,192 @@ test.describe('TariQ Kata', () => {
     });
   });
 
+  test('a slide that starts on empty space picks up a letter and drops it into its slot', async ({ page }) => {
+    await Given('TariQ Kata is started', async () => {
+      await startKata(page);
+      await expect(page.locator('.kata-scatter .kata-tile').first()).toBeVisible();
+    });
+
+    await When('the child presses on empty space, slides onto a letter and carries it to its target', async () => {
+      expect(await slideTileToMatchingSlot(page)).toBe(true);
+    });
+
+    await Then('the letter snapped into its target', async () => {
+      await expect(page.locator('.kata-slot.filled')).toHaveCount(1);
+      await expect(page.locator('.kata-tile.placed')).toHaveCount(1);
+    });
+  });
+
+  test('the first letter the finger touches is the one that moves', async ({ page }) => {
+    let before;
+    let index;
+    let start;
+
+    await Given('TariQ Kata is started', async () => {
+      await startKata(page);
+      await expect(page.locator('.kata-scatter .kata-tile').first()).toBeVisible();
+      before = await unplacedTileCenters(page);
+      index = Number(await page.locator('.kata-scatter .kata-tile').first().getAttribute('data-tile-index'));
+      start = await slideStartPoint(page, index);
+    });
+
+    await When('the child presses on empty space and slides onto that letter', async () => {
+      const center = before[index];
+      await page.mouse.move(start.x, start.y);
+      await page.mouse.down();
+      await page.mouse.move(center.x, center.y, { steps: 6 });
+    });
+
+    await Then('that letter is being dragged and the other letters have not moved', async () => {
+      await expect(tileLocator(page, index)).toHaveClass(/dragging/);
+      const during = await unplacedTileCenters(page);
+      expect(maxShift(before, during, [index])).toBeLessThan(1);
+    });
+
+    await When('the finger lifts without reaching a target', async () => {
+      await page.mouse.up();
+    });
+
+    await Then('nothing is placed', async () => {
+      await expect(page.locator('.kata-slot.filled')).toHaveCount(0);
+      await expect(tileLocator(page, index)).not.toHaveClass(/placed/);
+    });
+  });
+
+  test('a slide that touches no letter moves nothing', async ({ page }) => {
+    let before;
+    let start;
+
+    await Given('TariQ Kata is started', async () => {
+      await startKata(page);
+      await expect(page.locator('.kata-scatter .kata-tile').first()).toBeVisible();
+      before = await unplacedTileCenters(page);
+      const index = Number(await page.locator('.kata-scatter .kata-tile').first().getAttribute('data-tile-index'));
+      start = await slideStartPointWithRoom(page, index, 40);
+    });
+
+    await When('the child presses on empty space and slides a little without touching a letter', async () => {
+      const end = await page.evaluate(({ from, radius }) => {
+        const tiles = Array.from(document.querySelectorAll('.kata-scatter .kata-tile:not(.placed)'))
+          .map((el) => el.getBoundingClientRect());
+        const btn = document.querySelector('.kata-back-btn').getBoundingClientRect();
+        const stage = document.getElementById('kataStage').getBoundingClientRect();
+        const outside = (x, y, r, m) => x < r.left - m || x > r.right + m || y < r.top - m || y > r.bottom + m;
+        const ok = (x, y) => x >= stage.left + 4 && x <= stage.right - 4 && y >= stage.top + 4 && y <= stage.bottom - 4 &&
+          outside(x, y, btn, 6) && tiles.every((r) => outside(x, y, r, 14));
+        for (let angle = 0; angle < 360; angle += 30) {
+          const rad = (angle * Math.PI) / 180;
+          const x = from.x + radius * Math.cos(rad);
+          const y = from.y + radius * Math.sin(rad);
+          if (!ok(x, y)) continue;
+          let clear = true;
+          for (let s = 0; s <= 10; s++) {
+            const px = from.x + ((x - from.x) * s) / 10;
+            const py = from.y + ((y - from.y) * s) / 10;
+            if (!tiles.every((r) => outside(px, py, r, 9))) { clear = false; break; }
+          }
+          if (clear) return { x, y };
+        }
+        throw new Error('no empty end point for the little slide');
+      }, { from: start, radius: 40 });
+      await page.mouse.move(start.x, start.y);
+      await page.mouse.down();
+      await page.mouse.move(end.x, end.y, { steps: 5 });
+      await page.mouse.up();
+    });
+
+    await Then('no letter moved and nothing is placed', async () => {
+      const after = await unplacedTileCenters(page);
+      expect(maxShift(before, after)).toBeLessThan(1);
+      await expect(page.locator('.kata-tile.dragging')).toHaveCount(0);
+      await expect(page.locator('.kata-slot.filled')).toHaveCount(0);
+    });
+  });
+
+  test('a placed letter is not picked up again by a slide', async ({ page }) => {
+    let placedBefore;
+    let before;
+
+    await Given('TariQ Kata is started and the first letter is already in its slot', async () => {
+      await startKata(page);
+      const letter = await page.locator('.kata-slot-row .kata-slot').first().getAttribute('data-letter');
+      await page.keyboard.press(letter);
+      await expect(page.locator('.kata-tile.placed')).toHaveCount(1);
+      await expect(page.locator('.kata-tile--keyboard')).toHaveCount(0);
+      placedBefore = centerOf(await tileLocator(page, 0).boundingBox());
+      before = await unplacedTileCenters(page);
+    });
+
+    await When('the child slides across the placed letter and back', async () => {
+      const start = await slideStartPoint(page, 0);
+      await page.mouse.move(start.x, start.y);
+      await page.mouse.down();
+      await page.mouse.move(placedBefore.x, placedBefore.y, { steps: 8 });
+      await page.mouse.move(start.x, start.y, { steps: 8 });
+      await page.mouse.up();
+    });
+
+    await Then('the placed letter stayed in its slot and the other letters did not move', async () => {
+      await expect(tileLocator(page, 0)).toHaveClass(/placed/);
+      await expect(tileLocator(page, 0)).not.toHaveClass(/dragging/);
+      const placedAfter = centerOf(await tileLocator(page, 0).boundingBox());
+      expect(Math.hypot(placedAfter.x - placedBefore.x, placedAfter.y - placedBefore.y)).toBeLessThan(1);
+      const after = await unplacedTileCenters(page);
+      expect(maxShift(before, after)).toBeLessThan(1);
+      await expect(page.locator('.kata-slot.filled')).toHaveCount(1);
+    });
+  });
+
+  test('a slide that starts on the photo picks up a letter', async ({ page }) => {
+    let pick;
+    let before;
+
+    await Given('TariQ Kata is started', async () => {
+      // Six-letter words only: the letter tiles sit on a fixed column grid,
+      // and with shorter words no column centre can lie straight above the
+      // photo for this test to slide from.
+      await startKataWithOnly(page, SIX_LETTER_WORDS);
+      await expect(page.locator('.kata-photo')).toBeVisible();
+      pick = await page.evaluate(() => {
+        const photo = document.querySelector('.kata-photo').getBoundingClientRect();
+        const tiles = Array.from(document.querySelectorAll('.kata-scatter .kata-tile:not(.placed)'))
+          .map((el) => ({ el, r: el.getBoundingClientRect() }))
+          // nearest to the photo first
+          .sort((a, b) => a.r.bottom - b.r.bottom);
+        const outside = (x, y, r, m) => x < r.left - m || x > r.right + m || y < r.top - m || y > r.bottom + m;
+        for (const { el, r } of tiles) {
+          const x = r.left + r.width / 2;
+          if (x < photo.left + 10 || x > photo.right - 10) continue;
+          let clear = true;
+          // from the photo's top edge up to the tile's bottom edge nothing else may be in the way
+          for (let y = photo.top; y > r.bottom; y -= 3) {
+            if (!tiles.every((t) => t.el === el || outside(x, y, t.r, 9))) { clear = false; break; }
+          }
+          if (!clear) continue;
+          return { index: Number(el.dataset.tileIndex), x, pressY: photo.top + photo.height / 2 };
+        }
+        throw new Error('no letter straight above the photo');
+      });
+      before = await unplacedTileCenters(page);
+    });
+
+    await When('the child presses on the photo and slides up onto the letter above it', async () => {
+      await page.mouse.move(pick.x, pick.pressY);
+      await page.mouse.down();
+      const center = before[pick.index];
+      await page.mouse.move(pick.x, center.y, { steps: 10 });
+      await page.mouse.up();
+    });
+
+    await Then('that letter was picked up and moved, and nothing else did', async () => {
+      const after = await unplacedTileCenters(page);
+      // It was released where the finger lifted: the letter ended up beside its old spot, not placed.
+      await expect(tileLocator(page, pick.index)).not.toHaveClass(/placed/);
+      await expect(page.locator('.kata-slot.filled')).toHaveCount(0);
+      expect(maxShift(before, after, [pick.index])).toBeLessThan(1);
+    });
+  });
+
   test('the victory celebration says "Selamat, kamu hebat!" and plays the celebration sounds', async ({ page }) => {
     await Given('the browser records every spoken utterance and audio clip playback', async () => {
       await page.addInitScript(() => {
@@ -600,6 +1021,292 @@ test.describe('TariQ Kata', () => {
         () => page.evaluate(() => window.__plays.map((src) => src.split('/').pop())),
         { timeout: 5000 }
       ).toEqual(['select-game.mp3', 'success-chime.mp3', 'success-chime.mp3', 'success-chime.mp3', 'victory-fanfare.mp3']);
+    });
+  });
+});
+
+// Slide-to-grab on a phone-sized touchscreen, with synthetic touch pointers.
+test.describe('TariQ Kata on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('a touch that starts on empty space slides a letter into its slot', async ({ page }) => {
+    // No setPointerCapture stub here on purpose: a synthetic pointer cannot be
+    // captured, and the drag engine must tolerate that.
+    await Given('TariQ Kata is opened on a phone-sized touchscreen', async () => {
+      await startKata(page);
+      await expect(page.locator('.kata-scatter .kata-tile').first()).toBeVisible();
+    });
+
+    await When('the child touches empty space and slides the finger onto a letter and its target', async () => {
+      const start = await slideStartPoint(page, 0);
+      const tileCenter = centerOf(await tileLocator(page, 0).boundingBox());
+      const slotCenter = centerOf(await page.locator('.kata-slot-row .kata-slot[data-index="0"]').boundingBox());
+      await page.evaluate(({ from, grab, to }) => {
+        const event = (type, x, y) => new PointerEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          composed: true,
+          pointerId: 7,
+          pointerType: 'touch',
+          isPrimary: true,
+          clientX: x,
+          clientY: y,
+          buttons: 1,
+        });
+        // The press starts on whatever is at that empty point (the stage
+        // background or the photo), never on the letter itself.
+        const target = document.elementFromPoint(from.x, from.y);
+        target.dispatchEvent(event('pointerdown', from.x, from.y));
+        // The first move lands on the letter's centre, which picks it up with
+        // a centred offset, so the letter's centre follows the pointer exactly.
+        target.dispatchEvent(event('pointermove', grab.x, grab.y));
+        for (let step = 1; step <= 10; step++) {
+          target.dispatchEvent(event('pointermove',
+            grab.x + ((to.x - grab.x) * step) / 10,
+            grab.y + ((to.y - grab.y) * step) / 10));
+        }
+        target.dispatchEvent(event('pointerup', to.x, to.y));
+      }, { from: start, grab: tileCenter, to: slotCenter });
+    });
+
+    await Then('the letter snapped into its target', async () => {
+      await expect(page.locator('.kata-slot.filled')).toHaveCount(1);
+      await expect(tileLocator(page, 0)).toHaveClass(/placed/);
+    });
+  });
+
+  test('a second finger cannot drag a second letter while one is being dragged', async ({ page }) => {
+    let first;
+    let second;
+
+    await Given('TariQ Kata is opened on a phone-sized touchscreen', async () => {
+      await startKata(page);
+      await expect(page.locator('.kata-scatter .kata-tile').first()).toBeVisible();
+      first = await tileLocator(page, 0).boundingBox();
+      second = await tileLocator(page, 1).boundingBox();
+    });
+
+    await When('one finger drags a letter and a second finger presses and slides another', async () => {
+      await page.evaluate(({ a, b }) => {
+        const fire = (el, type, pointerId, x, y) => el.dispatchEvent(new PointerEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          composed: true,
+          pointerId,
+          pointerType: 'touch',
+          isPrimary: pointerId === 7,
+          clientX: x,
+          clientY: y,
+          buttons: 1,
+        }));
+        const tileA = document.querySelector('.kata-scatter .kata-tile[data-tile-index="0"]');
+        const tileB = document.querySelector('.kata-scatter .kata-tile[data-tile-index="1"]');
+        const ax = a.x + a.width / 2;
+        const ay = a.y + a.height / 2;
+        const bx = b.x + b.width / 2;
+        const by = b.y + b.height / 2;
+        // Finger 7 presses the first letter and slides it down-right.
+        fire(tileA, 'pointerdown', 7, ax, ay);
+        fire(tileA, 'pointermove', 7, ax + 60, ay + 60);
+        // Finger 8 presses the second letter and slides it down-left.
+        fire(tileB, 'pointerdown', 8, bx, by);
+        fire(tileB, 'pointermove', 8, bx - 60, by + 60);
+        fire(tileB, 'pointermove', 8, bx - 60, by + 70);
+      }, { a: first, b: second });
+    });
+
+    await Then('only the first letter follows its finger', async () => {
+      const now = await unplacedTileCenters(page);
+      expect(Math.hypot(now[0].x - centerOf(first).x, now[0].y - centerOf(first).y)).toBeGreaterThan(80);
+      expect(Math.hypot(now[1].x - centerOf(second).x, now[1].y - centerOf(second).y)).toBeLessThan(1);
+      await expect(tileLocator(page, 0)).toHaveClass(/dragging/);
+      await expect(tileLocator(page, 1)).not.toHaveClass(/dragging/);
+    });
+
+    await When('both fingers lift', async () => {
+      await page.evaluate(({ a }) => {
+        const tileA = document.querySelector('.kata-scatter .kata-tile[data-tile-index="0"]');
+        const tileB = document.querySelector('.kata-scatter .kata-tile[data-tile-index="1"]');
+        const up = (el, pointerId, x, y) => el.dispatchEvent(new PointerEvent('pointerup', {
+          bubbles: true,
+          cancelable: true,
+          composed: true,
+          pointerId,
+          pointerType: 'touch',
+          clientX: x,
+          clientY: y,
+          buttons: 0,
+        }));
+        up(tileB, 8, 0, 0);
+        up(tileA, 7, a.x + a.width / 2 + 60, a.y + a.height / 2 + 60);
+      }, { a: first });
+    });
+
+    await Then('no letter is left mid-drag', async () => {
+      await expect(page.locator('.kata-tile.dragging')).toHaveCount(0);
+    });
+
+    await When('a single finger drags the second letter', async () => {
+      const before = await tileLocator(page, 1).boundingBox();
+      second = before;
+      await page.evaluate(({ b }) => {
+        const tileB = document.querySelector('.kata-scatter .kata-tile[data-tile-index="1"]');
+        const bx = b.x + b.width / 2;
+        const by = b.y + b.height / 2;
+        const fire = (type, x, y) => tileB.dispatchEvent(new PointerEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          composed: true,
+          pointerId: 9,
+          pointerType: 'touch',
+          isPrimary: true,
+          clientX: x,
+          clientY: y,
+          buttons: 1,
+        }));
+        fire('pointerdown', bx, by);
+        fire('pointermove', bx + 40, by);
+      }, { b: before });
+    });
+
+    await Then('the second letter follows the finger again', async () => {
+      // A dragged letter is scaled up about its centre, so compare centres.
+      const now = centerOf(await tileLocator(page, 1).boundingBox());
+      expect(now.x - centerOf(second).x).toBeGreaterThan(35);
+      expect(Math.abs(now.y - centerOf(second).y)).toBeLessThan(1);
+    });
+  });
+});
+
+// The phone layout: letters are sized independently of the targets so they
+// stay big enough for a small finger. One block per phone shape, each with a
+// predictable six-letter word.
+for (const phone of [
+  { name: 'small phone', width: 360, height: 640, minTile: 115 },
+  { name: 'modern phone', width: 390, height: 844, minTile: 140 },
+  { name: 'sideways phone', width: 844, height: 390, minTile: 105 },
+]) {
+  test.describe(`TariQ Kata phone layout on a ${phone.name} (${phone.width}x${phone.height})`, () => {
+    test.use({ viewport: { width: phone.width, height: phone.height }, hasTouch: true, isMobile: true });
+
+    test('six-letter word shows big letters that fit the screen', async ({ page }) => {
+      await Given(`TariQ Kata is opened with only six-letter words on a ${phone.name}`, async () => {
+        await startKataWithOnly(page, SIX_LETTER_WORDS);
+        await expect(page.locator('.kata-scatter .kata-tile').first()).toBeVisible();
+        const word = await page.locator('.kata-slot-row').getAttribute('data-word');
+        expect(word).toHaveLength(6);
+      });
+
+      await Then('every letter is big', async () => {
+        const widths = await page.locator('.kata-scatter .kata-tile').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
+        expect(widths).toHaveLength(6);
+        for (const width of widths) {
+          expect(width).toBeGreaterThanOrEqual(phone.minTile);
+          expect(width).toBeLessThanOrEqual(143.5);
+        }
+      });
+
+      await Then('the letters sit inside the letter area and clear of the Menu button', async () => {
+        const geometry = await page.evaluate(() => {
+          const area = document.querySelector('.kata-scatter').getBoundingClientRect();
+          const btn = document.querySelector('.kata-back-btn').getBoundingClientRect();
+          const tiles = Array.from(document.querySelectorAll('.kata-scatter .kata-tile')).map((el) => el.getBoundingClientRect());
+          const inside = (r, o) => r.left >= o.left - 1 && r.right <= o.right + 1 && r.top >= o.top - 1 && r.bottom <= o.bottom + 1;
+          return {
+            allInsideArea: tiles.every((r) => inside(r, area)),
+            allOnScreen: tiles.every((r) => inside(r, { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight })),
+            underMenu: tiles.filter((r) => r.left < btn.right && r.right > btn.left && r.top < btn.bottom && r.bottom > btn.top).length,
+          };
+        });
+        expect(geometry.allInsideArea).toBe(true);
+        expect(geometry.allOnScreen).toBe(true);
+        expect(geometry.underMenu).toBe(0);
+      });
+
+      await Then('the targets sit on one row on screen and the photo keeps a useful size', async () => {
+        const layout = await page.evaluate(() => {
+          const slots = Array.from(document.querySelectorAll('.kata-slot-row .kata-slot')).map((el) => el.getBoundingClientRect());
+          const photo = document.querySelector('.kata-photo').getBoundingClientRect();
+          return {
+            slotRows: new Set(slots.map((r) => Math.round(r.top))).size,
+            slotRowOnScreen: slots.every((r) => r.bottom <= window.innerHeight + 1 && r.right <= window.innerWidth + 1),
+            photoHeight: photo.height,
+            photoOnScreen: photo.bottom <= window.innerHeight + 1,
+          };
+        });
+        expect(layout.slotRows).toBe(1);
+        expect(layout.slotRowOnScreen).toBe(true);
+        expect(layout.photoHeight).toBeGreaterThanOrEqual(96);
+        expect(layout.photoOnScreen).toBe(true);
+      });
+    });
+
+    test('a letter that snaps into a smaller target shrinks to fit it', async ({ page }) => {
+      await Given(`a six-letter word is shown on a ${phone.name}`, async () => {
+        await startKataWithOnly(page, SIX_LETTER_WORDS);
+        await expect(page.locator('.kata-scatter .kata-tile').first()).toBeVisible();
+      });
+
+      await When('the child drags a letter into its target', async () => {
+        resetUsedTiles(); // the used-set persists across tests in a worker
+        expect(await dragTileToMatchingSlot(page)).toBe(true);
+        await expect(page.locator('.kata-tile.placed')).toHaveCount(1);
+        resetUsedTiles();
+      });
+
+      await Then('the placed letter is smaller than the loose letters but not smaller than its target', async () => {
+        const placed = await page.locator('.kata-tile.placed').boundingBox();
+        const loose = await page.locator('.kata-scatter .kata-tile:not(.placed)').first().boundingBox();
+        const slot = await page.locator('.kata-slot.filled').boundingBox();
+        expect(placed.width).toBeLessThan(loose.width - 1);
+        expect(placed.width).toBeGreaterThanOrEqual(slot.width - 1);
+      });
+    });
+  });
+}
+
+// A short sideways screen with a long word: the letter area's stylesheet
+// minimum height must not push the target row or the photo off the screen.
+test.describe('TariQ Kata phone layout on a small sideways phone (667x375)', () => {
+  test.use({ viewport: { width: 667, height: 375 }, hasTouch: true, isMobile: true });
+
+  test('a seven-letter word keeps its target row and photo on screen', async ({ page }) => {
+    await Given('TariQ Kata is opened with only a seven-letter word on a short sideways screen', async () => {
+      await startKataWithOnlyWord(page, 'Kelinci');
+      await expect(page.locator('.kata-scatter .kata-tile').first()).toBeVisible();
+      expect(await page.locator('.kata-slot-row').getAttribute('data-word')).toHaveLength(7);
+    });
+
+    await Then('every letter sits inside the letter area on screen, clear of the Menu button', async () => {
+      const geometry = await page.evaluate(() => {
+        const area = document.querySelector('.kata-scatter').getBoundingClientRect();
+        const btn = document.querySelector('.kata-back-btn').getBoundingClientRect();
+        const tiles = Array.from(document.querySelectorAll('.kata-scatter .kata-tile')).map((el) => el.getBoundingClientRect());
+        const inside = (r, o) => r.left >= o.left - 1 && r.right <= o.right + 1 && r.top >= o.top - 1 && r.bottom <= o.bottom + 1;
+        return {
+          allInsideArea: tiles.every((r) => inside(r, area)),
+          allOnScreen: tiles.every((r) => inside(r, { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight })),
+          underMenu: tiles.filter((r) => r.left < btn.right && r.right > btn.left && r.top < btn.bottom && r.bottom > btn.top).length,
+        };
+      });
+      expect(geometry.allInsideArea).toBe(true);
+      expect(geometry.allOnScreen).toBe(true);
+      expect(geometry.underMenu).toBe(0);
+    });
+
+    await Then('the target row and the photo end above the bottom edge of the screen', async () => {
+      const layout = await page.evaluate(() => {
+        const slots = Array.from(document.querySelectorAll('.kata-slot-row .kata-slot')).map((el) => el.getBoundingClientRect());
+        const photo = document.querySelector('.kata-photo').getBoundingClientRect();
+        return {
+          slotRowOnScreen: slots.every((r) => r.bottom <= window.innerHeight + 0.5 && r.right <= window.innerWidth + 0.5),
+          photoHeight: photo.height,
+          photoOnScreen: photo.bottom <= window.innerHeight + 0.5,
+        };
+      });
+      expect(layout.slotRowOnScreen).toBe(true);
+      expect(layout.photoOnScreen).toBe(true);
+      expect(layout.photoHeight).toBeGreaterThanOrEqual(95.5);
     });
   });
 });

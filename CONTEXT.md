@@ -76,7 +76,10 @@ A Word bundled with TariQ Kata and seeded into Local Data on first run. Starter 
 A Word created or edited by a parent through the shared object editor (the "Aktif di TariQ Kata" toggle). Custom Words travel with ZIP export/import and cloud sync.
 
 ### Letter Tile
-A draggable letter shown scattered below the Slots. For MVP, only the Word's correct letters appear (no distractor tiles). A Tile is matched to a Slot by letter **and** the next unfilled position, so duplicate letters in a Word (e.g. "mama") each snap into their own Slot.
+A draggable letter shown scattered below the Slots. For MVP, only the Word's correct letters appear (no distractor tiles). A Tile is matched to a Slot by letter **and** the next unfilled position, so duplicate letters in a Word (e.g. "mama") each snap into their own Slot. On phones the letters are sized independently of the target slots so they stay big enough for a small finger.
+
+### Slide-to-grab
+A drag that starts on empty space: the finger slides onto a tile or piece and picks up the first unplaced one it touches, which then follows the finger. Opt-in in the shared drag engine; used by TariQ Kata and TariQ Pasang.
 
 ### Slot
 An outlined empty position at the top of the Kata screen, one per letter of the Word, in order. A Tile snaps into a Slot when the Tile's center is within the snap distance of the Slot's center and the letters match. Filled Slots turn solid green.

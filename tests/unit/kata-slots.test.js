@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildSlots, scatterLetters, findSnapSlot, distance } from '@/kata-game/slots.js';
+import { buildSlots, scatterLetters, findSnapSlot, tileAtPoint, distance } from '@/kata-game/slots.js';
 
 describe('buildSlots', () => {
   it('builds one slot per letter in order', () => {
@@ -150,5 +150,79 @@ describe('findSnapSlot', () => {
 describe('distance', () => {
   it('computes Euclidean distance', () => {
     expect(distance({ x: 0, y: 0 }, { x: 3, y: 4 })).toBe(5);
+  });
+});
+
+describe('tileAtPoint', () => {
+  const boxes = [
+    { left: 10, top: 10, right: 50, bottom: 50 },
+    { left: 60, top: 10, right: 100, bottom: 50 },
+  ];
+
+  it('returns the index of the box that contains the point', () => {
+    expect(tileAtPoint({ x: 30, y: 30 }, boxes)).toBe(0);
+    expect(tileAtPoint({ x: 80, y: 30 }, boxes)).toBe(1);
+  });
+
+  it('returns -1 when no box contains the point and no margin is given', () => {
+    // (55, 30) falls in the gap between the two boxes.
+    expect(tileAtPoint({ x: 55, y: 30 }, boxes)).toBe(-1);
+  });
+
+  it('counts a point just outside a box when a margin covers it', () => {
+    // (55, 30) is 5px from both boxes' real edges: margin 6 reaches it,
+    // margin 4 does not.
+    expect(tileAtPoint({ x: 55, y: 30 }, boxes, 6)).toBe(0);
+    expect(tileAtPoint({ x: 55, y: 30 }, boxes, 4)).toBe(-1);
+  });
+
+  it('when two grown boxes overlap, the box whose real edge is nearer wins', () => {
+    expect(tileAtPoint({ x: 54, y: 30 }, boxes, 8)).toBe(0);
+    expect(tileAtPoint({ x: 56, y: 30 }, boxes, 8)).toBe(1);
+  });
+
+  it('a perfect tie picks the first box', () => {
+    // (55, 30) is exactly 5px from both real edges with margin 5.
+    expect(tileAtPoint({ x: 55, y: 30 }, boxes, 5)).toBe(0);
+  });
+
+  it('returns -1 for an empty box list', () => {
+    expect(tileAtPoint({ x: 30, y: 30 }, [])).toBe(-1);
+  });
+
+  it('a point exactly on a box edge counts as inside', () => {
+    expect(tileAtPoint({ x: 50, y: 30 }, boxes)).toBe(0);
+  });
+});
+
+describe('scatterLetters with opts.cells', () => {
+  const cells = [
+    { x: 10, y: 10 },
+    { x: 120, y: 10 },
+    { x: 230, y: 10 },
+  ];
+
+  it('returns one position per letter, all taken from the given cells', () => {
+    const positions = scatterLetters('abc', { width: 300, height: 300 }, 100, () => 0.5, { cells });
+    expect(positions).toHaveLength(3);
+    positions.forEach((p) => {
+      expect(cells).toContain(p);
+    });
+    // None of the cells is missing: the positions are exactly the cells.
+    expect([...positions].sort((a, b) => a.x - b.x)).toEqual(cells);
+  });
+
+  it('shuffles the letters into the cells instead of keeping letter order', () => {
+    // With rng always 0, shuffledIndices(3) returns [1, 2, 0], so tile 0
+    // lands in cells[2], tile 1 in cells[0], tile 2 in cells[1].
+    const rng = () => 0;
+    const positions = scatterLetters('abc', { width: 300, height: 300 }, 100, rng, { cells });
+    expect(positions).toEqual([cells[2], cells[0], cells[1]]);
+  });
+
+  it('works for a 1-letter word', () => {
+    const rng = () => 0;
+    const positions = scatterLetters('a', { width: 300, height: 300 }, 100, rng, { cells });
+    expect(positions).toEqual([cells[0]]);
   });
 });

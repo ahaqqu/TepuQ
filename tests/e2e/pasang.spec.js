@@ -249,6 +249,56 @@ async function finishCurrentPicture(page) {
   }
 }
 
+// ---- Slide-to-grab helpers ---------------------------------------------------
+
+// A point on empty space of the play area, 24px outside the given piece and in
+// line with its centre, at least 6px clear of every other piece and slot. This
+// is where a slide-to-grab gesture starts.
+async function slideStartPoint(page, pieceIndex) {
+  return page.evaluate((pi) => {
+    const area = document.getElementById('pasangPlayArea').getBoundingClientRect();
+    const pieceEl = document.querySelector(`#pasangStage .pasang-piece[data-piece-index="${pi}"]`);
+    const piece = pieceEl.getBoundingClientRect();
+    const others = Array.from(document.querySelectorAll('#pasangStage .pasang-piece, #pasangStage .pasang-slot'))
+      .filter((el) => el !== pieceEl)
+      .map((el) => el.getBoundingClientRect());
+    const clear = (x, y) => others.every((r) => x < r.left - 6 || x > r.right + 6 || y < r.top - 6 || y > r.bottom + 6);
+    const inside = (x, y) => x >= area.left + 4 && x <= area.right - 4 && y >= area.top + 4 && y <= area.bottom - 4;
+    const cx = piece.left + piece.width / 2;
+    const cy = piece.top + piece.height / 2;
+    const candidates = [
+      { x: piece.left - 24, y: cy },
+      { x: piece.right + 24, y: cy },
+      { x: cx, y: piece.top - 24 },
+      { x: cx, y: piece.bottom + 24 },
+    ];
+    const hit = candidates.find(({ x, y }) => inside(x, y) && clear(x, y));
+    if (!hit) throw new Error('no empty start point next to the piece');
+    return hit;
+  }, pieceIndex);
+}
+
+// Slide-to-grab with the real mouse: press on empty space next to the piece,
+// slide onto the piece (it is picked up there), carry it so that its centre
+// lands exactly on `target`, and release. Returns the press point.
+async function slidePieceToPoint(page, pieceIndex, target) {
+  const start = await slideStartPoint(page, pieceIndex);
+  const pieceCenter = centerOf(await pieceLocator(page, pieceIndex).boundingBox());
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(pieceCenter.x, pieceCenter.y, { steps: 6 });
+  // The piece keeps the offset it had when it was picked up, so aim with
+  // that offset rather than with the pointer itself.
+  const carried = centerOf(await pieceLocator(page, pieceIndex).boundingBox());
+  await page.mouse.move(
+    target.x - (carried.x - pieceCenter.x),
+    target.y - (carried.y - pieceCenter.y),
+    { steps: 8 }
+  );
+  await page.mouse.up();
+  return start;
+}
+
 test.describe('TariQ Pasang', () => {
   test('the Game Picker lists six games with TariQ Pasang between TepuQ Cari and TariQ Kata', async ({ page }) => {
     await Given('the game is opened', async () => {
@@ -896,6 +946,153 @@ test.describe('TariQ Pasang', () => {
       expect(counts.revoked).toBe(counts.created);
     });
   });
+
+  test('a slide that starts on empty space picks up the first piece it touches', async ({ page }) => {
+    await Given('TariQ Pasang is opened', async () => {
+      await openPasang(page);
+      await waitForPlaying(page);
+    });
+
+    await When('the child presses on empty space, slides onto a piece and carries it to its own slot', async () => {
+      const slot = centerOf(await page.locator('#pasangStage .pasang-slot[data-slot-index="0"]').boundingBox());
+      // The press must not start on the piece itself.
+      const pieceBox = await pieceLocator(page, 0).boundingBox();
+      const start = await slideStartPoint(page, 0);
+      const dx = Math.max(pieceBox.x - start.x, 0, start.x - (pieceBox.x + pieceBox.width));
+      const dy = Math.max(pieceBox.y - start.y, 0, start.y - (pieceBox.y + pieceBox.height));
+      expect(Math.hypot(dx, dy)).toBeGreaterThanOrEqual(20);
+      await slidePieceToPoint(page, 0, slot);
+    });
+
+    await Then('the piece snapped into its slot', async () => {
+      await expect(page.locator('#pasangStage')).toHaveAttribute('data-placed', '1');
+      await expect(pieceLocator(page, 0)).toHaveClass(/placed/);
+      await expect(page.locator('#pasangStage .pasang-slot[data-slot-index="0"]')).toHaveClass(/filled/);
+    });
+  });
+
+  test('the first piece the finger touches is the one that moves', async ({ page }) => {
+    const before = [];
+
+    await Given('TariQ Pasang is opened', async () => {
+      await openPasang(page);
+      await waitForPlaying(page);
+    });
+
+    await When('the child slides from empty space onto the second piece', async () => {
+      for (let i = 0; i < 4; i++) before.push(centerOf(await pieceLocator(page, i).boundingBox()));
+      const start = await slideStartPoint(page, 1);
+      const second = centerOf(await pieceLocator(page, 1).boundingBox());
+      await page.mouse.move(start.x, start.y);
+      await page.mouse.down();
+      await page.mouse.move(second.x, second.y, { steps: 6 });
+    });
+
+    await Then('the second piece is being dragged and the others have not moved', async () => {
+      await expect(pieceLocator(page, 1)).toHaveClass(/dragging/);
+      for (let i = 0; i < 4; i++) {
+        if (i === 1) continue;
+        const now = centerOf(await pieceLocator(page, i).boundingBox());
+        expect(Math.hypot(now.x - before[i].x, now.y - before[i].y)).toBeLessThan(1);
+      }
+    });
+
+    await When('the finger lifts without reaching a slot', async () => {
+      await page.mouse.up();
+    });
+
+    await Then('nothing is placed', async () => {
+      await expect(page.locator('#pasangStage')).toHaveAttribute('data-placed', '0');
+    });
+  });
+
+  test('a slide that touches no piece moves nothing', async ({ page }) => {
+    const before = [];
+
+    await Given('TariQ Pasang is opened', async () => {
+      await openPasang(page);
+      await waitForPlaying(page);
+    });
+
+    await When('the child presses on empty space and slides a little without touching a piece', async () => {
+      for (let i = 0; i < 4; i++) before.push(centerOf(await pieceLocator(page, i).boundingBox()));
+      const start = await slideStartPoint(page, 0);
+      const end = await page.evaluate(({ from, away }) => {
+        const area = document.getElementById('pasangPlayArea').getBoundingClientRect();
+        const boxes = Array.from(document.querySelectorAll('#pasangStage .pasang-piece, #pasangStage .pasang-slot'))
+          .map((el) => el.getBoundingClientRect());
+        const clear = (x, y) => boxes.every((r) => x < r.left - 10 || x > r.right + 10 || y < r.top - 10 || y > r.bottom + 10);
+        const inside = (x, y) => x >= area.left + 4 && x <= area.right - 4 && y >= area.top + 4 && y <= area.bottom - 4;
+        const options = [
+          { x: from.x + 30, y: from.y }, { x: from.x - 30, y: from.y },
+          { x: from.x, y: from.y + 30 }, { x: from.x, y: from.y - 30 },
+        ].filter((p) => inside(p.x, p.y) && clear(p.x, p.y));
+        if (options.length === 0) throw new Error('no empty end point');
+        // Prefer the direction that leads away from the piece.
+        return options.sort((a, b) => Math.hypot(a.x - away.x, a.y - away.y) - Math.hypot(b.x - away.x, b.y - away.y))[0];
+      }, { from: start, away: centerOf(await pieceLocator(page, 0).boundingBox()) });
+      await page.mouse.move(start.x, start.y);
+      await page.mouse.down();
+      await page.mouse.move(end.x, end.y, { steps: 5 });
+      await page.mouse.up();
+    });
+
+    await Then('no piece moved and nothing is placed', async () => {
+      for (let i = 0; i < 4; i++) {
+        const now = centerOf(await pieceLocator(page, i).boundingBox());
+        expect(Math.hypot(now.x - before[i].x, now.y - before[i].y)).toBeLessThan(1);
+      }
+      await expect(page.locator('#pasangStage')).toHaveAttribute('data-placed', '0');
+    });
+  });
+
+  test('a placed piece is not picked up again by a slide', async ({ page }) => {
+    let placedBefore = null;
+    const othersBefore = [];
+
+    await Given('TariQ Pasang is opened', async () => {
+      await openPasang(page);
+      await waitForPlaying(page);
+    });
+
+    await Given('the first piece is already placed in its slot', async () => {
+      await dragPieceToSlot(page, 0, 0);
+      await expect(pieceLocator(page, 0)).toHaveClass(/placed/);
+      placedBefore = centerOf(await pieceLocator(page, 0).boundingBox());
+      for (let i = 1; i < 4; i++) othersBefore.push(centerOf(await pieceLocator(page, i).boundingBox()));
+    });
+
+    await When('the child slides across the placed piece', async () => {
+      const across = await page.evaluate(() => {
+        const stage = document.getElementById('pasangStage').getBoundingClientRect();
+        const placed = document.querySelector('#pasangStage .pasang-piece[data-piece-index="0"]').getBoundingClientRect();
+        const buttons = Array.from(document.querySelectorAll('#pasangStage button')).map((el) => el.getBoundingClientRect());
+        const cx = placed.left + placed.width / 2;
+        const cy = placed.top + placed.height / 2;
+        const free = (x, y) => x >= stage.left + 4 && x <= stage.right - 4 && y >= stage.top + 4 && y <= stage.bottom - 4 &&
+          buttons.every((r) => x < r.left - 4 || x > r.right + 4 || y < r.top - 4 || y > r.bottom + 4);
+        if (free(cx, placed.bottom + 30)) return { from: { x: cx, y: placed.bottom + 30 }, to: { x: cx, y: placed.top - 30 } };
+        if (free(cx, placed.top - 30)) return { from: { x: cx, y: placed.top - 30 }, to: { x: cx, y: placed.bottom + 30 } };
+        throw new Error('no free space around the placed piece');
+      });
+      await page.mouse.move(across.from.x, across.from.y);
+      await page.mouse.down();
+      await page.mouse.move(across.to.x, across.to.y, { steps: 12 });
+      await page.mouse.up();
+    });
+
+    await Then('the placed piece stayed in its slot and the other pieces did not move', async () => {
+      await expect(pieceLocator(page, 0)).toHaveClass(/placed/);
+      await expect(pieceLocator(page, 0)).not.toHaveClass(/dragging/);
+      await expect(page.locator('#pasangStage')).toHaveAttribute('data-placed', '1');
+      const placedNow = centerOf(await pieceLocator(page, 0).boundingBox());
+      expect(Math.hypot(placedNow.x - placedBefore.x, placedNow.y - placedBefore.y)).toBeLessThan(1);
+      for (let i = 1; i < 4; i++) {
+        const now = centerOf(await pieceLocator(page, i).boundingBox());
+        expect(Math.hypot(now.x - othersBefore[i - 1].x, now.y - othersBefore[i - 1].y)).toBeLessThan(1);
+      }
+    });
+  });
 });
 
 test.describe('TariQ Pasang on a phone', () => {
@@ -959,6 +1156,51 @@ test.describe('TariQ Pasang on a phone', () => {
     await Then('the Game Picker is visible again', async () => {
       await expect(page.locator('#gamePicker')).toBeVisible();
       await expect(page.locator('#pasangStage')).toHaveClass(/hidden/);
+    });
+  });
+
+  test('a touch that starts on empty space slides a piece into its slot', async ({ page }) => {
+    // No setPointerCapture stub here on purpose: a synthetic pointer cannot be
+    // captured, and the drag engine must tolerate that.
+    await Given('TariQ Pasang is opened on a phone-sized touchscreen', async () => {
+      await openPasang(page);
+      await waitForPlaying(page);
+    });
+
+    await When('the child touches empty space and slides the finger onto a piece and its slot', async () => {
+      const start = await slideStartPoint(page, 0);
+      const slot = centerOf(await page.locator('#pasangStage .pasang-slot[data-slot-index="0"]').boundingBox());
+      const pieceCenter = centerOf(await pieceLocator(page, 0).boundingBox());
+      await page.evaluate(({ from, grab, to }) => {
+        const event = (type, x, y) => new PointerEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          composed: true,
+          pointerId: 7,
+          pointerType: 'touch',
+          isPrimary: true,
+          clientX: x,
+          clientY: y,
+          buttons: 1,
+        });
+        const area = document.getElementById('pasangPlayArea');
+        // The press starts on empty space of the play area itself...
+        area.dispatchEvent(event('pointerdown', from.x, from.y));
+        // ...the first move lands on the piece's centre, which picks it up with
+        // a centred offset, so the piece's centre follows the pointer exactly.
+        area.dispatchEvent(event('pointermove', grab.x, grab.y));
+        for (let step = 1; step <= 10; step++) {
+          area.dispatchEvent(event('pointermove',
+            grab.x + ((to.x - grab.x) * step) / 10,
+            grab.y + ((to.y - grab.y) * step) / 10));
+        }
+        area.dispatchEvent(event('pointerup', to.x, to.y));
+      }, { from: start, grab: pieceCenter, to: slot });
+    });
+
+    await Then('the piece snapped into its slot', async () => {
+      await expect(page.locator('#pasangStage')).toHaveAttribute('data-placed', '1');
+      await expect(pieceLocator(page, 0)).toHaveClass(/placed/);
     });
   });
 });

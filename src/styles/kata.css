@@ -98,7 +98,7 @@
 .kata-photo {
   /* Show the shared object photo exactly as in TepuQ Gambar: proportional,
      no border, no outline, no square frame, no shadow — just the image. */
-  height: clamp(220px, 36vmin, 460px);
+  height: var(--kata-photo-h, clamp(220px, 36vmin, 460px));
   width: auto;
   max-width: min(82vw, 460px);
   object-fit: contain;
@@ -115,7 +115,7 @@
 /* Phones: slightly smaller ceiling so the slot row still has room. */
 @media (max-width: 640px) {
   .kata-photo {
-    height: clamp(180px, 34vmin, 320px);
+    height: var(--kata-photo-h, clamp(180px, 34vmin, 320px));
     max-width: min(88vw, 320px);
   }
 
@@ -140,6 +140,16 @@
   row-gap: 10vmin;
   justify-content: center;
   flex-wrap: wrap;
+}
+
+/* Phones: two target rows must stay close together so long words keep more
+   room for their letters (the renderer's phone layout measures this gap).
+   The base rule above sets 10vmin; a media query adds no specificity, so this
+   rule has to come after it to win. */
+@media (max-width: 640px) {
+  .kata-slot-row {
+    row-gap: 4vmin;
+  }
 }
 
 /* A slot is the letter itself drawn as a neon outlined target — no box. */
@@ -263,7 +273,12 @@
     0 0 28px var(--kata-letter-color, #22c55e),
     0 0 42px rgba(255,255,255,0.4);
 }
-.kata-tile.placed { pointer-events: none; }
+/* A placed letter may shrink to fit its smaller target on phones
+   (--kata-placed-scale is set by the renderer; 1 means no change). */
+.kata-tile.placed {
+  pointer-events: none;
+  transform: scale(var(--kata-placed-scale, 1));
+}
 .kata-tile.shake { animation: kata-shake 0.4s ease-in-out; }
 
 /* Keyboard-driven tile movement: a slow, deliberate glide so the toddler can
