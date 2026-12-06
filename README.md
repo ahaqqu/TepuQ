@@ -2,11 +2,10 @@
 
 TepuQ & TariQ adalah permainan browser sederhana untuk anak 15 bulan ke atas yang belajar mengenal objek, suara, kata, dan koordinasi tangan–penglihatan. "TepuQ" berarti *tap* (ketuk) dan "TariQ" berarti *drag* (tarik).
 
-Halaman utama menampilkan **Game Picker** — menu untuk memilih salah satu dari enam game:
+Halaman utama menampilkan **Game Picker** — satu menu langsung dengan tujuh tombol, tanpa menu bertingkat. TepuQ Bebas dan TepuQ Target adalah dua mode bermain dari TepuQ Gambar:
 
-- **TepuQ Gambar** — permainan kartu foto dengan dua mode bermain:
-  - **TepuQ Bebas** — anak menekan tombol keyboard atau mengetuk layar mana saja. Kartu foto muncul dengan suara.
-  - **TepuQ Target** — anak harus mengetuk kartu fotonya untuk melanjutkan ke objek berikutnya.
+- **TepuQ Bebas** — anak menekan tombol keyboard atau mengetuk layar mana saja. Kartu foto muncul dengan suara.
+- **TepuQ Target** — anak harus mengetuk kartu fotonya untuk melanjutkan ke objek berikutnya.
 - **TepuQ Cari** — permainan cari gambar untuk anak 2 tahun: game menyebut nama sebuah objek dan anak mengetuk fotonya di antara beberapa foto. Mengetuk foto yang salah hanya membuat fotonya meredup. Setiap 5 ketukan benar, perayaan besar memuji anak dengan namanya, misalnya "Kamu hebat, Qila!" (atau "Kamu hebat!" jika belum login).
 - **TariQ Pasang** — permainan puzzle foto untuk anak 2 tahun: foto dipotong menjadi 2, 4, atau 6 kepingan dan anak menyeret tiap kepingan ke tempatnya pada gambar panduan yang samar. Kepingan yang dijatuhkan di tempat salah memantul kembali. Kepingan juga bisa diambil dengan menyentuh tempat kosong lalu menggeser jari ke kepingannya. Setiap foto selesai dirayakan, dan setiap 3 foto selesai, perayaan besar memuji anak dengan namanya, misalnya "Kamu hebat, Qila!" (atau "Kamu hebat!" jika belum login).
 - **TariQ Kata** — permainan mengeja: sebuah kata tampil sebagai kotak-kotak huruf kosong dengan fotonya, dan anak menyeret huruf-huruf yang tersebar ke kotak yang tepat. Huruf yang benar menempel dan berubah hijau; menyelesaikan sesi menampilkan layar kemenangan. Di ponsel huruf-huruf dibuat besar agar mudah disentuh, dan menyentuh tempat kosong lalu menggeser jari ke sebuah huruf membuat huruf itu mengikuti jari.

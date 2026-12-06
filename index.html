@@ -22,7 +22,8 @@
     <div class="bg-layer bg-gradient" id="bgGradient"></div>
     <div class="bg-layer" id="bgEffects"></div>
 
-    <!-- GAME PICKER: top-level menu (TepuQ Gambar / TepuQ Cari / TariQ Pasang / TariQ Kata / TepuQ Lari / TepuQ Tembak) -->
+    <!-- GAME PICKER: top-level menu (TepuQ Bebas / TepuQ Target / TepuQ Cari / TariQ Pasang / TariQ Kata / TepuQ Lari / TepuQ Tembak).
+         Bebas and Target are the two play modes of TepuQ Gambar; they sit directly on this menu. -->
     <div id="gamePicker">
       <span class="pick-sparkle s1">✨</span>
       <span class="pick-sparkle s2">⭐</span>
@@ -30,35 +31,40 @@
       <span class="pick-sparkle s4">🎈</span>
       <h1><span class="spin">🌟</span> TepuQ & TariQ <span class="spin">🌟</span></h1>
       <div class="mode-buttons">
-        <button class="mode-btn" id="btnGameGambar" aria-label="TepuQ Gambar">
-          <span class="mode-icon">🖼️</span>
-          <span>TepuQ Gambar</span>
-          <small style="font-size:2.2vmin;font-weight:400;opacity:.9">Lihat gambar &amp; dengar namanya</small>
+        <button class="mode-btn" id="btnGameBebas" aria-label="TepuQ Bebas">
+          <span class="mode-icon">✋</span>
+          <span>TepuQ Bebas</span>
+          <small>Tekan tombol atau ketuk mana saja</small>
+        </button>
+        <button class="mode-btn" id="btnGameTarget" aria-label="TepuQ Target">
+          <span class="mode-icon">👆</span>
+          <span>TepuQ Target</span>
+          <small>Ketuk fotonya!</small>
         </button>
         <button class="mode-btn" id="btnGameCari" aria-label="TepuQ Cari">
           <span class="mode-icon">🔍</span>
           <span>TepuQ Cari</span>
-          <small style="font-size:2.2vmin;font-weight:400;opacity:.9">Dengar namanya, cari gambarnya</small>
+          <small>Dengar namanya, cari gambarnya</small>
         </button>
         <button class="mode-btn" id="btnGamePasang" aria-label="TariQ Pasang">
           <span class="mode-icon">🧩</span>
           <span>TariQ Pasang</span>
-          <small style="font-size:2.2vmin;font-weight:400;opacity:.9">Susun potongan gambarnya</small>
+          <small>Susun potongan gambarnya</small>
         </button>
         <button class="mode-btn" id="btnGameKata" aria-label="TariQ Kata">
           <span class="mode-icon">🔤</span>
           <span>TariQ Kata</span>
-          <small style="font-size:2.2vmin;font-weight:400;opacity:.9">Susun huruf jadi kata</small>
+          <small>Susun huruf jadi kata</small>
         </button>
         <button class="mode-btn" id="btnGameLari" aria-label="TepuQ Lari">
           <span class="mode-icon">🏃</span>
           <span>TepuQ Lari</span>
-          <small style="font-size:2.2vmin;font-weight:400;opacity:.9">Lari &amp; kumpulkan bintang</small>
+          <small>Lari &amp; kumpulkan bintang</small>
         </button>
         <a class="mode-btn" id="btnGameTembak" href="/tembak/" aria-label="TepuQ Tembak">
           <span class="mode-icon">🎯</span>
           <span>TepuQ Tembak</span>
-          <small style="font-size:2.2vmin;font-weight:400;opacity:.9">Tembak bola warna-warni!</small>
+          <small>Tembak bola warna-warni!</small>
         </a>
       </div>
       <div id="mainSync" class="main-sync">
@@ -74,36 +80,8 @@
       <a href="?mode=admin" class="admin-link" aria-label="Buka Admin">⚙️ Admin</a>
     </div>
 
-    <!-- GAMBAR SUB-PICKER: Bebas / Target (second menu level) -->
-    <div id="modePicker" class="hidden">
-      <span class="pick-sparkle s1">✨</span>
-      <span class="pick-sparkle s2">⭐</span>
-      <span class="pick-sparkle s3">🌈</span>
-      <span class="pick-sparkle s4">🎈</span>
-      <span class="pick-sparkle s5">✨</span>
-      <h1><span class="spin">🌟</span> TepuQ Gambar <span class="spin">🌟</span></h1>
-      <div class="mode-buttons">
-        <button class="mode-btn" id="btnBebas" aria-label="TepuQ Bebas">
-          <span class="mode-icon">✋</span>
-          <span>TepuQ Bebas</span>
-          <small style="font-size:2.2vmin;font-weight:400;opacity:.9">Tekan tombol atau ketuk mana saja</small>
-        </button>
-        <button class="mode-btn" id="btnTarget" aria-label="TepuQ Target">
-          <span class="mode-icon">👆</span>
-          <span>TepuQ Target</span>
-          <small style="font-size:2.2vmin;font-weight:400;opacity:.9">Ketuk fotonya!</small>
-        </button>
-      </div>
-      <button class="btn back-to-games" id="btnBackToGames">‹ Pilih Game</button>
-      <div id="fsNote" class="fs-note">Tekan lama pojok kiri atas untuk keluar dari layar penuh.</div>
-    </div>
-
     <div id="backTrigger"></div>
     <div id="backHint">Tahan lama pojok kiri atas untuk kembali ke menu</div>
-    <div id="fsExitHint" class="fs-exit-hint">
-      <span class="fs-exit-hint__dot"></span>
-      Layar penuh aktif — tahan pojok kiri atas untuk keluar
-    </div>
 
     <div id="card" class="hidden"></div>
     <div id="particles"></div>

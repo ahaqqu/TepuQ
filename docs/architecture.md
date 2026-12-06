@@ -56,19 +56,19 @@ TepuQ/
 ├── scripts/run-e2e.js            # Dynamic-port E2E runner
 ├── src/
 │   ├── main.js                   # Bootstrap: admin vs game; seeds, speech init, boot storm
-│   ├── game-picker.js            # Top-level menu; routes into Gambar, Cari, Pasang, Kata, Lari, or Tembak (ADR 0002)
+│   ├── game-picker.js            # Top-level menu; routes into Gambar (Bebas/Target), Cari, Pasang, Kata, Lari, or Tembak (ADR 0002, ADR 0011)
+│   ├── game-picker-layout.js     # Largest picker button that fits the free room (pure)
 │   ├── config.js                 # Defaults + constants (Gambar, Kata, Cari, Pasang); DB_VERSION (cache-busting)
 │   ├── db.js                     # IndexedDB: stores, seeding, Kata/Cari/Pasang adapters, migrations
 │   ├── utils.js                  # Shared helpers (toast, resize, blob utils)
 │   ├── speech.js                 # TTS wrapper + recorded audio, shared by all games
 │   ├── sync-client.js            # Shared sync API client (login/pull/me); keep out of admin layer
 │   ├── gambar-game/              # TepuQ Gambar (original card game, renamed)
-│   │   ├── mode-manager.js       # Bebas/Target sub-picker, startMode
+│   │   ├── mode-manager.js       # TepuQ Gambar modes: initGame, startMode, backToGamePicker
 │   │   ├── logic.js              # Core rules: card advancement, burst window
 │   │   ├── game-state.js         # Centralized mutable game state
 │   │   ├── input.js              # Keyboard/touch/pointer handlers (mobile-safe)
 │   │   ├── card.js               # Card rendering, object URLs, no-border rule
-│   │   ├── demo.js               # Background demo cards on the mode picker
 │   │   ├── animations.js         # Card animations
 │   │   ├── background.js         # Background styling per settings
 │   │   ├── effects.js            # Particle/burst effects
@@ -122,7 +122,7 @@ TepuQ/
 │   └── e2e/                      # Playwright (game, kata, cari, pasang, tembak, admin, sync, deploy smoke)
 ├── docs/
 │   ├── architecture.md           # This document
-│   ├── adr/                      # Architecture Decision Records (0001–0010)
+│   ├── adr/                      # Architecture Decision Records (0001–0011)
 │   └── assets-sources.md         # Starter media provenance/licensing
 ├── AGENTS.md                     # Agent & contributor guide
 ├── CONTEXT.md                    # Domain glossary (English)
@@ -139,7 +139,8 @@ TepuQ/
 - **TariQ Kata sizes phones separately.** On phones (shorter edge under 600 px) `src/kata-game/layout.js` computes letter, target and photo sizes together so the letters stay big enough for a small finger; tablets and desktops keep the original sizing. The shared drag engine (`drag-engine.js`) can pick up a tile from a slide that starts on empty space (`slideGrab`), used by both TariQ Kata and TariQ Pasang (ADR 0010).
 - **Browser-first.** Everything works offline with zero configuration. Cloud sync is an add-on, never a requirement.
 - **Starter media is cache-busted by `DB_VERSION`.** Starter images are served as plain URLs (`?v=<DB_VERSION>`); bumping the version in `src/config.js` invalidates stale caches for every browser on the next load.
-- **Mobile-safe input.** `src/gambar-game/input.js` only calls `preventDefault()` during actual gameplay; the mode picker and all native UI (forms, links, inputs) keep native click behavior (see AGENTS.md "Tap / Click Must Work on Mobile").
+- **One flat menu.** TepuQ Bebas and TepuQ Target are buttons on the Game Picker next to the other games; there is no second menu level (ADR 0011). `src/game-picker-layout.js` finds the largest square button that fits the free room for every possible number per row (pure maths, unit-tested); `src/game-picker.js` measures the room, writes it to the CSS variable `--pick`, and repeats that on every resize.
+- **Mobile-safe input.** `src/gambar-game/input.js` only calls `preventDefault()` during actual gameplay, and never while the empty state is shown; the Game Picker and all native UI (forms, links, inputs) keep native click behavior. The long-press corner `#backTrigger` ignores touches unless TepuQ Gambar is listening (see AGENTS.md "Tap / Click Must Work on Mobile").
 - **TepuQ Tembak is a standalone static page.** `public/tembak/` is a self-contained Three.js marble shooter (own canvas, HUD, audio, vendored Three.js). The Game Picker links to `/tembak/` as a real `<a>` so mobile taps navigate natively; the game's **‹ Menu** button returns to `/`. It does not use IndexedDB, speech, or the shared admin — keep that boundary.
 
 ## 4. Sync Mechanism

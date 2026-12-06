@@ -1,111 +1,36 @@
 import { applyBackground, applyCardSize } from './background.js';
-import { startDemoCards, stopDemoCards } from './demo.js';
 import { handleSuccess, resetAutoSmash, stopAutoSmash } from './logic.js';
 import { resetGameState, getState, setState } from './game-state.js';
-import { speak, unlockSpeechForGameplay, unlockAudioContext, playSfx } from '../speech.js';
-import { enterFullscreen, exitFullscreen, unlockPointer, onFullscreenChange, warnIfKioskBlocked } from './fullscreen.js';
+import { unlockSpeechForGameplay, unlockAudioContext, playSfx } from '../speech.js';
+import { enterFullscreen, unlockPointer, onFullscreenChange, warnIfKioskBlocked } from './fullscreen.js';
 import { revokeCardURL } from './card.js';
 
 let appState = null;
 let fsUnsubscribe = null;
 
-// Speak `text` only after the pointer has stayed on `btn` for 2 seconds.
-// Cancelled when the pointer leaves or the button is clicked, so hovering
-// past a mode button is silent and a tap never double-speaks.
-function speakIntroOnHover(btn, text, settings) {
-  let hoverTimer = null;
-  const cancel = () => {
-    if (hoverTimer) {
-      clearTimeout(hoverTimer);
-      hoverTimer = null;
-    }
-  };
-  const startModeClick = btn.onclick;
-  btn.onclick = () => {
-    cancel();
-    startModeClick();
-  };
-  btn.onpointerenter = () => {
-    cancel();
-    hoverTimer = setTimeout(() => {
-      hoverTimer = null;
-      speak(text, settings);
-    }, 2000);
-  };
-  btn.onpointerleave = cancel;
-}
-
-export function initGame(state) {
+// Start one play mode of TepuQ Gambar straight away. TepuQ Bebas and TepuQ
+// Target are buttons on the Game Picker, so the game has no menu of its own.
+export function initGame(state, mode) {
   appState = state;
   resetGameState();
   applyBackground(document.getElementById('bgEffects'), state.settings.backgroundStyle);
   applyCardSize(state.settings.cardSize);
   setState({ currentMode: null });
   showKioskWarningOnce();
-  return setupModeSelection();
+  return startMode(mode);
 }
 
-export function showModePicker() {
-  if (!appState) return;
+// Leave TepuQ Gambar for the Game Picker. The Escape key, the long-press back
+// trigger and leaving fullscreen all end here. The Game Picker listens for the
+// event (the same pattern as TariQ Kata's back button) and tears the game down,
+// so there is no circular import.
+export function backToGamePicker() {
+  // Silent when no mode is running: the back trigger exits fullscreen first,
+  // so both it and the fullscreen change can end up here.
   if (getCurrentMode() !== null) {
     playSfx('assets/sfx/back-menu.mp3', 0.7);
   }
-  stopAutoSmash();
-  if (fsUnsubscribe) {
-    fsUnsubscribe();
-    fsUnsubscribe = null;
-  }
-  unlockPointer();
-  document.body.classList.remove('cursor-idle');
-  updateExitHint();
-
-  const elModePicker = document.getElementById('modePicker');
-  const elCard = document.getElementById('card');
-  elCard.className = 'hidden';
-  document.querySelectorAll('.card-pop').forEach((c) => {
-    revokeCardURL(c);
-    c.remove();
-  });
-  elModePicker.classList.remove('hidden');
-  setState({ currentMode: null });
-  sessionStorage.removeItem('tepuq-mode');
-  const enabled = appState.settings.enabledModes || ['bebas', 'target'];
-  const btnBebas = document.getElementById('btnBebas');
-  const btnTarget = document.getElementById('btnTarget');
-  btnBebas.onclick = () => startMode('bebas');
-  btnTarget.onclick = () => startMode('target');
-  // Speak the mode intro only on hover-capable devices. On touch screens
-  // pointerenter fires BEFORE the user gesture, so iOS Safari silently drops
-  // the utterance (and it would double-speak when a mode is started).
-  // The speech only starts after the pointer has stayed on the button for
-  // 2 seconds — a quick pass-over with the cursor must stay silent.
-  if (window.matchMedia('(hover: hover)').matches) {
-    speakIntroOnHover(btnBebas, 'Main TepuQ Bebas yuk', appState.settings);
-    speakIntroOnHover(btnTarget, 'Ayo main TepuQ Target bersamaku', appState.settings);
-  }
-  btnBebas.classList.toggle('hidden', enabled.length === 1 && !enabled.includes('bebas'));
-  btnTarget.classList.toggle('hidden', enabled.length === 1 && !enabled.includes('target'));
-  startDemoCards(appState.objects, appState.settings);
-}
-
-async function setupModeSelection() {
-  const enabled = appState.settings.enabledModes || ['bebas', 'target'];
-  const saved = sessionStorage.getItem('tepuq-mode');
-
-  if (saved && enabled.includes(saved)) {
-    await startMode(saved);
-    return;
-  }
-
-  showModePicker();
-  if (enabled.length === 1) {
-    await startMode(enabled[0]);
-  }
-}
-
-function showModePickerSafe() {
-  unlockPointer();
-  exitFullscreen().finally(showModePicker);
+  window.dispatchEvent(new Event('tepuq:gambar-back-to-menu'));
 }
 
 export async function startMode(mode) {
@@ -115,9 +40,6 @@ export async function startMode(mode) {
   unlockSpeechForGameplay();
   resetGameState();
   setState({ currentMode: mode });
-  sessionStorage.setItem('tepuq-mode', mode);
-  document.getElementById('modePicker').classList.add('hidden');
-  stopDemoCards();
 
   const active = appState.objects.filter((o) => o.active);
   if (active.length === 0) {
@@ -132,7 +54,7 @@ export async function startMode(mode) {
   }
   fsUnsubscribe = onFullscreenChange(async (active) => {
     if (!active && getCurrentMode() !== null) {
-      showModePicker();
+      backToGamePicker();
     }
   });
 
@@ -155,16 +77,6 @@ function showKioskWarningOnce() {
   }
 }
 
-function isFullscreen() {
-  return !!(document.fullscreenElement || document.webkitFullscreenElement);
-}
-
-function updateExitHint() {
-  const hint = document.getElementById('fsExitHint');
-  if (!hint) return;
-  hint.classList.toggle('show', isFullscreen());
-}
-
 export function getCurrentMode() {
   return getState().currentMode;
 }
@@ -177,23 +89,30 @@ export function getAppState() {
 // Game Picker). Stops timers, removes visual cards, and clears mode state.
 export function destroyGame() {
   stopAutoSmash();
-  stopDemoCards();
+  // A TepuQ Target celebration that is still running must not outlive the
+  // game: its timer would pop a new card onto the Game Picker.
+  const state = getState();
+  if (state.targetTransitionTimer) {
+    clearTimeout(state.targetTransitionTimer);
+    state.targetTransitionTimer = null;
+  }
+  state.targetCelebration = false;
+  document.querySelectorAll('.target-celebration').forEach((el) => el.remove());
   if (fsUnsubscribe) {
     fsUnsubscribe();
     fsUnsubscribe = null;
   }
   unlockPointer();
   document.body.classList.remove('cursor-idle');
+  // The empty state ("Belum ada objek") belongs to the game, not to the menu.
+  document.getElementById('emptyState').classList.add('hidden');
 
-  const elModePicker = document.getElementById('modePicker');
   const elCard = document.getElementById('card');
   if (elCard) elCard.className = 'hidden';
   document.querySelectorAll('.card-pop').forEach((c) => {
     revokeCardURL(c);
     c.remove();
   });
-  if (elModePicker) elModePicker.classList.add('hidden');
   setState({ currentMode: null });
-  sessionStorage.removeItem('tepuq-mode');
   appState = null;
 }

@@ -300,7 +300,7 @@ async function slidePieceToPoint(page, pieceIndex, target) {
 }
 
 test.describe('TariQ Pasang', () => {
-  test('the Game Picker lists six games with TariQ Pasang between TepuQ Cari and TariQ Kata', async ({ page }) => {
+  test('the Game Picker lists seven games with TariQ Pasang between TepuQ Cari and TariQ Kata', async ({ page }) => {
     await Given('the game is opened', async () => {
       await page.goto('/');
       await expect(page.locator('html')).not.toHaveClass(/bootstrapping/);
@@ -310,7 +310,7 @@ test.describe('TariQ Pasang', () => {
       const ids = await page
         .locator('#gamePicker .mode-btn')
         .evaluateAll((els) => els.map((e) => e.id));
-      expect(ids).toHaveLength(6);
+      expect(ids).toHaveLength(7);
       // Relative order only, so reordering the other games stays valid.
       expect(ids.indexOf('btnGamePasang')).toBeGreaterThan(ids.indexOf('btnGameCari'));
       expect(ids.indexOf('btnGamePasang')).toBeLessThan(ids.indexOf('btnGameKata'));

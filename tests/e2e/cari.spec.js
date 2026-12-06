@@ -140,18 +140,18 @@ async function loginAsQila(page) {
 }
 
 test.describe('TepuQ Cari', () => {
-  test('the Game Picker lists TepuQ Cari between TepuQ Gambar and TariQ Kata', async ({ page }) => {
+  test('the Game Picker lists TepuQ Cari after the TepuQ Gambar modes and before TariQ Kata', async ({ page }) => {
     await Given('the game is opened', async () => {
       await page.goto('/');
       await expect(page.locator('html')).not.toHaveClass(/bootstrapping/);
     });
 
-    await Then('TepuQ Cari sits between TepuQ Gambar and TariQ Kata', async () => {
+    await Then('TepuQ Cari sits after the TepuQ Gambar modes and before TariQ Kata', async () => {
       const ids = await page
         .locator('#gamePicker .mode-btn')
         .evaluateAll((els) => els.map((e) => e.id));
       // Relative order only, so adding more games to the picker stays valid.
-      expect(ids.indexOf('btnGameCari')).toBeGreaterThan(ids.indexOf('btnGameGambar'));
+      expect(ids.indexOf('btnGameCari')).toBeGreaterThan(ids.indexOf('btnGameTarget'));
       expect(ids.indexOf('btnGameCari')).toBeLessThan(ids.indexOf('btnGameKata'));
     });
   });

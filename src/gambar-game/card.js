@@ -229,17 +229,3 @@ export function renderStaticCard(el, obj) {
   const hasImage = !!(obj.imageUrl || obj.imageBlob);
   el.style.border = hasImage ? 'none' : 'var(--card-border) solid ' + (obj.color || '#4A90D9');
 }
-
-export function buildDemoCard(obj, settings = {}) {
-  const card = document.createElement('div');
-  card.className = 'demo-card';
-  card.style.border = (obj.imageUrl || obj.imageBlob) ? 'none' : 'var(--card-border) solid ' + (obj.color || '#4A90D9');
-  card.style.setProperty('--card-color', obj.color || '#4A90D9');
-  card.style.width = 'var(--card-size)';
-  card.style.height = 'var(--card-size)';
-
-  const anim = resolveEntryAnimation(obj, settings);
-  const revealed = positionAndPopulateCard(card, obj, () => addEntryAnimationClasses(card, anim));
-  if (revealed) addEntryAnimationClasses(card, anim);
-  return card;
-}

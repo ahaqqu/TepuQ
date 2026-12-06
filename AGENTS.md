@@ -2,7 +2,7 @@
 
 ## Project Purpose
 
-TepuQ & TariQ is a fun and simple browser game for toddlers (15+ months) and their parents. "TepuQ" means *tap*, "Cari" means *find*, "Pasang" means *fit/assemble*, and "TariQ" means *drag*. It is a multi-game shell: **TepuQ Gambar** (the original photo-card game), **TepuQ Cari** (a listen-and-find game for 2-year-olds), **TariQ Pasang** (a drag-and-assemble photo puzzle), **TariQ Kata** (a drag-and-drop spelling game), **TepuQ Lari** (a 3D endless runner), and **TepuQ Tembak** (a toy-diorama marble shooter). The main page shows a Game Picker; picking a game routes into it. Parents configure everything through a shared admin mode with per-game tabs. An optional cloud-sync feature lets a family share custom objects, settings, and Kata words across devices.
+TepuQ & TariQ is a fun and simple browser game for toddlers (15+ months) and their parents. "TepuQ" means *tap*, "Cari" means *find*, "Pasang" means *fit/assemble*, and "TariQ" means *drag*. It is a multi-game shell: **TepuQ Gambar** (the original photo-card game; its two play modes, TepuQ Bebas and TepuQ Target, are buttons on the Game Picker), **TepuQ Cari** (a listen-and-find game for 2-year-olds), **TariQ Pasang** (a drag-and-assemble photo puzzle), **TariQ Kata** (a drag-and-drop spelling game), **TepuQ Lari** (a 3D endless runner), and **TepuQ Tembak** (a toy-diorama marble shooter). The main page shows a Game Picker with seven buttons and no second menu; picking one routes into it. Parents configure everything through a shared admin mode with per-game tabs. An optional cloud-sync feature lets a family share custom objects, settings, and Kata words across devices.
 
 **Core principles (do not break):**
 - **Fun and simple** — keep the experience joyful and easy.
@@ -37,7 +37,8 @@ TepuQ/
 ├── scripts/                # helper scripts (e.g. dynamic E2E port runner run-e2e.js)
 ├── src/
 │   ├── main.js             # bootstrap (admin vs game; game -> Game Picker)
-│   ├── game-picker.js      # top-level Game Picker (Gambar / Cari / Pasang / Kata / Lari / Tembak)
+│   ├── game-picker.js      # top-level Game Picker (Bebas / Target / Cari / Pasang / Kata / Lari / Tembak)
+│   ├── game-picker-layout.js # largest picker button that fits the free room (pure)
 │   ├── config.js           # defaults + constants (Gambar + Cari + Pasang + Kata)
 │   ├── db.js               # IndexedDB (objects + settings + meta + kata_* / cari_settings / pasang_settings)
 │   ├── utils.js            # helpers
@@ -45,8 +46,7 @@ TepuQ/
 │   ├── gambar-game/        # TepuQ Gambar game logic modules (Gambar-only)
 │   │   ├── index.js        # Gambar entry point
 │   │   ├── game-state.js   # centralized mutable game state
-│   │   ├── mode-manager.js # Gambar sub-picker (Bebas/Target), startMode
-│   │   ├── demo.js         # background demo cards on the picker
+│   │   ├── mode-manager.js # TepuQ Gambar modes: initGame(state, mode), startMode, backToGamePicker
 │   │   ├── input.js        # keyboard/touch/pointer input handlers
 │   │   ├── logic.js        # core game rules and card advancement
 │   │   ├── card.js         # card rendering and object URL lifecycle
@@ -112,7 +112,7 @@ TepuQ/
 │   └── e2e/                # Playwright tests
 ├── docs/
 │   ├── architecture.md     # architecture, tech stack, structure, sync mechanism
-│   ├── adr/                # Architecture Decision Records (0001-0010)
+│   ├── adr/                # Architecture Decision Records (0001-0011)
 │   └── assets-sources.md   # starter media provenance + licenses
 ├── AGENTS.md               # this file
 ├── CONTEXT.md              # domain glossary (English)
@@ -156,9 +156,9 @@ After any change, verify at least these default-setting flows:
 
 1. `bun run dev`
 2. Open `http://localhost:5173`
-3. See the **Game Picker** with TepuQ Gambar, TepuQ Cari, TariQ Pasang, TariQ Kata, TepuQ Lari, and TepuQ Tembak buttons.
-4. Click **TepuQ Gambar** → see the Bebas/Target sub-picker → click **TepuQ Bebas** → press any key → a card appears and audio speaks.
-5. Long-press top-left corner → return to mode picker; "Pilih Game" returns to the Game Picker.
+3. See the **Game Picker** with seven buttons — TepuQ Bebas, TepuQ Target, TepuQ Cari, TariQ Pasang, TariQ Kata, TepuQ Lari, and TepuQ Tembak — and no second menu. On a phone-sized viewport every button is on screen and none covers the Admin link or the login box.
+4. Click **TepuQ Bebas** → press any key → a card appears and audio speaks.
+5. Long-press the top-left corner (or press Escape) → return straight to the Game Picker → click **TepuQ Target** → tap the card → the next card appears → press Escape → the Game Picker again. In the admin "Pengaturan Game" tab untick TepuQ Target and save → the Game Picker has no TepuQ Target button; tick it again to restore both.
 6. Click **TariQ Kata** → a word appears with its shared photo, empty slots, and scattered letter tiles → drag a letter into its slot → it snaps and turns green → on a phone-sized viewport the letters are much bigger than the targets → touch empty space and slide onto a letter: it follows the finger and can be dropped into its slot.
 7. Click **TepuQ Cari** → three photos pop in and a name is spoken → tap a wrong photo: it dims, a "boing" plays and the name is repeated → tap the right photo: confetti, the chime, and the next round → after five correct taps the big celebration shows and says "Kamu hebat!" (with the child's name after a cloud login).
 8. Click **TariQ Pasang** → a faded guide picture appears with an empty outline for each piece and the shuffled pieces wait in a tray, and the name is spoken → drag a piece into its own place: it snaps in → drop a piece on a wrong place: it bounces back to the tray with a "boing" → finish the picture: the whole photo pops in with confetti and the chime → after three finished pictures the big celebration shows and says "Kamu hebat!" (with the child's name after a cloud login) → touch empty space and slide onto a piece: it follows the finger.
@@ -177,8 +177,8 @@ After any change, verify at least these default-setting flows:
 
 - Default settings in `src/config.js` (Gambar + Cari + Pasang + Kata).
 - Starter objects list and seeding in `src/db.js`; each starter object's `kataEnabled` toggle.
-- Game Picker: all six games must launch from the main page.
-- TepuQ Gambar: Bebas and Target must both work.
+- Game Picker: all seven entries (TepuQ Bebas, TepuQ Target, TepuQ Cari, TariQ Pasang, TariQ Kata, TepuQ Lari, TepuQ Tembak) must launch from the main page, with no second menu. The buttons are sized to the screen (`src/game-picker-layout.js`): every button must stay on screen and cover nothing else, from a 320x480 phone to a desktop window.
+- TepuQ Gambar: Bebas and Target must both work, each from its own button on the Game Picker; a mode the parent switched off has no button; Escape and the long-press corner return to the Game Picker.
 - TariQ Kata: drag a letter into the correct slot snaps it; a letter dropped anywhere else stays where it was released and an encouraging sound plays; touching empty space and sliding onto a letter picks it up; on phones the letters stay big enough for a small finger; completing the session shows the win screen; each word shows its shared library photo.
 - TepuQ Cari: a name is spoken and tapping its photo starts the next round; a wrong tap only dims that photo; every X-th correct tap (parent setting, default 5) shows the milestone celebration; with fewer than two active photos the empty state appears and the back button still works.
 - TariQ Pasang: a piece snaps only into its own place; a wrong place bounces it back to the tray; touching empty space and sliding onto a piece picks it up; a finished picture shows the photo and starts the next one; every X-th finished picture (parent setting, default 3) shows the milestone celebration; with no usable photo the empty state appears and the back button still works.
@@ -243,15 +243,15 @@ Every time a branch is pushed after additional commits or fixes, the agent must 
 
 During development, whenever adding or changing interactive elements (links, buttons, forms, inputs) on the main page, ensure taps still work on mobile. The game's input handlers can silently break mobile taps:
 
-**The trap:** `src/gambar-game/input.js`'s `onTouchStart` calls `e.preventDefault()`. On mobile, `preventDefault()` on `touchstart` cancels the browser's synthetic `click` and blocks input focus — any element that relies on native clicks (links, forms, buttons) stops working while the mode picker is visible.
+**The trap:** `src/gambar-game/input.js`'s `onTouchStart` calls `e.preventDefault()`. On mobile, `preventDefault()` on `touchstart` cancels the browser's synthetic `click` and blocks input focus — any element that relies on native clicks (links, forms, buttons) stops working while those handlers run. TepuQ Gambar's handlers are only bound while TepuQ Bebas or TepuQ Target is running, so the Game Picker is safe; the one native control inside the game is the Admin link of the empty state ("Belum ada objek").
 
 **Development rules (follow when touching `input.js` or adding interactive UI):**
-1. Do **not** call `e.preventDefault()` while the mode picker is visible. Let normal UI interactions (links, form inputs, submit buttons) work natively.
+1. Do **not** call `e.preventDefault()` while `#emptyState` is visible, so its Admin link keeps its native tap. Let normal UI interactions (links, form inputs, submit buttons) work natively.
 2. Skip `INPUT`, `TEXTAREA`, and `SELECT` targets entirely so typing/focus is never blocked.
-3. Keep `e.preventDefault()` only for actual gameplay touches (mode picker hidden), so accidental touches don't advance cards on the picker screen.
-4. Touch on the `#backTrigger` is handled separately with its own listeners — do not rely on the document-level handler for it.
+3. Keep `e.preventDefault()` only for actual gameplay touches (a mode is running and the empty state is hidden).
+4. Touch on the `#backTrigger` is handled separately with its own listeners — do not rely on the document-level handler for it. The corner sits above the Game Picker, so it has `pointer-events: none` and only takes touches while `bindBackTrigger()` has given it the `armed` class; keep it that way or it swallows taps on picker buttons.
 5. Every game input handler must early-return when `document.body.classList.contains('admin')` — check `onTouchStart`/`onPointerDown`/`onKeyDown` guards.
-6. Before finishing, verify at least the Admin link (`⚙️ Admin`) and the username/password inputs are tappable on a phone-sized viewport.
+6. Before finishing, verify at least the Admin link (`⚙️ Admin`), the username/password inputs and a picker button are tappable on a phone-sized viewport, and the Admin link of the empty state too (`tests/e2e/game-picker.spec.js` does all of these with real taps).
 
 Current correct behavior lives in `onTouchStart` in `src/gambar-game/input.js`. If you restructure the input handlers, keep these rules.
 
@@ -309,9 +309,9 @@ Styles live in `src/styles/` and are imported through `src/styles/main.css`:
 
 - `base.css` — reset, loader, shared utilities, toast message.
 - `gameplay.css` — structural game CSS: layout, sizing, touch/keyboard behavior, hit areas, functional animations, card/particle shells, hints.
-- `theme.css` — visual styling: colors, gradients, decorative background effects, mode picker look, hover/focus states. Safe to override or swap without breaking gameplay.
+- `theme.css` — visual styling: colors, gradients, decorative background effects, Game Picker button look, hover/focus states. Safe to override or swap without breaking gameplay.
 - `admin.css` — admin UI layout and components (shared admin + per-game tabs).
-- `kata.css` — TariQ Kata gameplay styling (stage, slots, tiles, photo, win screen).
+- `kata.css` — TariQ Kata gameplay styling (stage, slots, tiles, photo, win screen), and the Game Picker's spacing and button size (`--pick`).
 - `cari.css` — TepuQ Cari gameplay styling (speaker button, photo board, celebration overlay, empty state).
 - `pasang.css` — TariQ Pasang gameplay styling (guide picture, pieces, tray, celebration overlay, empty state).
 - `src/lari-game/styles.css` — TepuQ Lari gameplay styling, scoped under `#lariStage` so it cannot leak into the shared shell. Imported by `src/lari-game/index.js`.
@@ -323,7 +323,8 @@ When changing styling, prefer editing `theme.css`. When changing game behavior t
 ## Useful References
 
 - Game state: `src/gambar-game/game-state.js`
-- Mode picker / startMode: `src/gambar-game/mode-manager.js`
+- Game Picker button size maths (pure): `src/game-picker-layout.js`
+- TepuQ Gambar modes (startMode, back to the Game Picker): `src/gambar-game/mode-manager.js`
 - Game input handlers: `src/gambar-game/input.js`
 - Game logic: `src/gambar-game/logic.js`
 - Card rendering (including border/no-border): `src/gambar-game/card.js`

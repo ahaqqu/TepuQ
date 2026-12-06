@@ -6,10 +6,10 @@
 The household app shell that hosts six games and a shared admin/sync layer. "TepuQ" means *tap* and "TariQ" means *drag*; together they are the product name. A player picks one game from the Game Picker, then plays that game.
 
 ### Game Picker
-The top-level menu on the main page. Lists the installed games: TepuQ Gambar, TepuQ Cari, TariQ Pasang, TariQ Kata, TepuQ Lari, and TepuQ Tembak. Choosing a game routes the player into that game; it is not a play-style.
+The top-level menu on the main page, and the only menu: it lists TepuQ Bebas, TepuQ Target, TepuQ Cari, TariQ Pasang, TariQ Kata, TepuQ Lari, and TepuQ Tembak as seven buttons. Choosing a button routes the player into that game or play mode; it is not a play-style. The buttons are sized to the screen so they always fit (`src/game-picker-layout.js`, ADR 0011).
 
 ### TepuQ Gambar
-The original TepuQ card game: shows photo cards and speaks Indonesian names when the child taps or presses keys. Has two play modes, Bebas and Target, selected on the Gambar sub-picker. Formerly called just "TepuQ."
+The original TepuQ card game: shows photo cards and speaks Indonesian names when the child taps or presses keys. Has two play modes, Bebas and Target; each has its own button on the Game Picker (there is no sub-picker). Formerly called just "TepuQ."
 
 ### TariQ Kata
 The spelling game: a word is shown as empty letter slots and the child drags scattered letter tiles into the correct slots. Distinct from TepuQ Gambar — different gameplay, different data, different code folder (`src/kata-game/`). The name "TariQ" means *drag*.
@@ -30,7 +30,7 @@ The 3D endless runner: the child runs as a bunny down three lanes, collecting st
 The marble shooter: a toy-diorama Zuma-like game where the player aims a tarsius guardian, fires colored seed-shots, and matches 3+ marbles to pop them before they reach the Skull Cave. Lives as a standalone Three.js page at `public/tembak/` (own HTML/CSS/JS, vendored Three.js) and is launched from the Game Picker. "Tembak" means *shoot*.
 
 ### Play Mode
-A variant *within* a game. TepuQ Gambar has Bebas and Target. TariQ Kata currently has one play mode (spell the word), TepuQ Cari has one (find the photo), and TariQ Pasang has one (assemble the picture); the concept exists so future Kata variants can hang off the same Game → Play Mode structure.
+A variant *within* a game. TepuQ Gambar has Bebas and Target; each is a button on the Game Picker, so to the player it looks like a game of its own. TariQ Kata currently has one play mode (spell the word), TepuQ Cari has one (find the photo), and TariQ Pasang has one (assemble the picture); the concept exists so future Kata variants can hang off the same Game → Play Mode structure.
 
 ### Family
 A single household that uses TepuQ together. A Family is the unit of identity for cloud sync: all devices logged in with the same credentials share the same Family data. There is no per-person identity inside a Family.

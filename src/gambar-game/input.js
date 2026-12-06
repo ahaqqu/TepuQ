@@ -6,7 +6,7 @@
 import { handleSuccess } from './logic.js';
 import { hintCard } from './effects.js';
 import { exitFullscreen, unlockPointer } from './fullscreen.js';
-import { showModePicker, getCurrentMode, getAppState } from './mode-manager.js';
+import { backToGamePicker, getCurrentMode, getAppState } from './mode-manager.js';
 import { playTryAgainSfx } from '../speech.js';
 
 // Keep handler references at module scope so unbindGameInput can remove them.
@@ -82,9 +82,14 @@ function onKeyDown(e) {
 
   if (e.key === 'Escape') {
     e.preventDefault();
-    if (getCurrentMode() !== null) showModePicker();
+    if (getCurrentMode() !== null) backToGamePicker();
     return;
   }
+
+  // While the empty state is shown nothing is playing, and its Admin link
+  // must keep Enter and Space (the same guard as the touch handlers).
+  const emptyState = document.getElementById('emptyState');
+  if (emptyState && !emptyState.classList.contains('hidden')) return;
 
   if (isBlockedKey(e)) {
     e.preventDefault();
@@ -120,8 +125,10 @@ function onTouchStart(e) {
     return;
   }
 
-  const modePicker = document.getElementById('modePicker');
-  if (modePicker && !modePicker.classList.contains('hidden')) return;
+  // The empty state's Admin link must keep its native tap, so gameplay touches
+  // only start once the empty state is gone.
+  const emptyState = document.getElementById('emptyState');
+  if (emptyState && !emptyState.classList.contains('hidden')) return;
 
   e.preventDefault();
   const appState = getAppState();
@@ -183,8 +190,8 @@ function onPointerDown(e) {
   if (document.body.classList.contains('admin')) return;
   if (e.target.id === 'backTrigger') return;
 
-  const modePicker = document.getElementById('modePicker');
-  if (!modePicker.classList.contains('hidden')) return;
+  const emptyState = document.getElementById('emptyState');
+  if (emptyState && !emptyState.classList.contains('hidden')) return;
 
   e.preventDefault();
   const appState = getAppState();
@@ -208,6 +215,10 @@ function onPointerDown(e) {
 function bindBackTrigger() {
   const trigger = document.getElementById('backTrigger');
   const hint = document.getElementById('backHint');
+  // The corner only takes touches while TepuQ Gambar listens to it (see
+  // #backTrigger in gameplay.css); on the Game Picker it lets taps through
+  // to the buttons.
+  trigger.classList.add('armed');
   let timer = null;
   let hintTimer = null;
   let activeTouchId = null;
@@ -232,7 +243,7 @@ function bindBackTrigger() {
     if (visualTimer) clearTimeout(visualTimer);
     visualTimer = null;
     unlockPointer();
-    exitFullscreen().finally(showModePicker);
+    exitFullscreen().finally(backToGamePicker);
   };
 
   const start = (e) => {
@@ -320,6 +331,7 @@ function bindBackTrigger() {
     if (hintTimer) clearTimeout(hintTimer);
     if (feedbackTimer) clearTimeout(feedbackTimer);
     if (visualTimer) clearTimeout(visualTimer);
+    trigger.classList.remove('armed');
   };
 }
 
