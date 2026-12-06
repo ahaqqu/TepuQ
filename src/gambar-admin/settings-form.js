@@ -25,7 +25,6 @@ export function bindSettingsForm(settings, onChange) {
   document.getElementById('btnResetAll').onclick = async () => {
     if (!confirm('Hapus SEMUA data dan kembali ke pengaturan awal? Tindakan ini tidak bisa dibatalkan.')) return;
     await resetDatabase();
-    sessionStorage.removeItem('tepuq-mode');
     window.location.reload();
   };
 }

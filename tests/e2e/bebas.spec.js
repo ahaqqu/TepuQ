@@ -27,54 +27,30 @@ async function startBebasMode(page) {
   await page.evaluate(() => { sessionStorage.clear(); });
   await page.goto('/');
   await expect(page.locator('html')).not.toHaveClass(/bootstrapping/);
-  // The Game Picker is the top-level menu; pick TepuQ Gambar first.
+  // TepuQ Bebas is a button on the Game Picker: one tap starts it.
   await expect(page.locator('#gamePicker')).toBeVisible();
-  await page.locator('#btnGameGambar').click({ force: true });
-  await expect(page.locator('#modePicker')).toBeVisible();
-  await page.locator('#btnBebas').click({ force: true });
-  await expect(page.locator('#modePicker')).toHaveClass(/hidden/);
+  await page.locator('#btnGameBebas').click({ force: true });
+  await expect(page.locator('#gamePicker')).toHaveClass(/hidden/);
 }
 
 test.describe('TepuQ Gambar — Bebas mode', () => {
-  test('loads and shows the game picker, then the Gambar mode picker', async ({ page }) => {
-    await Given('the game is opened', async () => {
-      await page.goto('/');
-    });
-
-    await Then('the game picker with both games is visible', async () => {
-      await expect(page.locator('#gamePicker')).toBeVisible();
-      await expect(page.locator('#btnGameGambar')).toBeVisible();
-      await expect(page.locator('#btnGameKata')).toBeVisible();
-    });
-
-    await When('the user picks TepuQ Gambar', async () => {
-      await page.locator('#btnGameGambar').click({ force: true });
-    });
-
-    await Then('the Gambar mode picker with Bebas and Target is visible', async () => {
-      await expect(page.locator('#modePicker')).toBeVisible();
-      await expect(page.locator('#btnBebas')).toBeVisible();
-      await expect(page.locator('#btnTarget')).toBeVisible();
-    });
-  });
-
-  test('the long-press fullscreen hint only appears in the Gambar menu, not on the main page', async ({ page }) => {
+  test('loads and shows TepuQ Bebas and TepuQ Target as buttons on the Game Picker', async ({ page }) => {
     await Given('the game is opened', async () => {
       await page.goto('/');
       await expect(page.locator('html')).not.toHaveClass(/bootstrapping/);
+    });
+
+    await Then('the Game Picker shows both TepuQ Gambar modes next to the other games', async () => {
       await expect(page.locator('#gamePicker')).toBeVisible();
+      await expect(page.locator('#btnGameBebas')).toBeVisible();
+      await expect(page.locator('#btnGameTarget')).toBeVisible();
+      await expect(page.locator('#btnGameKata')).toBeVisible();
     });
 
-    await Then('the main Game Picker does not show the long-press hint', async () => {
-      await expect(page.locator('#gamePicker .fs-note')).toHaveCount(0);
-    });
-
-    await When('the user picks TepuQ Gambar', async () => {
-      await page.locator('#btnGameGambar').click({ force: true });
-    });
-
-    await Then('the Gambar menu shows the long-press hint', async () => {
-      await expect(page.locator('#modePicker .fs-note')).toBeVisible();
+    await Then('there is no second menu any more', async () => {
+      await expect(page.locator('#btnGameGambar')).toHaveCount(0);
+      await expect(page.locator('#modePicker')).toHaveCount(0);
+      await expect(page.locator('#btnBackToGames')).toHaveCount(0);
     });
   });
 
@@ -98,7 +74,7 @@ test.describe('TepuQ Gambar — Bebas mode', () => {
     });
   });
 
-  test('pressing Escape exits Bebas gameplay back to the Gambar menu', async ({ page }) => {
+  test('pressing Escape exits Bebas gameplay back to the Game Picker', async ({ page }) => {
     await Given('a card is playing in TepuQ Bebas', async () => {
       await startBebasMode(page);
       await page.keyboard.press('a');
@@ -109,22 +85,21 @@ test.describe('TepuQ Gambar — Bebas mode', () => {
       await page.keyboard.press('Escape');
     });
 
-    await Then('the Gambar mode menu is visible again and the game is exited', async () => {
-      await expect(page.locator('#modePicker')).toBeVisible();
-      await expect(page.locator('#card')).toHaveClass(/hidden/);
-    });
-
-    await When('the parent taps "Pilih Game" to go further back', async () => {
-      await page.locator('#btnBackToGames').click({ force: true });
-    });
-
-    await Then('the top-level Game Picker is visible', async () => {
+    await Then('the Game Picker is visible again and the game is exited', async () => {
       await expect(page.locator('#gamePicker')).toBeVisible();
-      await expect(page.locator('#modePicker')).toHaveClass(/hidden/);
+      await expect(page.locator('#card')).toHaveClass(/hidden/);
+      await expect(page.locator('.card-pop')).toHaveCount(0);
+    });
+
+    await Then('TepuQ Bebas can be started again from the picker', async () => {
+      await page.locator('#btnGameBebas').click({ force: true });
+      await expect(page.locator('#gamePicker')).toHaveClass(/hidden/);
+      await page.keyboard.press('a');
+      await expect(page.locator('.card-pop img')).toBeVisible();
     });
   });
 
-  test('long-pressing the top-left corner exits Bebas gameplay back to the Gambar menu', async ({ page }) => {
+  test('long-pressing the top-left corner exits Bebas gameplay back to the Game Picker', async ({ page }) => {
     await Given('a card is playing in TepuQ Bebas', async () => {
       await startBebasMode(page);
       await page.keyboard.press('a');
@@ -136,14 +111,15 @@ test.describe('TepuQ Gambar — Bebas mode', () => {
       const box = await trigger.boundingBox();
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
       await page.mouse.down();
-      // The hold itself lasts 1.5s (PRESS_MS); the mode menu becomes visible
-      // only after the timer fires, so wait on the DOM change that proves it.
-      await expect(page.locator('#modePicker')).toBeVisible({ timeout: 4000 });
+      // The hold itself lasts 1.5s (PRESS_MS); the Game Picker becomes
+      // visible only after the timer fires, so wait on the DOM change that
+      // proves it.
+      await expect(page.locator('#gamePicker')).toBeVisible({ timeout: 4000 });
       await page.mouse.up();
     });
 
-    await Then('the Gambar mode menu is visible again', async () => {
-      await expect(page.locator('#modePicker')).toBeVisible();
+    await Then('the Game Picker is visible again and the game is exited', async () => {
+      await expect(page.locator('#gamePicker')).toBeVisible();
       await expect(page.locator('#card')).toHaveClass(/hidden/);
     });
   });

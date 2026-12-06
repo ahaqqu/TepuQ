@@ -7,10 +7,9 @@ const Then = test.step;
 async function startTargetMode(page) {
   await page.goto('/');
   await expect(page.locator('html')).not.toHaveClass(/bootstrapping/);
-  await page.locator('#btnGameGambar').click({ force: true });
-  await expect(page.locator('#modePicker')).toBeVisible();
-  await page.locator('#btnTarget').click({ force: true });
-  await expect(page.locator('#modePicker')).toHaveClass(/hidden/);
+  // TepuQ Target is a button on the Game Picker: one tap starts it.
+  await page.locator('#btnGameTarget').click({ force: true });
+  await expect(page.locator('#gamePicker')).toHaveClass(/hidden/);
   await expect(page.locator('.card-pop.target-card')).toBeVisible();
 }
 
@@ -104,7 +103,7 @@ test.describe('TepuQ Gambar — Target mode', () => {
     });
   });
 
-  test('pressing Escape exits Target gameplay back to the Gambar menu', async ({ page }) => {
+  test('pressing Escape exits Target gameplay back to the Game Picker', async ({ page }) => {
     await Given('the target card is playing in TepuQ Target', async () => {
       await startTargetMode(page);
     });
@@ -113,18 +112,55 @@ test.describe('TepuQ Gambar — Target mode', () => {
       await page.keyboard.press('Escape');
     });
 
-    await Then('the Gambar mode menu is visible again and the game is exited', async () => {
-      await expect(page.locator('#modePicker')).toBeVisible();
+    await Then('the Game Picker is visible again and the game is exited', async () => {
+      await expect(page.locator('#gamePicker')).toBeVisible();
       await expect(page.locator('#card')).toHaveClass(/hidden/);
     });
 
-    await When('the parent taps "Pilih Game" to go further back', async () => {
-      await page.locator('#btnBackToGames').click({ force: true });
+    await Then('TepuQ Target can be started again from the picker', async () => {
+      await startTargetMode(page);
+    });
+  });
+
+  test('leaving TepuQ Target during the big celebration leaves the Game Picker clean', async ({ page }) => {
+    await Given('the target card is playing in TepuQ Target', async () => {
+      await startTargetMode(page);
     });
 
-    await Then('the top-level Game Picker is visible', async () => {
+    await When('the child taps the card five times', async () => {
+      // Taps closer together than the debounce window are ignored, so give
+      // each card a moment before the next tap.
+      for (let i = 0; i < 4; i += 1) {
+        await page.waitForTimeout(400);
+        await page.locator('.card-pop.target-card').click({ force: true });
+        await expect(page.locator('.card-pop.target-card img')).toBeVisible();
+      }
+      await page.waitForTimeout(400);
+      // From here the test controls time, so the ten-second celebration does
+      // not have to pass for real.
+      await page.clock.install();
+      await page.locator('.card-pop.target-card').click({ force: true });
+      await expect(page.locator('.target-celebration')).toBeVisible();
+    });
+
+    await When('the parent presses Escape during the celebration', async () => {
+      await page.keyboard.press('Escape');
+    });
+
+    await Then('the Game Picker is shown without the celebration', async () => {
       await expect(page.locator('#gamePicker')).toBeVisible();
-      await expect(page.locator('#modePicker')).toHaveClass(/hidden/);
+      await expect(page.locator('.target-celebration')).toHaveCount(0);
+      await expect(page.locator('.card-pop')).toHaveCount(0);
+    });
+
+    await When('the ten seconds of the celebration have passed', async () => {
+      await page.clock.fastForward(11000);
+    });
+
+    await Then('no card pops up over the Game Picker', async () => {
+      await expect(page.locator('#gamePicker')).toBeVisible();
+      await expect(page.locator('.target-celebration')).toHaveCount(0);
+      await expect(page.locator('.card-pop')).toHaveCount(0);
     });
   });
 
@@ -268,10 +304,8 @@ test.describe('TepuQ Gambar — Target mode', () => {
     });
 
     await When('the user starts TepuQ Target mode and taps the card five times', async () => {
-      await page.locator('#btnGameGambar').click({ force: true });
-      await expect(page.locator('#modePicker')).toBeVisible();
-      await page.locator('#btnTarget').click({ force: true });
-      await expect(page.locator('#modePicker')).toHaveClass(/hidden/);
+      await page.locator('#btnGameTarget').click({ force: true });
+      await expect(page.locator('#gamePicker')).toHaveClass(/hidden/);
       await expect(page.locator('.card-pop.target-card')).toBeVisible();
       for (let i = 0; i < 5; i++) {
         await page.waitForTimeout(400);
@@ -304,7 +338,7 @@ test.describe('TepuQ Gambar — Target mode', () => {
     });
   });
 
-  test('long-pressing the top-left corner exits Target gameplay back to the Gambar menu', async ({ page }) => {
+  test('long-pressing the top-left corner exits Target gameplay back to the Game Picker', async ({ page }) => {
     await Given('the target card is playing in TepuQ Target', async () => {
       await startTargetMode(page);
     });
@@ -314,14 +348,15 @@ test.describe('TepuQ Gambar — Target mode', () => {
       const box = await trigger.boundingBox();
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
       await page.mouse.down();
-      // The hold itself lasts 1.5s (PRESS_MS); the mode menu becomes visible
-      // only after the timer fires, so wait on the DOM change that proves it.
-      await expect(page.locator('#modePicker')).toBeVisible({ timeout: 4000 });
+      // The hold itself lasts 1.5s (PRESS_MS); the Game Picker becomes
+      // visible only after the timer fires, so wait on the DOM change that
+      // proves it.
+      await expect(page.locator('#gamePicker')).toBeVisible({ timeout: 4000 });
       await page.mouse.up();
     });
 
-    await Then('the Gambar mode menu is visible again', async () => {
-      await expect(page.locator('#modePicker')).toBeVisible();
+    await Then('the Game Picker is visible again and the game is exited', async () => {
+      await expect(page.locator('#gamePicker')).toBeVisible();
       await expect(page.locator('#card')).toHaveClass(/hidden/);
     });
   });

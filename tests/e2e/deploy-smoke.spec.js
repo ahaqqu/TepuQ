@@ -64,11 +64,9 @@ test.describe('Post-deploy smoke tests', () => {
       await expect(page.locator('#gamePicker')).toBeVisible();
     });
 
-    await When('the user picks TepuQ Gambar, starts Bebas, and presses a key', async () => {
-      await page.locator('#btnGameGambar').click({ force: true });
-      await expect(page.locator('#modePicker')).toBeVisible();
-      await page.locator('#btnBebas').click({ force: true });
-      await expect(page.locator('#modePicker')).toHaveClass(/hidden/);
+    await When('the user picks TepuQ Bebas and presses a key', async () => {
+      await page.locator('#btnGameBebas').click({ force: true });
+      await expect(page.locator('#gamePicker')).toHaveClass(/hidden/);
       await page.keyboard.press('a');
     });
 
@@ -89,11 +87,9 @@ test.describe('Post-deploy smoke tests', () => {
       await expect(page.locator('#gamePicker')).toBeVisible();
     });
 
-    await When('the user picks TepuQ Gambar and starts TepuQ Target', async () => {
-      await page.locator('#btnGameGambar').click({ force: true });
-      await expect(page.locator('#modePicker')).toBeVisible();
-      await page.locator('#btnTarget').click({ force: true });
-      await expect(page.locator('#modePicker')).toHaveClass(/hidden/);
+    await When('the user picks TepuQ Target', async () => {
+      await page.locator('#btnGameTarget').click({ force: true });
+      await expect(page.locator('#gamePicker')).toHaveClass(/hidden/);
     });
 
     await Then('the target card uses a default HTTP starter image', async () => {
@@ -135,10 +131,8 @@ test.describe('Post-deploy smoke tests', () => {
     await Given('the game is opened on the deployed site and TepuQ Target is started', async () => {
       await page.goto('/');
       await expect(page.locator('#gamePicker')).toBeVisible();
-      await page.locator('#btnGameGambar').click({ force: true });
-      await expect(page.locator('#modePicker')).toBeVisible();
-      await page.locator('#btnTarget').click({ force: true });
-      await expect(page.locator('#modePicker')).toHaveClass(/hidden/);
+      await page.locator('#btnGameTarget').click({ force: true });
+      await expect(page.locator('#gamePicker')).toHaveClass(/hidden/);
       await expect(page.locator('.card-pop.target-card img')).toBeVisible();
     });
 

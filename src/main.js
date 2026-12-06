@@ -1,7 +1,7 @@
 import './styles/main.css';
 import { initDB, loadData } from './db.js';
 import { initSpeech } from './speech.js';
-import { initGamePicker, showGamePicker, backToGamePicker } from './game-picker.js';
+import { initGamePicker, showGamePicker } from './game-picker.js';
 import { loginAndPull, fetchCurrentUser } from './sync-client.js';
 
 function renderBuildInfo() {
@@ -85,11 +85,8 @@ async function bootstrap() {
       bindMainSyncLogin();
       await applyMainSyncState();
       initGamePicker({ objects, settings });
-      // The Game Picker is the new top-level menu; start on it.
+      // The Game Picker is the top-level menu; start on it.
       showGamePicker();
-      // "Pilih Game" back button inside the Gambar sub-picker returns here.
-      const backBtn = document.getElementById('btnBackToGames');
-      if (backBtn) backBtn.addEventListener('click', backToGamePicker);
     }
   } finally {
     document.documentElement.classList.remove('bootstrapping');

@@ -30,19 +30,6 @@
   margin: 0;
 }
 #gamePicker .mode-buttons { gap: 18px; }
-.back-to-games {
-  font-size: 16px;
-  padding: 10px 22px;
-  min-height: 60px;
-  min-width: 60px;
-  background: rgba(255,255,255,0.9);
-  border: none;
-  border-radius: 14px;
-  cursor: pointer;
-  color: var(--kata-text);
-  font-weight: 600;
-}
-.back-to-games:hover { background: #fff; }
 
 /* ---- Kata stage (fun gradient background) -------------------------------- */
 #kataStage {
@@ -119,9 +106,8 @@
     max-width: min(88vw, 320px);
   }
 
-  /* Keep the Pilih Game and Kata back buttons from overwhelming small screens;
-     desktop sizing stays exactly as declared above. */
-  .back-to-games,
+  /* Keep the Kata back button from overwhelming small screens; desktop sizing
+     stays exactly as declared above. */
   .kata-back-btn {
     font-size: 14px;
     padding: 8px 14px;
@@ -129,6 +115,12 @@
     min-width: 44px;
     border-radius: 12px;
   }
+
+  /* Small phones carry seven picker buttons: tighter vertical gaps leave them
+     more room. The side padding stays, so the buttons keep clear of the
+     screen edges. */
+  #gamePicker { gap: 10px; }
+  #gamePicker .mode-buttons { row-gap: 10px; }
 }
 
 /* ---- Slot row (letter-outline targets) ----------------------------------- */

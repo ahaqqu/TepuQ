@@ -1,6 +1,6 @@
 # ADR 0002 — TepuQ & TariQ as a Multi-Game Shell (Gambar + Kata)
 
-**Status:** Accepted
+**Status:** Accepted — the second menu level (TepuQ Gambar's Bebas/Target sub-picker) was removed by ADR 0011
 
 **Date:** 2026-08-15
 
