@@ -8,27 +8,27 @@ export const LARI_MARKUP = `<div id="game-wrap">
     <div id="cheer-popup"><div class="cheer-word"></div><span class="cheer-sub"></span></div>
 
     <div id="hud">
-      <div class="hud-pill"><span class="label">Score</span><span id="score-value">0</span></div>
-      <div class="hud-pill stars"><span class="label">Items</span><span id="stars-value">0</span></div>
-      <div class="hud-pill hearts"><span class="label">Hearts</span><span id="hearts-value">3</span></div>
-      <div class="hud-pill speed"><span class="label">Speed</span><span id="speed-value">1×</span></div>
+      <div class="hud-pill"><span class="label">Poin</span><span id="score-value">0</span></div>
+      <div class="hud-pill stars"><span class="label">Benda</span><span id="stars-value">0</span></div>
+      <div class="hud-pill hearts"><span class="label">Hati</span><span id="hearts-value">3</span></div>
+      <div class="hud-pill speed"><span class="label">Cepat</span><span id="speed-value">1×</span></div>
     </div>
 
-    <button id="pause-btn" type="button" aria-label="Pause">
+    <button id="pause-btn" type="button" aria-label="Jeda">
       <div class="bars"><div class="bar"></div><div class="bar"></div></div>
     </button>
 
-    <div id="touch-pad" aria-label="Touch controls">
-      <button type="button" class="pad-btn left" data-act="left" aria-label="Move left">⬅️</button>
+    <div id="touch-pad" aria-label="Tombol kontrol">
+      <button type="button" class="pad-btn left" data-act="left" aria-label="Ke kiri">⬅️</button>
       <button type="button" class="pad-btn jump" data-act="jump" aria-label="Lompat">⬆️</button>
       <button type="button" class="pad-btn slide" data-act="slide" aria-label="Geser">⬇️</button>
-      <button type="button" class="pad-btn right" data-act="right" aria-label="Move right">➡️</button>
+      <button type="button" class="pad-btn right" data-act="right" aria-label="Ke kanan">➡️</button>
     </div>
 
     <div id="start-overlay" class="overlay">
       <div class="title-art">TepuQ Lari<span>Lari &amp; Kumpulkan!</span></div>
       <p class="subtitle">Lari, dengar nama benda, &amp; kumpulkan bintang!<br />Kucing, anjing, susu, pisang &amp; lainnya.</p>
-      <div class="mode-row" role="group" aria-label="Game mode">
+      <div class="mode-row" role="group" aria-label="Mode main">
         <button type="button" class="mode-btn active" id="mode-forever">
           🌈 Main Terus
           <span class="tiny">Tanpa game over · untuk anak kecil</span>

@@ -51,6 +51,33 @@ test.describe('TepuQ Lari', () => {
     });
   });
 
+  test('the HUD and the controls are in Indonesian', async ({ page }) => {
+    await Given('TepuQ Lari is started from the Game Picker', async () => {
+      await openGamePicker(page);
+      await page.locator('#btnGameLari').click({ force: true });
+      await expect(page.locator('#start-overlay')).toBeVisible();
+    });
+
+    await When('the child presses MULAI', async () => {
+      await page.locator('#start-btn').click({ force: true });
+    });
+
+    await Then('the HUD labels read Poin, Benda, Hati and Cepat', async () => {
+      await expect(page.locator('#hud .hud-pill .label')).toHaveText(['Poin', 'Benda', 'Hati', 'Cepat']);
+    });
+
+    await Then('the pause button and the touch pad are labelled in Indonesian', async () => {
+      await expect(page.locator('#pause-btn')).toHaveAttribute('aria-label', 'Jeda');
+      await expect(page.locator('#touch-pad')).toHaveAttribute('aria-label', 'Tombol kontrol');
+      await expect(page.locator('#touch-pad [data-act="left"]')).toHaveAttribute('aria-label', 'Ke kiri');
+      await expect(page.locator('#touch-pad [data-act="right"]')).toHaveAttribute('aria-label', 'Ke kanan');
+    });
+
+    await Then('no English label is left on the Lari stage', async () => {
+      await expect(page.locator('#lariStage')).not.toContainText(/\b(Score|Items|Hearts|Speed)\b/i);
+    });
+  });
+
   test('the back-to-menu button returns to the Game Picker', async ({ page }) => {
     await Given('TepuQ Lari is on the start overlay', async () => {
       await openGamePicker(page);
