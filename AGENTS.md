@@ -2,7 +2,7 @@
 
 ## Project Purpose
 
-TepuQ & TariQ is a fun and simple browser game for toddlers (15+ months) and their parents. "TepuQ" means *tap*, "Cari" means *find*, "Pasang" means *fit/assemble*, and "TariQ" means *drag*. It is a multi-game shell: **TepuQ Gambar** (the original photo-card game; its two play modes, TepuQ Bebas and TepuQ Target, are buttons on the Game Picker), **TepuQ Cari** (a listen-and-find game for 2-year-olds), **TariQ Pasang** (a drag-and-assemble photo puzzle), **TariQ Kata** (a drag-and-drop spelling game), **TepuQ Lari** (a 3D endless runner), and **TepuQ Tembak** (a toy-diorama marble shooter). The main page shows a Game Picker with seven buttons and no second menu; picking one routes into it. Parents configure everything through a shared admin mode with per-game tabs. An optional cloud-sync feature lets a family share custom objects, settings, and Kata words across devices.
+TepuQ & TariQ is a fun and simple browser game for toddlers (15+ months) and their parents. "TepuQ" means *tap*, "Cari" means *find*, "Pasang" means *fit/assemble*, and "TariQ" means *drag*. It is a multi-game shell: **TepuQ Gambar** (the original photo-card game; its two play modes, TepuQ Bebas and TepuQ Target, are buttons on the Game Picker), **TepuQ Cari** (a listen-and-find game for 2-year-olds), **TariQ Pasang** (a drag-and-assemble photo puzzle), **TariQ Kata** (a drag-and-drop spelling game), **TepuQ Lari** (a 3D endless runner), **TepuQ Balon** (a balloon-pop game with no fail state for 2-year-olds), and **TepuQ Tembak** (a toy-diorama marble shooter). The main page shows a Game Picker with eight buttons and no second menu; picking one routes into it. Parents configure everything through a shared admin mode with per-game tabs. An optional cloud-sync feature lets a family share custom objects, settings, and Kata words across devices.
 
 **Core principles (do not break):**
 - **Fun and simple** — keep the experience joyful and easy.
@@ -31,16 +31,16 @@ TepuQ & TariQ is a fun and simple browser game for toddlers (15+ months) and the
 
 ```
 TepuQ/
-├── index.html              # Vite shell (Game Picker + Gambar + Cari + Pasang + Kata + Lari + Admin)
+├── index.html              # Vite shell (Game Picker + Gambar + Cari + Pasang + Kata + Lari + Balon + Admin)
 ├── functions/              # Cloudflare Pages Functions
 │   └── api/                # /api/login, /api/logout, /api/me, /api/sync
 ├── scripts/                # helper scripts (e.g. dynamic E2E port runner run-e2e.js)
 ├── src/
 │   ├── main.js             # bootstrap (admin vs game; game -> Game Picker)
-│   ├── game-picker.js      # top-level Game Picker (Bebas / Target / Cari / Pasang / Kata / Lari / Tembak)
+│   ├── game-picker.js      # top-level Game Picker (Bebas / Target / Cari / Pasang / Kata / Lari / Balon / Tembak)
 │   ├── game-picker-layout.js # largest picker button that fits the free room (pure)
-│   ├── config.js           # defaults + constants (Gambar + Cari + Pasang + Kata)
-│   ├── db.js               # IndexedDB (objects + settings + meta + kata_* / cari_settings / pasang_settings)
+│   ├── config.js           # defaults + constants (Gambar + Cari + Pasang + Kata + Balon)
+│   ├── db.js               # IndexedDB (objects + settings + meta + kata_* / cari_settings / pasang_settings / balon_settings)
 │   ├── utils.js            # helpers
 │   ├── speech.js           # TTS + recorded audio (shared by all games)
 │   ├── gambar-game/        # TepuQ Gambar game logic modules (Gambar-only)
@@ -70,6 +70,10 @@ TepuQ/
 │   │   ├── index.js        # game loop: pieces, hints, celebrations
 │   │   ├── game-state.js   # pool, layout, tray, drops, milestone (pure, no DOM)
 │   │   └── renderer.js     # DOM: guide picture, pieces, tray, overlay, empty state
+│   ├── balon-game/         # TepuQ Balon (balloon pop) modules (Balon-only)
+│   │   ├── index.js        # game loop: spawns, pops, celebrations
+│   │   ├── game-state.js   # pool, balloons, pops, milestone (pure, no DOM)
+│   │   └── renderer.js     # DOM: sky, balloons, overlay, empty state
 │   ├── lari-game/          # TepuQ Lari (3D runner) modules (Lari-only)
 │   │   ├── index.js        # initLari/destroyLari for the Game Picker router
 │   │   ├── markup.js       # stage HTML template (TepuQ Lari branding)
@@ -97,7 +101,10 @@ TepuQ/
 │   ├── pasang-admin/       # TariQ Pasang-specific admin tab ("Pengaturan TariQ Pasang")
 │   │   ├── index.js        # tab entry point
 │   │   └── settings-form.js # Pasang settings (pieces per picture, celebration every)
-│   └── styles/             # CSS: base, gameplay, theme, admin, kata, cari, pasang
+│   ├── balon-admin/        # TepuQ Balon-specific admin tab ("Pengaturan TepuQ Balon")
+│   │   ├── index.js        # tab entry point
+│   │   └── settings-form.js # Balon settings (balloons on screen, rise speed, celebration every)
+│   └── styles/             # CSS: base, gameplay, theme, admin, kata, cari, pasang, balon
 ├── public/
 │   ├── assets/             # bundled CC0 starter images (WebP) + SFX
 │   ├── icons/              # PWA icons
@@ -113,7 +120,7 @@ TepuQ/
 │   └── e2e/                # Playwright tests
 ├── docs/
 │   ├── architecture.md     # architecture, tech stack, structure, sync mechanism
-│   ├── adr/                # Architecture Decision Records (0001-0011)
+│   ├── adr/                # Architecture Decision Records (0001-0012)
 │   └── assets-sources.md   # starter media provenance + licenses
 ├── AGENTS.md               # this file
 ├── CONTEXT.md              # domain glossary (English)
@@ -157,40 +164,42 @@ After any change, verify at least these default-setting flows:
 
 1. `bun run dev`
 2. Open `http://localhost:5173`
-3. See the **Game Picker** with seven buttons — TepuQ Bebas, TepuQ Target, TepuQ Cari, TariQ Pasang, TariQ Kata, TepuQ Lari, and TepuQ Tembak — and no second menu. On a phone-sized viewport every button is on screen and none covers the Admin link or the login box.
+3. See the **Game Picker** with eight buttons — TepuQ Bebas, TepuQ Target, TepuQ Cari, TariQ Pasang, TariQ Kata, TepuQ Lari, TepuQ Balon, and TepuQ Tembak — and no second menu. On a phone-sized viewport every button is on screen and none covers the Admin link or the login box.
 4. Click **TepuQ Bebas** → press any key → a card appears and audio speaks.
 5. Long-press the top-left corner (or press Escape) → return straight to the Game Picker → click **TepuQ Target** → tap the card → the next card appears → press Escape → the Game Picker again. In the admin "Pengaturan Game" tab untick TepuQ Target and save → the Game Picker has no TepuQ Target button; tick it again to restore both.
 6. Click **TariQ Kata** → a word appears with its shared photo, empty slots, and scattered letter tiles → drag a letter into its slot → it snaps and turns green → on a phone-sized viewport the letters are much bigger than the targets → touch empty space and slide onto a letter: it follows the finger and can be dropped into its slot.
 7. Click **TepuQ Cari** → three photos pop in and a name is spoken → tap a wrong photo: it dims, a "boing" plays and the name is repeated → tap the right photo: confetti, the chime, and the next round → after five correct taps the big celebration shows and says "Kamu hebat!" (with the child's name after a cloud login).
 8. Click **TariQ Pasang** → a faded guide picture appears with an empty outline for each piece and the shuffled pieces wait in a tray, and the name is spoken → drag a piece into its own place: it snaps in → drop a piece on a wrong place: it bounces back to the tray with a "boing" → finish the picture: the whole photo pops in with confetti and the chime → after three finished pictures the big celebration shows and says "Kamu hebat!" (with the child's name after a cloud login) → touch empty space and slide onto a piece: it follows the finger.
 9. Click **TepuQ Lari** → the 3D runner start overlay appears → **MULAI!** starts a run with the HUD → **‹ Pilih Game** returns to the Game Picker.
-10. Click **TepuQ Tembak** → the marble shooter loads at `/tembak/` with its start overlay → **‹ Menu** returns to the Game Picker.
-11. Open `http://localhost:5173?mode=admin` → see the object list (shared library) with the Objek/Sinkron tabs and the Editor Objek / Pengaturan Game / Pengaturan Kata / Pengaturan TepuQ Cari / Pengaturan TariQ Pasang editor tabs.
-12. Add a new object, save it, and see it in the list; with a single-word name it is also a Kata word (🔤 badge); multi-word names are Kata-excluded automatically.
-13. Export ZIP and confirm `config.json` only contains custom objects/recordings and carries the `kataEnabled` toggle per object. Import merges with defaults.
-14. Open admin, log in with the shared family credentials, push, then pull; custom objects, settings, and the kataEnabled toggles round-trip across Devices.
-15. Build passes: `bun run build`.
-16. Unit tests pass: `bun run test:unit`.
+10. Click **TepuQ Balon** → photo balloons drift up the sky → tap one: it pops with confetti, the chime, and the photo's name → a fresh balloon rises → after five pops the big celebration shows and says "Kamu hebat!" (with the child's name after a cloud login) → a balloon that drifts past the top edge is quietly replaced → **‹ Menu** returns to the Game Picker.
+11. Click **TepuQ Tembak** → the marble shooter loads at `/tembak/` with its start overlay → **‹ Menu** returns to the Game Picker.
+12. Open `http://localhost:5173?mode=admin` → see the object list (shared library) with the Objek/Sinkron tabs and the Editor Objek / Pengaturan Game / Pengaturan Kata / Pengaturan TepuQ Cari / Pengaturan TariQ Pasang / Pengaturan TepuQ Balon editor tabs.
+13. Add a new object, save it, and see it in the list; with a single-word name it is also a Kata word (🔤 badge); multi-word names are Kata-excluded automatically.
+14. Export ZIP and confirm `config.json` only contains custom objects/recordings and carries the `kataEnabled` toggle per object. Import merges with defaults.
+15. Open admin, log in with the shared family credentials, push, then pull; custom objects, settings, and the kataEnabled toggles round-trip across Devices.
+16. Build passes: `bun run build`.
+17. Unit tests pass: `bun run test:unit`.
 
 ---
 
 ## What Must Not Break
 
-- Default settings in `src/config.js` (Gambar + Cari + Pasang + Kata).
+- Default settings in `src/config.js` (Gambar + Cari + Pasang + Kata + Balon).
 - Starter objects list and seeding in `src/db.js`; each starter object's `kataEnabled` toggle.
-- Game Picker: all seven entries (TepuQ Bebas, TepuQ Target, TepuQ Cari, TariQ Pasang, TariQ Kata, TepuQ Lari, TepuQ Tembak) must launch from the main page, with no second menu. The buttons are sized to the screen (`src/game-picker-layout.js`): every button must stay on screen and cover nothing else, from a 320x480 phone to a desktop window.
+- Game Picker: all eight entries (TepuQ Bebas, TepuQ Target, TepuQ Cari, TariQ Pasang, TariQ Kata, TepuQ Lari, TepuQ Balon, TepuQ Tembak) must launch from the main page, with no second menu. The buttons are sized to the screen (`src/game-picker-layout.js`): every button must stay on screen and cover nothing else, from a 320x480 phone to a desktop window.
 - TepuQ Gambar: Bebas and Target must both work, each from its own button on the Game Picker; a mode the parent switched off has no button; Escape and the long-press corner return to the Game Picker.
 - TariQ Kata: drag a letter into the correct slot snaps it; a letter dropped anywhere else stays where it was released and an encouraging sound plays; touching empty space and sliding onto a letter picks it up; on phones the letters stay big enough for a small finger; completing the session shows the win screen; each word shows its shared library photo.
 - TepuQ Cari: a name is spoken and tapping its photo starts the next round; a wrong tap only dims that photo; every X-th correct tap (parent setting, default 5) shows the milestone celebration; with fewer than two active photos the empty state appears and the back button still works.
 - TariQ Pasang: a piece snaps only into its own place; a wrong place bounces it back to the tray; touching empty space and sliding onto a piece picks it up; a finished picture shows the photo and starts the next one; every X-th finished picture (parent setting, default 3) shows the milestone celebration; with no usable photo the empty state appears and the back button still works.
 - TepuQ Lari: the 3D runner starts from the Game Picker, MULAI begins a run, and "‹ Pilih Game" returns to the Game Picker. The Three.js bundle is lazy-loaded so the shell's first paint stays light. Everything Lari says and shows is in Indonesian (`src/lari-game/voice.js`).
+- TepuQ Balon: every tap on a balloon pops it (there is no wrong answer); the photo's name is spoken and a replacement balloon rises; a balloon that drifts past the top edge is quietly replaced and costs nothing; every X-th pop (parent setting, default 5) shows the milestone celebration; with no usable photo the empty state appears and the back button still works.
 - TepuQ Tembak: `/tembak/` loads the marble shooter start overlay; **‹ Menu** returns to the Game Picker.
 - Admin mode: add/edit/delete object, settings, export/import ZIP. The object editor is the single shared library editor — the "Aktif di TariQ Kata" toggle decides which objects are Kata words.
 - Import/export of images and recorded audio (shared objects).
 - Key bindings (case-insensitive, Gambar).
 - No-border rule when an image is set (Gambar).
 - Optional cloud sync: login, push, pull, and logout. Push/pull carries custom objects + settings; `kataEnabled` rides on each object.
-- Celebrations in every game: TepuQ Target (every 5th tap), TariQ Kata (end of session), TepuQ Cari (every X correct taps), TariQ Pasang (every X finished pictures). Each must keep firing and keep naming the logged-in child.
+- Celebrations in every game: TepuQ Target (every 5th tap), TariQ Kata (end of session), TepuQ Cari (every X correct taps), TariQ Pasang (every X finished pictures), TepuQ Balon (every X pops). Each must keep firing and keep naming the logged-in child.
 
 ---
 
@@ -260,7 +269,7 @@ Current correct behavior lives in `onTouchStart` in `src/gambar-game/input.js`. 
 
 ## Cloudflare Deployment Notes
 
-The GitHub Action in `.github/workflows/deploy.yml` deploys the `dist/` folder to Cloudflare Pages. It will create the Pages project automatically if it does not already exist. After a successful deploy, `.github/workflows/deploy-smoke.yml` runs Playwright smoke tests (Gambar + Cari + Pasang + Kata + Lari + Tembak) against the live **`https://tepuq.ahaqqu.com`** site and opens a GitHub issue on failure. Required repository secrets:
+The GitHub Action in `.github/workflows/deploy.yml` deploys the `dist/` folder to Cloudflare Pages. It will create the Pages project automatically if it does not already exist. After a successful deploy, `.github/workflows/deploy-smoke.yml` runs Playwright smoke tests (Gambar + Cari + Pasang + Kata + Lari + Balon + Tembak) against the live **`https://tepuq.ahaqqu.com`** site and opens a GitHub issue on failure. Required repository secrets:
 
 - `CLOUDFLARE_API_TOKEN` — with `Cloudflare Pages:Edit` permission.
 - `CLOUDFLARE_ACCOUNT_ID` — from Cloudflare dashboard.
@@ -315,6 +324,7 @@ Styles live in `src/styles/` and are imported through `src/styles/main.css`:
 - `kata.css` — TariQ Kata gameplay styling (stage, slots, tiles, photo, win screen), and the Game Picker's spacing and button size (`--pick`).
 - `cari.css` — TepuQ Cari gameplay styling (speaker button, photo board, celebration overlay, empty state).
 - `pasang.css` — TariQ Pasang gameplay styling (guide picture, pieces, tray, celebration overlay, empty state).
+- `balon.css` — TepuQ Balon gameplay styling (sky, balloons, rise/sway/pop animations, celebration overlay, empty state).
 - `src/lari-game/styles.css` — TepuQ Lari gameplay styling, scoped under `#lariStage` so it cannot leak into the shared shell. Imported by `src/lari-game/index.js`.
 
 When changing styling, prefer editing `theme.css`. When changing game behavior that relies on layout or animations, edit `gameplay.css`.
@@ -345,6 +355,10 @@ When changing styling, prefer editing `theme.css`. When changing game behavior t
 - TariQ Pasang board rendering: `src/pasang-game/renderer.js`
 - Slide-to-grab drag engine (shared by Kata + Pasang): `src/kata-game/drag-engine.js`
 - TariQ Pasang settings tab: `src/pasang-admin/settings-form.js`
+- TepuQ Balon game loop: `src/balon-game/index.js`
+- TepuQ Balon spawns, pops and milestone (pure logic): `src/balon-game/game-state.js`
+- TepuQ Balon sky/balloon rendering: `src/balon-game/renderer.js`
+- TepuQ Balon settings tab: `src/balon-admin/settings-form.js`
 - Objects → Kata words adapter: `loadKataWordsFromObjects()` in `src/db.js`
 - TepuQ Lari entry (init/destroy): `src/lari-game/index.js`
 - TepuQ Lari Three.js runner: `src/lari-game/game.js`

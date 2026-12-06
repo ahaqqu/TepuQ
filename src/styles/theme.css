@@ -58,6 +58,7 @@
 .mode-btn:nth-child(5) { animation-delay: 1.6s; }
 .mode-btn:nth-child(6) { animation-delay: 2s; }
 .mode-btn:nth-child(7) { animation-delay: 2.4s; }
+.mode-btn:nth-child(8) { animation-delay: 2.8s; }
 
 @keyframes buttonPulse {
   0%, 100% { transform: scale(1); box-shadow: 0 0 0 rgba(255,255,255,0); }
@@ -76,6 +77,7 @@
 .mode-btn:nth-child(5) .mode-icon { animation-delay: 2s; }
 .mode-btn:nth-child(6) .mode-icon { animation-delay: 2.5s; }
 .mode-btn:nth-child(7) .mode-icon { animation-delay: 3s; }
+.mode-btn:nth-child(8) .mode-icon { animation-delay: 3.5s; }
 
 @keyframes iconBob {
   0%, 100% { transform: translateY(0); }

@@ -3,10 +3,10 @@
 ## Core Concepts
 
 ### TepuQ & TariQ
-The household app shell that hosts six games and a shared admin/sync layer. "TepuQ" means *tap* and "TariQ" means *drag*; together they are the product name. A player picks one game from the Game Picker, then plays that game.
+The household app shell that hosts seven games and a shared admin/sync layer. "TepuQ" means *tap* and "TariQ" means *drag*; together they are the product name. A player picks one game from the Game Picker, then plays that game.
 
 ### Game Picker
-The top-level menu on the main page, and the only menu: it lists TepuQ Bebas, TepuQ Target, TepuQ Cari, TariQ Pasang, TariQ Kata, TepuQ Lari, and TepuQ Tembak as seven buttons. Choosing a button routes the player into that game or play mode; it is not a play-style. The buttons are sized to the screen so they always fit (`src/game-picker-layout.js`, ADR 0011).
+The top-level menu on the main page, and the only menu: it lists TepuQ Bebas, TepuQ Target, TepuQ Cari, TariQ Pasang, TariQ Kata, TepuQ Lari, TepuQ Balon, and TepuQ Tembak as eight buttons. Choosing a button routes the player into that game or play mode; it is not a play-style. The buttons are sized to the screen so they always fit (`src/game-picker-layout.js`, ADR 0011).
 
 ### TepuQ Gambar
 The original TepuQ card game: shows photo cards and speaks Indonesian names when the child taps or presses keys. Has two play modes, Bebas and Target; each has its own button on the Game Picker (there is no sub-picker). Formerly called just "TepuQ."
@@ -20,8 +20,11 @@ The listen-and-find game: a name is spoken and the child taps its photo among a 
 ### TariQ Pasang
 The photo puzzle: a picture is cut into a few chunky pieces, a faded guide picture shows where each belongs, and the child drags the shuffled pieces onto their own places. "Pasang" means *fit/assemble*. It has no content of its own — it plays with the same pool as TepuQ Cari, the objects switched on for TepuQ Gambar that have a photo — and lives in `src/pasang-game/`. It is the step between understanding a spoken word (TepuQ Cari) and spelling its name (TariQ Kata), made for 2-year-olds.
 
+### TepuQ Balon
+The balloon-pop game: photo balloons drift slowly up a blue sky and the child taps one to pop it — confetti, the success chime, and the photo's name are spoken. "Balon" means *balloon*. There is no wrong answer: every tap pops, and a balloon that drifts past the top edge is quietly replaced. It has no content of its own — it plays with the same pool as TepuQ Cari and TariQ Pasang — and lives in `src/balon-game/`. It is pure cause-and-effect play, the no-fail-state step beside TepuQ Cari, made for 2-year-olds.
+
 ### Celebration
-What a game does when the child succeeds, so the child feels encouraged and appreciated for playing. Every game celebrates. A small celebration follows each success; a milestone celebration is the bigger one that personally names the logged-in child, e.g. "Kamu hebat, Qila!" ("Kamu hebat!" when nobody is logged in). Milestones: TepuQ Target every 5th tap, TepuQ Cari every X correct taps, TariQ Pasang every X finished pictures, TariQ Kata at the end of a session.
+What a game does when the child succeeds, so the child feels encouraged and appreciated for playing. Every game celebrates. A small celebration follows each success; a milestone celebration is the bigger one that personally names the logged-in child, e.g. "Kamu hebat, Qila!" ("Kamu hebat!" when nobody is logged in). Milestones: TepuQ Target every 5th tap, TepuQ Cari every X correct taps, TariQ Pasang every X finished pictures, TepuQ Balon every X pops, TariQ Kata at the end of a session.
 
 ### TepuQ Lari
 The 3D endless runner: the child runs as a bunny down three lanes, collecting stars and named objects (kucing, susu, pisang…) while dodging or clearing obstacles. Two play styles on its start overlay: **Main Terus** (no game over) and **3 Hati**. Lives in `src/lari-game/`; uses Three.js and is lazy-loaded from the Game Picker. No IndexedDB stores — Lari is self-contained. Everything Lari says and shows is in Indonesian; the lines and the voice choice live in `src/lari-game/voice.js`.
@@ -30,7 +33,7 @@ The 3D endless runner: the child runs as a bunny down three lanes, collecting st
 The marble shooter: a toy-diorama Zuma-like game where the player aims a tarsius guardian, fires colored seed-shots, and matches 3+ marbles to pop them before they reach the Skull Cave. Lives as a standalone Three.js page at `public/tembak/` (own HTML/CSS/JS, vendored Three.js) and is launched from the Game Picker. "Tembak" means *shoot*.
 
 ### Play Mode
-A variant *within* a game. TepuQ Gambar has Bebas and Target; each is a button on the Game Picker, so to the player it looks like a game of its own. TariQ Kata currently has one play mode (spell the word), TepuQ Cari has one (find the photo), and TariQ Pasang has one (assemble the picture); the concept exists so future Kata variants can hang off the same Game → Play Mode structure.
+A variant *within* a game. TepuQ Gambar has Bebas and Target; each is a button on the Game Picker, so to the player it looks like a game of its own. TariQ Kata currently has one play mode (spell the word), TepuQ Cari has one (find the photo), TariQ Pasang has one (assemble the picture), and TepuQ Balon has one (pop the balloon); the concept exists so future Kata variants can hang off the same Game → Play Mode structure.
 
 ### Family
 A single household that uses TepuQ together. A Family is the unit of identity for cloud sync: all devices logged in with the same credentials share the same Family data. There is no per-person identity inside a Family.
@@ -115,7 +118,18 @@ A silent help after 8 seconds without progress: one loose Piece and its own plac
 ### Milestone
 The big celebration after every X finished Pictures (default 3, parent setting "Rayakan Setiap"): the play area is hidden and the voice says "Kamu hebat, Qila!" ("Kamu hebat!" when nobody is logged in), with the same choreography as TepuQ Cari's milestone. Every finished Picture also gets a small celebration (confetti, success chime, the name spoken).
 
+## TepuQ Balon Concepts
+
+### Balloon
+One floating target in TepuQ Balon: an object's photo from the shared Pool, wrapped in a soft balloon silhouette with a string, drifting from the bottom of the sky past the top edge. The whole balloon (body and string) is the tap target. Photos rotate through the whole Pool before any repeat, and no photo appears twice on screen at once.
+
+### Pop
+What a tap does to a Balloon: it bursts where the child touched (confetti, success chime) and the photo's name is spoken — every tap succeeds, there is no wrong answer. The balloon count rises by one; every celebrateEvery-th Pop (default 5, parent setting "Rayakan Setiap") is a Milestone.
+
+### Spawn
+The replacement balloon that rises after a Pop or an escape. A balloon that drifts past the top edge is taken back quietly — no penalty and no pop counted — and the sky is refilled up to the parent's balloon count (1–5, default 5) at the chosen rise speed (normal ≈12 s or slow ≈20 s from bottom to top). Balloons are drawn fatter on phones so a small finger hits them easily.
+
 ## Deployment
 
 ### Pages Project
-The single Cloudflare Pages project (`tepuq`) that serves the whole TepuQ & TariQ shell — TepuQ Gambar, TepuQ Cari, TariQ Pasang, TariQ Kata, TepuQ Lari, and TepuQ Tembak — from one build. The project URL is the family-facing custom domain **`https://tepuq.ahaqqu.com`**; `https://tepuq.pages.dev` is the underlying Pages origin. There is one deploy per push to `main`; all games ship together.
+The single Cloudflare Pages project (`tepuq`) that serves the whole TepuQ & TariQ shell — TepuQ Gambar, TepuQ Cari, TariQ Pasang, TariQ Kata, TepuQ Lari, TepuQ Balon, and TepuQ Tembak — from one build. The project URL is the family-facing custom domain **`https://tepuq.ahaqqu.com`**; `https://tepuq.pages.dev` is the underlying Pages origin. There is one deploy per push to `main`; all games ship together.

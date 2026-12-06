@@ -116,7 +116,7 @@
     border-radius: 12px;
   }
 
-  /* Small phones carry seven picker buttons: tighter vertical gaps leave them
+  /* Small phones carry eight picker buttons: tighter vertical gaps leave them
      more room. The side padding stays, so the buttons keep clear of the
      screen edges. */
   #gamePicker { gap: 10px; }

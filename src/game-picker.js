@@ -1,20 +1,21 @@
 // Top-level Game Picker: shows the installed games (TepuQ Bebas, TepuQ Target,
-// TepuQ Cari, TariQ Pasang, TariQ Kata, TepuQ Lari, TepuQ Tembak) and routes the
-// player into the chosen game. TepuQ Bebas and TepuQ Target are the two play
-// modes of TepuQ Gambar (mode-manager.js); they sit directly on this menu, so
-// there is no second menu level. TepuQ Tembak is a standalone page at /tembak/
-// (Three.js). See ADR 0002 and ADR 0011.
+// TepuQ Cari, TariQ Pasang, TariQ Kata, TepuQ Lari, TepuQ Balon, TepuQ Tembak)
+// and routes the player into the chosen game. TepuQ Bebas and TepuQ Target are
+// the two play modes of TepuQ Gambar (mode-manager.js); they sit directly on
+// this menu, so there is no second menu level. TepuQ Tembak is a standalone
+// page at /tembak/ (Three.js). See ADR 0002 and ADR 0011.
 
 import { initGame, destroyGame } from './gambar-game/mode-manager.js';
 import { bindGameInput, unbindGameInput } from './gambar-game/input.js';
 import { initKata, destroyKata } from './kata-game/index.js';
 import { initCari, destroyCari } from './cari-game/index.js';
 import { initPasang, destroyPasang } from './pasang-game/index.js';
-import { loadKataData, loadCariSettings, loadPasangSettings } from './db.js';
+import { initBalon, destroyBalon } from './balon-game/index.js';
+import { loadKataData, loadCariSettings, loadPasangSettings, loadBalonSettings } from './db.js';
 import { playSfx, unlockSpeechForGameplay } from './speech.js';
 import { fitPickerButtonSize } from './game-picker-layout.js';
 
-let currentGame = null; // 'gambar' | 'cari' | 'pasang' | 'kata' | 'lari' | null
+let currentGame = null; // 'gambar' | 'cari' | 'pasang' | 'kata' | 'lari' | 'balon' | null
 let gambarInputCleanup = null;
 // The parent's settings, kept so the menu knows which TepuQ Gambar modes are on.
 let pickerSettings = null;
@@ -31,6 +32,7 @@ export function initGamePicker(appState) {
   if (!picker || !btnBebas || !btnTarget || !btnKata) return;
   const btnCari = document.getElementById('btnGameCari');
   const btnPasang = document.getElementById('btnGamePasang');
+  const btnBalon = document.getElementById('btnGameBalon');
   pickerSettings = appState.settings;
 
   btnBebas.onclick = () => startGambar(appState, 'bebas');
@@ -39,6 +41,7 @@ export function initGamePicker(appState) {
   if (btnPasang) btnPasang.onclick = () => startPasang(appState);
   btnKata.onclick = () => startKata(appState);
   if (btnLari) btnLari.onclick = () => startLari();
+  if (btnBalon) btnBalon.onclick = () => startBalon(appState);
   // Tembak is a real link (native mobile tap); only play the pick sound.
   if (btnTembak) {
     btnTembak.addEventListener('click', () => {
@@ -57,6 +60,13 @@ export function initGamePicker(appState) {
     showGamePicker();
   });
   window.addEventListener('tepuq:pasang-back-to-menu', () => {
+    playSfx('assets/sfx/back-menu.mp3', 0.7);
+    showGamePicker();
+  });
+
+  // TepuQ Balon's in-game back button dispatches this event (same pattern as
+  // TepuQ Cari's).
+  window.addEventListener('tepuq:balon-back-to-menu', () => {
     playSfx('assets/sfx/back-menu.mp3', 0.7);
     showGamePicker();
   });
@@ -84,11 +94,13 @@ export function showGamePicker() {
   const kataStage = document.getElementById('kataStage');
   const cariStage = document.getElementById('cariStage');
   const pasangStage = document.getElementById('pasangStage');
+  const balonStage = document.getElementById('balonStage');
   const lariStage = document.getElementById('lariStage');
   if (picker) picker.classList.remove('hidden');
   if (kataStage) kataStage.classList.add('hidden');
   if (cariStage) cariStage.classList.add('hidden');
   if (pasangStage) pasangStage.classList.add('hidden');
+  if (balonStage) balonStage.classList.add('hidden');
   if (lariStage) lariStage.classList.add('hidden');
   currentGame = null;
   applyEnabledModes();
@@ -221,12 +233,30 @@ async function startLari() {
   lari.initLari();
 }
 
+async function startBalon(appState) {
+  playSfx('assets/sfx/select-game.mp3');
+  // iOS only unlocks speech inside a user gesture, so warm it up before the
+  // first await (the same call TepuQ Gambar makes when a mode starts).
+  unlockSpeechForGameplay();
+  const picker = document.getElementById('gamePicker');
+  if (picker) picker.classList.add('hidden');
+  const balonStage = document.getElementById('balonStage');
+  if (balonStage) balonStage.classList.remove('hidden');
+  currentGame = 'balon';
+  const settings = await loadBalonSettings();
+  // TepuQ Balon reuses Gambar's shared speech settings for TTS rate/pitch/volume.
+  await initBalon(appState.objects, settings, appState.settings);
+}
+
 function destroyCurrentGame() {
   if (currentGame === 'cari') {
     destroyCari();
   }
   if (currentGame === 'pasang') {
     destroyPasang();
+  }
+  if (currentGame === 'balon') {
+    destroyBalon();
   }
   if (currentGame === 'kata') {
     destroyKata();

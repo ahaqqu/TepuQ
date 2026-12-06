@@ -1,14 +1,14 @@
 # TepuQ & TariQ — Architecture
 
-TepuQ & TariQ is a browser-first toddler game shell. "TepuQ" means *tap* and "TariQ" means *drag*. One page hosts six games (TepuQ Gambar, TepuQ Cari, TariQ Pasang, TariQ Kata, TepuQ Lari, and TepuQ Tembak), a shared admin mode, and an optional family cloud sync. All gameplay data lives in the browser's IndexedDB; the cloud is only a backup/sync store for custom objects and settings.
+TepuQ & TariQ is a browser-first toddler game shell. "TepuQ" means *tap* and "TariQ" means *drag*. One page hosts seven games (TepuQ Gambar, TepuQ Cari, TariQ Pasang, TariQ Kata, TepuQ Lari, TepuQ Balon, and TepuQ Tembak), a shared admin mode, and an optional family cloud sync. All gameplay data lives in the browser's IndexedDB; the cloud is only a backup/sync store for custom objects and settings.
 
 ## 1. Architecture Diagram
 
 ```mermaid
 flowchart LR
     subgraph B ["Browser"]
-        App["TepuQ & TariQ App (index.html)<br/>Gambar · Cari · Pasang · Kata · Lari · Tembak · Admin"]
-        DB[(IndexedDB<br/>tepuq_db v10)]
+        App["TepuQ & TariQ App (index.html)<br/>Gambar · Cari · Pasang · Kata · Lari · Balon · Tembak · Admin"]
+        DB[(IndexedDB<br/>tepuq_db v11)]
     end
 
     subgraph C ["Cloudflare Pages"]
@@ -46,7 +46,7 @@ flowchart LR
 
 ```
 TepuQ/
-├── index.html                    # Single-page shell: Game Picker + six games + admin
+├── index.html                    # Single-page shell: Game Picker + seven games + admin
 ├── functions/api/                # Cloudflare Pages Functions (sync backend)
 │   ├── _utils.js                 # JWT sign/verify, cookies, KV keys, JSON helpers
 │   ├── login.js                  # Family credential check → JWT cookie (rate-limited)
@@ -56,10 +56,10 @@ TepuQ/
 ├── scripts/run-e2e.js            # Dynamic-port E2E runner
 ├── src/
 │   ├── main.js                   # Bootstrap: admin vs game; seeds, speech init, boot storm
-│   ├── game-picker.js            # Top-level menu; routes into Gambar (Bebas/Target), Cari, Pasang, Kata, Lari, or Tembak (ADR 0002, ADR 0011)
+│   ├── game-picker.js            # Top-level menu; routes into Gambar (Bebas/Target), Cari, Pasang, Kata, Lari, Balon, or Tembak (ADR 0002, ADR 0011)
 │   ├── game-picker-layout.js     # Largest picker button that fits the free room (pure)
-│   ├── config.js                 # Defaults + constants (Gambar, Kata, Cari, Pasang); DB_VERSION (cache-busting)
-│   ├── db.js                     # IndexedDB: stores, seeding, Kata/Cari/Pasang adapters, migrations
+│   ├── config.js                 # Defaults + constants (Gambar, Kata, Cari, Pasang, Balon); DB_VERSION (cache-busting)
+│   ├── db.js                     # IndexedDB: stores, seeding, Kata/Cari/Pasang/Balon adapters, migrations
 │   ├── utils.js                  # Shared helpers (toast, resize, blob utils)
 │   ├── speech.js                 # TTS wrapper + recorded audio, shared by all games
 │   ├── sync-client.js            # Shared sync API client (login/pull/me); keep out of admin layer
@@ -90,6 +90,10 @@ TepuQ/
 │   │   ├── index.js              # Game loop: pieces, hints, celebrations
 │   │   ├── game-state.js         # Pool, layout, tray, drops, milestone (pure, no DOM)
 │   │   └── renderer.js           # DOM: guide picture, pieces, tray, overlay, empty state
+│   ├── balon-game/               # TepuQ Balon (balloon pop)
+│   │   ├── index.js              # Game loop: spawns, pops, celebrations
+│   │   ├── game-state.js         # Pool, balloons, pops, milestone (pure, no DOM)
+│   │   └── renderer.js           # DOM: sky, balloons, overlay, empty state
 │   ├── lari-game/                # TepuQ Lari (3D runner, lazy-loaded Three.js)
 │   │   ├── index.js              # initLari/destroyLari for the Game Picker
 │   │   ├── markup.js             # Stage HTML template (TepuQ Lari branding)
@@ -114,7 +118,10 @@ TepuQ/
 │   ├── pasang-admin/             # TariQ Pasang settings tab
 │   │   ├── index.js              # Tab entry point
 │   │   └── settings-form.js      # Pieces per picture + celebration interval
-│   └── styles/                   # base / gameplay / theme / admin / kata / cari / pasang CSS
+│   ├── balon-admin/              # TepuQ Balon settings tab
+│   │   ├── index.js              # Tab entry point
+│   │   └── settings-form.js      # Balloons on screen, rise speed + celebration interval
+│   └── styles/                   # base / gameplay / theme / admin / kata / cari / pasang / balon CSS
 ├── public/
 │   ├── assets/                   # Bundled CC0 starter images (WebP) + SFX (cache-busted by DB_VERSION)
 │   └── tembak/                   # TepuQ Tembak standalone Three.js marble shooter (own HTML/JS/CSS + vendored Three.js)
@@ -123,7 +130,7 @@ TepuQ/
 │   └── e2e/                      # Playwright (game, kata, cari, pasang, tembak, admin, sync, deploy smoke)
 ├── docs/
 │   ├── architecture.md           # This document
-│   ├── adr/                      # Architecture Decision Records (0001–0011)
+│   ├── adr/                      # Architecture Decision Records (0001–0012)
 │   └── assets-sources.md         # Starter media provenance/licensing
 ├── AGENTS.md                     # Agent & contributor guide
 ├── CONTEXT.md                    # Domain glossary (English)
@@ -134,9 +141,10 @@ TepuQ/
 
 ### Key design points
 
-- **One database, many stores.** `tepuq_db` (v10) holds `objects`, `settings`, `meta` (shared), plus `kata_settings`, `kata_progress`, `cari_settings` and `pasang_settings`. Since v7 there is no `kata_words` store: TariQ Kata reads its words from the shared `objects` store through `loadKataWordsFromObjects()` in `src/db.js` (ADR 0005). Each object carries `active` (Gambar, Cari and Pasang) and `kataEnabled` (Kata) toggles; multi-word names are auto-excluded from Kata.
-- **TepuQ Cari has no content of its own.** It plays with the objects switched on for TepuQ Gambar that have a photo, and keeps only its two settings in `cari_settings` (ADR 0008). TepuQ Target (every 5th tap), TariQ Kata (end of session), TepuQ Cari (every X-th correct tap) and TariQ Pasang (every X-th finished picture) celebrate the child by name.
+- **One database, many stores.** `tepuq_db` (v11) holds `objects`, `settings`, `meta` (shared), plus `kata_settings`, `kata_progress`, `cari_settings`, `pasang_settings` and `balon_settings`. Since v7 there is no `kata_words` store: TariQ Kata reads its words from the shared `objects` store through `loadKataWordsFromObjects()` in `src/db.js` (ADR 0005). Each object carries `active` (Gambar, Cari, Pasang and Balon) and `kataEnabled` (Kata) toggles; multi-word names are auto-excluded from Kata.
+- **TepuQ Cari has no content of its own.** It plays with the objects switched on for TepuQ Gambar that have a photo, and keeps only its two settings in `cari_settings` (ADR 0008). TepuQ Target (every 5th tap), TariQ Kata (end of session), TepuQ Cari (every X-th correct tap), TariQ Pasang (every X-th finished picture) and TepuQ Balon (every X-th pop) celebrate the child by name.
 - **TariQ Pasang has no content of its own.** It plays with the same pool as TepuQ Cari (the objects switched on for TepuQ Gambar that have a photo) and imports TariQ Kata's drag engine unchanged (ADR 0009), keeping only its two settings in `pasang_settings`.
+- **TepuQ Balon has no content of its own and no fail state.** It plays with the same pool as TepuQ Cari and TariQ Pasang; photo balloons drift up as plain DOM buttons animated with CSS, every tap pops, escaped balloons are quietly replaced, and only its three settings live in `balon_settings` (ADR 0012).
 - **TariQ Kata sizes phones separately.** On phones (shorter edge under 600 px) `src/kata-game/layout.js` computes letter, target and photo sizes together so the letters stay big enough for a small finger; tablets and desktops keep the original sizing. The shared drag engine (`drag-engine.js`) can pick up a tile from a slide that starts on empty space (`slideGrab`), used by both TariQ Kata and TariQ Pasang (ADR 0010).
 - **Browser-first.** Everything works offline with zero configuration. Cloud sync is an add-on, never a requirement.
 - **Starter media is cache-busted by `DB_VERSION`.** Starter images are served as plain URLs (`?v=<DB_VERSION>`); bumping the version in `src/config.js` invalidates stale caches for every browser on the next load.
@@ -228,6 +236,6 @@ Push to `main` triggers `.github/workflows/deploy.yml`:
 3. Wrangler sets the three sync secrets on the Pages project.
 4. `wrangler pages deploy dist` publishes the build; the family-facing URL is **`https://tepuq.ahaqqu.com`** (the `tepuq.pages.dev` origin still exists as the underlying Pages host).
 
-Afterwards `.github/workflows/deploy-smoke.yml` runs Playwright smoke tests (Gambar + Cari + Pasang + Kata + Lari + Tembak) against `https://tepuq.ahaqqu.com` and opens a GitHub issue on failure.
+Afterwards `.github/workflows/deploy-smoke.yml` runs Playwright smoke tests (Gambar + Cari + Pasang + Kata + Lari + Balon + Tembak) against `https://tepuq.ahaqqu.com` and opens a GitHub issue on failure.
 
 The Pages project serves the family-facing custom domain **`https://tepuq.ahaqqu.com`**, which always resolves to the current production deployment. `ahaqqu.com` is hosted outside Cloudflare (Digital Registra), so that domain depends on a manually managed `CNAME` record (`tepuq` → `tepuq.pages.dev`) plus certificate issuance in the Cloudflare dashboard. No workflow creates it, and the app itself is hostname-agnostic — no `base` path, manifest, or API changes are involved.

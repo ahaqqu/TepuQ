@@ -1,0 +1,247 @@
+/* TepuQ Balon game styles: balloon pop. Photo balloons drift slowly up a
+   blue sky; the toddler taps one and it pops. The photos look exactly as in
+   the other games (no border, no frame — just the image, wrapped in a soft
+   balloon shape). Rise timing and lane come from src/balon-game/renderer.js
+   through --balon-x, --balon-rise, --balon-delay and --balon-sway-delay. */
+
+:root {
+  --balon-text: #1e293b;
+}
+
+#balonStage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  /* Balloons are plain buttons: taps need no custom touch handling, only the
+     double-tap zoom delay switched off. */
+  touch-action: manipulation;
+  overscroll-behavior: none;
+  background: linear-gradient(180deg, #7ec3f2 0%, #aedcf8 45%, #d8f1fe 100%);
+  z-index: 26; /* above #backTrigger (z-index 25) so the back button is clickable */
+  /* One balloon width, so the spawn lane in .balon can keep every balloon
+     fully on screen whatever size the current breakpoint picks. */
+  --balon-size: clamp(96px, 20vmin, 180px);
+}
+
+/* Back-to-menu button (same look as the other games') */
+.balon-back-btn {
+  position: absolute;
+  top: 3vmin;
+  left: 3vmin;
+  font-family: var(--font);
+  font-size: clamp(16px, 2.6vmin, 22px);
+  padding: 12px 22px;
+  min-height: 60px;
+  min-width: 60px;
+  background: rgba(255,255,255,0.92);
+  border: none;
+  border-radius: 16px;
+  cursor: pointer;
+  color: var(--balon-text);
+  font-weight: 700;
+  z-index: 30;
+  box-shadow: 0 3px 8px rgba(0,0,0,0.12);
+}
+.balon-back-btn:hover { background: #fff; }
+
+/* ---- Sky: the layer balloons drift up through ---------------------------- */
+.balon-sky {
+  position: absolute;
+  inset: 0;
+}
+
+/* One balloon: a button so a tap pops it. It starts fully below the screen
+   (top: 100%) and rises past the top edge; the whole balloon (body + string)
+   is the tap target. The button carries only the rise; the float wrapper
+   inside carries the sway and the pop burst, so the two transforms never
+   overwrite each other. */
+.balon {
+  position: absolute;
+  top: 100%;
+  /* The lane from the renderer, pulled back just enough that even the widest
+     balloon stays fully inside the right edge. */
+  left: min(var(--balon-x, 30%), calc(100% - var(--balon-size) - 2vmin));
+  width: var(--balon-size);
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  animation: balon-rise var(--balon-rise, 12000ms) linear backwards;
+  animation-delay: var(--balon-delay, 0ms);
+}
+
+@keyframes balon-rise {
+  from { transform: translateY(0); }
+  /* Its own height plus the viewport: the balloon fully clears the top edge. */
+  to { transform: translateY(calc(-100vh - 100%)); }
+}
+
+.balon__float {
+  display: block;
+  position: relative;
+  animation: balon-sway 3.4s ease-in-out infinite alternate;
+  animation-delay: var(--balon-sway-delay, 0ms);
+  transform-origin: 50% 30%;
+}
+
+@keyframes balon-sway {
+  from { transform: translateX(-1.6vmin) rotate(-3deg); }
+  to { transform: translateX(1.6vmin) rotate(3deg); }
+}
+
+/* The balloon body: the photo wrapped in a soft balloon silhouette with a
+   glossy highlight. */
+.balon__body {
+  display: block;
+  width: 100%;
+  aspect-ratio: 20 / 23;
+  position: relative;
+  border-radius: 50% 50% 50% 50% / 45% 45% 55% 55%;
+  border: 0.5vmin solid rgba(255,255,255,0.85);
+  background: #fff;
+  box-shadow: 0 0.6vmin 2vmin rgba(30, 60, 100, 0.18);
+  overflow: hidden;
+}
+
+.balon__photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Glossy highlight, like light on an inflated balloon. */
+.balon__body::before {
+  content: '';
+  position: absolute;
+  top: 8%;
+  left: 14%;
+  width: 26%;
+  height: 18%;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.55);
+  filter: blur(1px);
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* The string below the body (scales away with the pop burst). */
+.balon__float::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 0.4vmin;
+  height: 5.5vmin;
+  transform: translateX(-50%) rotate(5deg);
+  background: rgba(255,255,255,0.75);
+  border-radius: 1vmin;
+  pointer-events: none;
+}
+
+/* Pop: a quick burst on the float wrapper (sway is replaced); the renderer
+   removes the balloon when the animation ends. */
+.balon--pop {
+  pointer-events: none;
+}
+
+.balon--pop .balon__float {
+  animation: balon-pop 0.45s cubic-bezier(0.34, 1.2, 0.64, 1) forwards;
+  animation-delay: 0ms;
+}
+
+@keyframes balon-pop {
+  0% { transform: scale(1); opacity: 1; }
+  40% { transform: scale(1.25); opacity: 1; }
+  100% { transform: scale(0); opacity: 0; }
+}
+
+/* The milestone celebration is the only thing on screen: hide the sky, keep
+   the back button. `visibility` (not `display`) keeps the layout measurable. */
+#balonStage[data-phase="milestone"] .balon-sky {
+  visibility: hidden;
+}
+
+/* ---- Milestone celebration (same look as the other games') --------------- */
+.balon-celebration {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2vmin;
+  z-index: 35; /* above the sky and the buttons (30), below the confetti (40) */
+  pointer-events: none;
+  text-align: center;
+  animation: celebrationIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.balon-celebration__text {
+  font-size: clamp(32px, 8vmin, 72px);
+  font-weight: 900;
+  color: #fff;
+  text-shadow:
+    0 2px 0 #ff6b6b,
+    0 4px 0 #ffd93d,
+    0 6px 0 #4ecdc4,
+    0 8px 16px rgba(0,0,0,0.35);
+  animation: celebrateText 0.8s ease-in-out infinite alternate;
+}
+.balon-celebration__line { display: inline-block; }
+
+.balon-celebration__emoji {
+  font-size: clamp(48px, 12vmin, 120px);
+  animation: emojiBounce 0.7s ease-in-out infinite alternate;
+  filter: drop-shadow(0 0.4vmin 1vmin rgba(0,0,0,0.25));
+}
+
+/* ---- Empty state --------------------------------------------------------- */
+.balon-empty {
+  position: absolute;
+  inset: 0;
+  text-align: center;
+  color: var(--balon-text);
+  padding-top: 20vmin;
+}
+.balon-empty a {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 12px 24px;
+  background: #6366f1;
+  color: #fff;
+  border-radius: 12px;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+/* ---- Keyboard focus (balloons are buttons) ------------------------------- */
+.balon:focus-visible,
+.balon-back-btn:focus-visible {
+  outline: 4px solid #6366f1;
+  outline-offset: 4px;
+}
+
+/* Phones: smaller back button, same as the other games'; fatter balloons so a
+   small finger hits them easily (a 390px-wide phone rises from 96px to ~125px). */
+@media (max-width: 640px) {
+  #balonStage {
+    --balon-size: clamp(118px, 32vmin, 220px);
+  }
+  .balon-back-btn {
+    font-size: 14px;
+    padding: 8px 14px;
+    min-height: 44px;
+    min-width: 44px;
+    border-radius: 12px;
+  }
+}

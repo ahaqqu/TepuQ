@@ -8,7 +8,8 @@ export const DB_NAME = 'tepuq_db';
 // v8 re-encodes all starter images from JPEG to WebP (quality 75).
 // v9 adds the TepuQ Cari settings store (cari_settings).
 // v10 adds the TariQ Pasang settings store (pasang_settings).
-export const DB_VERSION = 10;
+// v11 adds the TepuQ Balon settings store (balon_settings).
+export const DB_VERSION = 11;
 
 export const DEFAULT_SETTINGS = {
   backgroundStyle: 'combined',
@@ -113,4 +114,22 @@ export const PASANG_DB_STORES = {
 export const PASANG_DEFAULT_SETTINGS = {
   pieces: 4,          // photo pieces per puzzle (2, 4 or 6)
   celebrateEvery: 3,  // finished puzzles between milestone celebrations (2-10)
+};
+
+// ---- TepuQ Balon (balloon pop) defaults -----------------------------------
+// TepuQ Balon-specific config lives next to the other games' config. The game
+// has NO content of its own: it plays with the objects already switched on for
+// TepuQ Gambar (`active`), so there is no per-object TepuQ Balon toggle. Its
+// runtime knobs live in the balon_settings store; the TTS rate/pitch/volume
+// are NOT here — TepuQ Balon reuses Gambar's shared speech settings via
+// src/speech.js. See ADR 0012.
+
+export const BALON_DB_STORES = {
+  settings: 'balon_settings',
+};
+
+export const BALON_DEFAULT_SETTINGS = {
+  balloons: 5,         // balloons on screen at once (1-5)
+  speed: 'normal',     // rise speed: 'normal' or 'slow' (for younger toddlers)
+  celebrateEvery: 5,   // pops between milestone celebrations (2-10)
 };
