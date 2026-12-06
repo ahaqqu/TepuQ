@@ -92,7 +92,10 @@ function centerOf(box) {
 }
 
 // A point on the stage where no control sits, so a release-based selection
-// slide can start there (same idea as pasang.spec.js slideStartPoint).
+// slide can start there (same idea as pasang.spec.js slideStartPoint). Tiles
+// can be big enough to swallow fixed offsets around the photo, so scan a grid
+// over the whole stage and take the free point at least a finger's width away
+// from the photo — nearest first, so the slide stays short and straight.
 async function emptySlideStart(page, target) {
   return page.evaluate(({ tx, ty }) => {
     const stage = document.getElementById('cariStage').getBoundingClientRect();
@@ -100,20 +103,18 @@ async function emptySlideStart(page, target) {
       const el = document.elementFromPoint(x, y);
       return !el?.closest('.cari-card, button, a');
     };
-    const inside = (x, y) => x >= stage.left + 4 && x <= stage.right - 4 && y >= stage.top + 4 && y <= stage.bottom - 4;
-    const candidates = [
-      { x: tx - 120, y: ty - 120 },
-      { x: tx + 120, y: ty - 120 },
-      { x: tx - 120, y: ty + 120 },
-      { x: tx + 120, y: ty + 120 },
-      { x: tx - 160, y: ty },
-      { x: tx + 160, y: ty },
-      { x: tx, y: ty - 160 },
-      { x: tx, y: ty + 160 },
-    ];
-    const hit = candidates.find(({ x, y }) => inside(x, y) && free(x, y));
-    if (!hit) throw new Error('no empty slide start point on the stage');
-    return hit;
+    let best = null;
+    let bestDist = Infinity;
+    for (let x = stage.left + 16; x <= stage.right - 16; x += 32) {
+      for (let y = stage.top + 16; y <= stage.bottom - 16; y += 32) {
+        const d = Math.hypot(x - tx, y - ty);
+        if (d < 48 || d >= bestDist || !free(x, y)) continue;
+        bestDist = d;
+        best = { x, y };
+      }
+    }
+    if (!best) throw new Error('no empty slide start point on the stage');
+    return best;
   }, { tx: target.x, ty: target.y });
 }
 

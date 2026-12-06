@@ -4,6 +4,11 @@ const Given = test.step;
 const When = test.step;
 const Then = test.step;
 
+// The shooter vendors ~2MB of Three.js, so loading it flirts with the 30s
+// default budget (21-25s alone, more under parallel load — same reason
+// kata.spec.js and cari.spec.js raise their timeout).
+test.describe.configure({ timeout: 60000 });
+
 test.describe('TepuQ Tembak', () => {
   test('Game Picker lists TepuQ Tembak and the link opens the game', async ({ page }) => {
     await Given('the Game Picker is open', async () => {
