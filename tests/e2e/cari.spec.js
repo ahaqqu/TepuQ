@@ -87,6 +87,36 @@ async function tapTarget(page) {
   await page.locator(`#cariStage .cari-card[data-object-id="${id}"]`).click({ force: true });
 }
 
+function centerOf(box) {
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+// A point on the stage where no control sits, so a release-based selection
+// slide can start there (same idea as pasang.spec.js slideStartPoint).
+async function emptySlideStart(page, target) {
+  return page.evaluate(({ tx, ty }) => {
+    const stage = document.getElementById('cariStage').getBoundingClientRect();
+    const free = (x, y) => {
+      const el = document.elementFromPoint(x, y);
+      return !el?.closest('.cari-card, button, a');
+    };
+    const inside = (x, y) => x >= stage.left + 4 && x <= stage.right - 4 && y >= stage.top + 4 && y <= stage.bottom - 4;
+    const candidates = [
+      { x: tx - 120, y: ty - 120 },
+      { x: tx + 120, y: ty - 120 },
+      { x: tx - 120, y: ty + 120 },
+      { x: tx + 120, y: ty + 120 },
+      { x: tx - 160, y: ty },
+      { x: tx + 160, y: ty },
+      { x: tx, y: ty - 160 },
+      { x: tx, y: ty + 160 },
+    ];
+    const hit = candidates.find(({ x, y }) => inside(x, y) && free(x, y));
+    if (!hit) throw new Error('no empty slide start point on the stage');
+    return hit;
+  }, { tx: target.x, ty: target.y });
+}
+
 // Wait until the game has advanced to round n and is accepting taps again.
 async function waitForRound(page, n, timeout = 6000) {
   await expect.poll(() => page.evaluate(() => window.__cariState?.round), { timeout }).toBe(n);
@@ -264,6 +294,30 @@ test.describe('TepuQ Cari', () => {
       await waitForRound(page, 2);
       await expect(page.locator('#cariStage .cari-card')).toHaveCount(3);
       await expect(page.locator('#cariStage .cari-card.cari-card--correct')).toHaveCount(0);
+    });
+  });
+
+  test('a press on empty space that slides onto the photo selects it when the finger lifts', async ({ page }) => {
+    await Given('TepuQ Cari is opened', async () => {
+      await openCari(page);
+      await firstCardVisible(page);
+    });
+
+    await When('the child presses on empty space, slides onto the asked photo and lifts there', async () => {
+      const id = await targetId(page);
+      const center = centerOf(await page
+        .locator(`#cariStage .cari-card[data-object-id="${id}"]`)
+        .boundingBox());
+      const start = await emptySlideStart(page, center);
+      await page.mouse.move(start.x, start.y);
+      await page.mouse.down();
+      await page.mouse.move(center.x, center.y, { steps: 8 });
+      await page.mouse.up();
+    });
+
+    await Then('the release on the photo counts as a success', async () => {
+      await expect(page.locator('#cariStage')).toHaveAttribute('data-successes', '1');
+      await waitForRound(page, 2);
     });
   });
 
@@ -514,6 +568,61 @@ test.describe('TepuQ Cari on a phone', () => {
     });
 
     await Then('the tap counts and the next round starts', async () => {
+      await expect(page.locator('#cariStage')).toHaveAttribute('data-successes', '1');
+      await waitForRound(page, 2);
+    });
+  });
+
+  test('while another finger is already touching, a finger lifting on the photo selects nothing', async ({ page }) => {
+    await Given('TepuQ Cari is opened on a phone-sized touchscreen', async () => {
+      await openCari(page);
+      await firstCardVisible(page);
+    });
+
+    await When('one finger rests on empty space and a second finger touches the asked photo and lifts there', async () => {
+      const id = await targetId(page);
+      const cardCenter = centerOf(await page
+        .locator(`#cariStage .cari-card[data-object-id="${id}"]`)
+        .boundingBox());
+      const rest = await emptySlideStart(page, cardCenter);
+      await page.evaluate(({ from, to }) => {
+        const event = (type, x, y, pointerId) => new PointerEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          composed: true,
+          pointerId,
+          pointerType: 'touch',
+          isPrimary: pointerId === 11,
+          clientX: x,
+          clientY: y,
+          buttons: 1,
+        });
+        const stage = document.getElementById('cariStage');
+        stage.dispatchEvent(event('pointerdown', from.x, from.y, 11)); // a finger rests on empty space
+        stage.dispatchEvent(event('pointerdown', to.x, to.y, 12));     // a second finger lands on the photo
+        stage.dispatchEvent(event('pointerup', to.x, to.y, 12));       // ...and lifts on the photo
+      }, { from: rest, to: cardCenter });
+    });
+
+    await Then('nothing is selected and the round keeps going', async () => {
+      await expect(page.locator('#cariStage')).toHaveAttribute('data-successes', '0');
+      await expect(page.locator('#cariStage')).toHaveAttribute('data-phase', 'playing');
+    });
+
+    await When('the resting finger lifts too and a fresh single finger taps the photo', async () => {
+      await page.evaluate(() => {
+        const stage = document.getElementById('cariStage');
+        stage.dispatchEvent(new PointerEvent('pointerup', {
+          bubbles: true, cancelable: true, composed: true,
+          pointerId: 11, pointerType: 'touch', isPrimary: true, buttons: 1,
+          clientX: 10, clientY: 10,
+        }));
+      });
+      const id = await targetId(page);
+      await page.locator(`#cariStage .cari-card[data-object-id="${id}"]`).tap();
+    });
+
+    await Then('the fresh single-finger tap counts', async () => {
       await expect(page.locator('#cariStage')).toHaveAttribute('data-successes', '1');
       await waitForRound(page, 2);
     });

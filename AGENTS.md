@@ -8,6 +8,7 @@ TepuQ & TariQ is a fun and simple browser game for toddlers (15+ months) and the
 - **Fun and simple** — keep the experience joyful and easy.
 - **Default settings must work** — the game should run immediately without configuration.
 - **Celebrate the child** — every game must celebrate the child's successes to encourage and appreciate them for playing. Milestone celebrations must personally mention the child by name, e.g. "Kamu hebat, Qila" (the logged-in sync username; "Kamu hebat!" when nobody is logged in).
+- **Toddler fingers come in multiples** — toddlers rest a palm or a second finger on the screen while poking with another finger, and their fingers slide. Every tap/select action must be designed for this: act when the finger is LIFTED (not on touch-down or click), act where the finger lifted (so touching empty space and sliding onto the target works), and never act while another finger is already touching the screen. Reference: `src/cari-game/selection.js` (selection) and `src/kata-game/drag-engine.js` (drag, ADR 0003).
 - **Browser-first** — all data lives in the browser (IndexedDB). Cloud sync is optional and uses a minimal backend.
 - **Minimal changes** — only touch what is needed.
 - **Test after changing** — run unit and E2E tests before finishing.
@@ -65,6 +66,7 @@ TepuQ/
 │   ├── cari-game/          # TepuQ Cari (listen-and-find game) modules (Cari-only)
 │   │   ├── index.js        # game loop: rounds, timers, celebrations
 │   │   ├── game-state.js   # pool, rounds, taps, milestone (pure, no DOM)
+│   │   ├── selection.js    # release-based, single-finger selection tracker (pure, no DOM)
 │   │   └── renderer.js     # DOM: speaker button, photo board, overlay, empty state
 │   ├── pasang-game/        # TariQ Pasang (photo puzzle) modules (Pasang-only)
 │   │   ├── index.js        # game loop: pieces, hints, celebrations
@@ -168,7 +170,7 @@ After any change, verify at least these default-setting flows:
 4. Click **TepuQ Bebas** → press any key → a card appears and audio speaks.
 5. Long-press the top-left corner (or press Escape) → return straight to the Game Picker → click **TepuQ Target** → tap the card → the next card appears → press Escape → the Game Picker again. In the admin "Pengaturan Game" tab untick TepuQ Target and save → the Game Picker has no TepuQ Target button; tick it again to restore both.
 6. Click **TariQ Kata** → a word appears with its shared photo, empty slots, and scattered letter tiles → drag a letter into its slot → it snaps and turns green → on a phone-sized viewport the letters are much bigger than the targets → touch empty space and slide onto a letter: it follows the finger and can be dropped into its slot.
-7. Click **TepuQ Cari** → three photos pop in and a name is spoken → tap a wrong photo: it dims, a "boing" plays and the name is repeated → tap the right photo: confetti, the chime, and the next round → after five correct taps the big celebration shows and says "Kamu hebat!" (with the child's name after a cloud login).
+7. Click **TepuQ Cari** → three photos pop in and a name is spoken → tap a wrong photo: it dims, a "boing" plays and the name is repeated → tap the right photo: confetti, the chime, and the next round → touch empty space and slide onto the right photo: it is selected when the finger lifts → with a finger already resting on the screen, a second finger lifting on a photo selects nothing → after five correct taps the big celebration shows and says "Kamu hebat!" (with the child's name after a cloud login).
 8. Click **TariQ Pasang** → a faded guide picture appears with an empty outline for each piece and the shuffled pieces wait in a tray, and the name is spoken → drag a piece into its own place: it snaps in → drop a piece on a wrong place: it bounces back to the tray with a "boing" → finish the picture: the whole photo pops in with confetti and the chime → after three finished pictures the big celebration shows and says "Kamu hebat!" (with the child's name after a cloud login) → touch empty space and slide onto a piece: it follows the finger.
 9. Click **TepuQ Lari** → the 3D runner start overlay appears → **MULAI!** starts a run with the HUD → **‹ Pilih Game** returns to the Game Picker.
 10. Click **TepuQ Balon** → photo balloons drift up the sky → tap one: it pops with confetti, the chime, and the photo's name → a fresh balloon rises → after five pops the big celebration shows and says "Kamu hebat!" (with the child's name after a cloud login) → a balloon that drifts past the top edge is quietly replaced → **‹ Menu** returns to the Game Picker.
@@ -189,7 +191,7 @@ After any change, verify at least these default-setting flows:
 - Game Picker: all eight entries (TepuQ Bebas, TepuQ Target, TepuQ Cari, TariQ Pasang, TariQ Kata, TepuQ Lari, TepuQ Balon, TepuQ Tembak) must launch from the main page, with no second menu. The buttons are sized to the screen (`src/game-picker-layout.js`): every button must stay on screen and cover nothing else, from a 320x480 phone to a desktop window.
 - TepuQ Gambar: Bebas and Target must both work, each from its own button on the Game Picker; a mode the parent switched off has no button; Escape and the long-press corner return to the Game Picker.
 - TariQ Kata: drag a letter into the correct slot snaps it; a letter dropped anywhere else stays where it was released and an encouraging sound plays; touching empty space and sliding onto a letter picks it up; on phones the letters stay big enough for a small finger; completing the session shows the win screen; each word shows its shared library photo.
-- TepuQ Cari: a name is spoken and tapping its photo starts the next round; a wrong tap only dims that photo; every X-th correct tap (parent setting, default 5) shows the milestone celebration; with fewer than two active photos the empty state appears and the back button still works.
+- TepuQ Cari: a name is spoken and tapping its photo starts the next round; a photo is chosen where the finger LIFTS (touching empty space and sliding onto the photo works) and only when it is the only finger touching the screen — with a second finger already down, nothing is selected; a wrong tap only dims that photo; every X-th correct tap (parent setting, default 5) shows the milestone celebration; with fewer than two active photos the empty state appears and the back button still works.
 - TariQ Pasang: a piece snaps only into its own place; a wrong place bounces it back to the tray; touching empty space and sliding onto a piece picks it up; a finished picture shows the photo and starts the next one; every X-th finished picture (parent setting, default 3) shows the milestone celebration; with no usable photo the empty state appears and the back button still works.
 - TepuQ Lari: the 3D runner starts from the Game Picker, MULAI begins a run, and "‹ Pilih Game" returns to the Game Picker. The Three.js bundle is lazy-loaded so the shell's first paint stays light. Everything Lari says and shows is in Indonesian (`src/lari-game/voice.js`).
 - TepuQ Balon: every tap on a balloon pops it (there is no wrong answer); the photo's name is spoken and a replacement balloon rises; a balloon that drifts past the top edge is quietly replaced and costs nothing; every X-th pop (parent setting, default 5) shows the milestone celebration; with no usable photo the empty state appears and the back button still works.
@@ -349,6 +351,7 @@ When changing styling, prefer editing `theme.css`. When changing game behavior t
 - TepuQ Cari game loop: `src/cari-game/index.js`
 - TepuQ Cari rounds, taps and milestone (pure logic): `src/cari-game/game-state.js`
 - TepuQ Cari board rendering: `src/cari-game/renderer.js`
+- TepuQ Cari release-based, single-finger selection rules (pure): `src/cari-game/selection.js`
 - TepuQ Cari settings tab: `src/cari-admin/settings-form.js`
 - TariQ Pasang game loop: `src/pasang-game/index.js`
 - TariQ Pasang pieces, tray and milestone (pure logic): `src/pasang-game/game-state.js`
