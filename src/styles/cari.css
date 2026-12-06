@@ -1,0 +1,253 @@
+/* TepuQ Cari game styles: listen-and-find. A round speaker button on top
+   and a centred grid of photos. The photos look exactly as in TepuQ Gambar
+   and TariQ Kata: proportional, no border, no frame, no shadow — just the
+   image. The tile size and grid shape are measured per round by
+   src/cari-game/renderer.js through --cari-tile, --cari-cols and --cari-rows. */
+
+:root {
+  --cari-text: #1e293b;
+  --cari-tile: 200px; /* replaced by the measured size once the board is laid out */
+  --cari-gap: 10px;
+}
+
+#cariStage {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2vmin;
+  padding: 4vmin;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  /* Cards are plain buttons: taps need no custom touch handling, only the
+     double-tap zoom delay switched off. */
+  touch-action: manipulation;
+  overscroll-behavior: none;
+  background: linear-gradient(135deg, #fff3c4 0%, #ffe0e9 35%, #cdf2ec 70%, #e5d8ff 100%);
+  z-index: 26; /* above #backTrigger (z-index 25) so the back button is clickable */
+}
+
+/* Back-to-menu button (same look as TariQ Kata's) */
+.cari-back-btn {
+  position: absolute;
+  top: 3vmin;
+  left: 3vmin;
+  font-family: var(--font);
+  font-size: clamp(16px, 2.6vmin, 22px);
+  padding: 12px 22px;
+  min-height: 60px;
+  min-width: 60px;
+  background: rgba(255,255,255,0.92);
+  border: none;
+  border-radius: 16px;
+  cursor: pointer;
+  color: var(--cari-text);
+  font-weight: 700;
+  z-index: 30;
+  box-shadow: 0 3px 8px rgba(0,0,0,0.12);
+}
+.cari-back-btn:hover { background: #fff; }
+
+/* ---- Round speaker button: tap to hear the word again -------------------- */
+.cari-top {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.cari-prompt {
+  width: clamp(64px, 12vmin, 96px);
+  height: clamp(64px, 12vmin, 96px);
+  border-radius: 50%;
+  border: none;
+  background: rgba(255,255,255,0.92);
+  box-shadow: 0 3px 8px rgba(0,0,0,0.12);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cari-prompt:hover { background: #fff; }
+
+.cari-prompt-icon {
+  font-size: clamp(32px, 6vmin, 48px);
+  line-height: 1;
+}
+/* The icon bounces while the word is being said. */
+.cari-prompt--speaking .cari-prompt-icon {
+  animation: cari-prompt-bounce 0.4s ease-in-out infinite alternate;
+}
+
+@keyframes cari-prompt-bounce {
+  from { transform: scale(1); }
+  to { transform: scale(1.25); }
+}
+
+/* ---- Board: a centred grid of photos ------------------------------------- */
+.cari-board-area {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+}
+
+.cari-board {
+  display: grid;
+  grid-template-columns: repeat(var(--cari-cols), var(--cari-tile));
+  grid-template-rows: repeat(var(--cari-rows), var(--cari-tile));
+  gap: var(--cari-gap);
+  place-content: center;
+}
+
+/* The milestone celebration is the only thing on screen: hide the board and
+   the speaker button, keep the back button. `visibility` (not `display`) keeps
+   the board's layout measurable during the pause. */
+#cariStage[data-phase="milestone"] .cari-top,
+#cariStage[data-phase="milestone"] .cari-board-area {
+  visibility: hidden;
+}
+
+.cari-card {
+  width: var(--cari-tile);
+  height: var(--cari-tile);
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  /* Pop in one by one; `backwards` keeps a photo invisible until its turn. */
+  animation: cari-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+  animation-delay: var(--cari-delay, 0ms);
+}
+
+.cari-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  /* Same rule as TepuQ Gambar and TariQ Kata: show the photo as it is. */
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+@keyframes cari-pop {
+  from { opacity: 0; transform: scale(0.4); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* Correct tap: the found photo pops and stays in front while the rest fade. */
+.cari-card--correct {
+  z-index: 1;
+  animation: cari-correct 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  animation-delay: 0ms;
+}
+
+.cari-board--done .cari-card:not(.cari-card--correct) {
+  opacity: 0.25;
+  transition: opacity 0.3s ease;
+}
+
+@keyframes cari-correct {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.2); }
+  100% { transform: scale(1.12); }
+}
+
+/* Wrong tap: wiggle, dim and stop responding so the child narrows it down. */
+.cari-card--wrong {
+  opacity: 0.35;
+  filter: grayscale(1);
+  pointer-events: none;
+  cursor: default;
+  animation: cari-shake 0.4s ease-in-out;
+  animation-delay: 0ms;
+}
+
+@keyframes cari-shake {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  20% { transform: translateX(-6%) rotate(-3deg); }
+  40% { transform: translateX(6%) rotate(3deg); }
+  60% { transform: translateX(-4%) rotate(-2deg); }
+  80% { transform: translateX(4%) rotate(2deg); }
+}
+
+/* ---- Milestone celebration (same look as TepuQ Target's) ---------------- */
+.cari-celebration {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2vmin;
+  z-index: 35; /* above the board and the buttons (30), below the confetti (40) */
+  pointer-events: none;
+  text-align: center;
+  animation: celebrationIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.cari-celebration__text {
+  font-size: clamp(32px, 8vmin, 72px);
+  font-weight: 900;
+  color: #fff;
+  text-shadow:
+    0 2px 0 #ff6b6b,
+    0 4px 0 #ffd93d,
+    0 6px 0 #4ecdc4,
+    0 8px 16px rgba(0,0,0,0.35);
+  animation: celebrateText 0.8s ease-in-out infinite alternate;
+}
+.cari-celebration__line { display: inline-block; }
+
+.cari-celebration__emoji {
+  font-size: clamp(48px, 12vmin, 120px);
+  animation: emojiBounce 0.7s ease-in-out infinite alternate;
+  filter: drop-shadow(0 0.4vmin 1vmin rgba(0,0,0,0.25));
+}
+
+/* ---- Empty state --------------------------------------------------------- */
+.cari-empty {
+  text-align: center;
+  color: var(--cari-text);
+  margin-top: 20vmin;
+}
+.cari-empty a {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 12px 24px;
+  background: #6366f1;
+  color: #fff;
+  border-radius: 12px;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+/* ---- Keyboard focus (cards are buttons) ---------------------------------- */
+.cari-card:focus-visible,
+.cari-prompt:focus-visible,
+.cari-back-btn:focus-visible {
+  outline: 4px solid #6366f1;
+  outline-offset: 4px;
+}
+
+/* Phones: smaller back button, same as TariQ Kata's. */
+@media (max-width: 640px) {
+  .cari-back-btn {
+    font-size: 14px;
+    padding: 8px 14px;
+    min-height: 44px;
+    min-width: 44px;
+    border-radius: 12px;
+  }
+}

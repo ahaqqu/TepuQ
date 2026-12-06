@@ -437,6 +437,7 @@ function switchEditorTab(name) {
   document.getElementById('editorTabEditor').classList.toggle('hidden', name !== 'editor');
   document.getElementById('editorTabSettings').classList.toggle('hidden', name !== 'settings');
   document.getElementById('editorTabKataSettings').classList.toggle('hidden', name !== 'kata-settings');
+  document.getElementById('editorTabCariSettings').classList.toggle('hidden', name !== 'cari-settings');
 }
 
 // Multi-word names ("Sikat Gigi") cannot be spelled as one word in TepuQ Kata.

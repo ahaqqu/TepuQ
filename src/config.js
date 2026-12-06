@@ -6,7 +6,8 @@ export const DB_NAME = 'tepuq_db';
 // Kata word list into the shared `objects` store (kataEnabled toggle) and
 // drops the `kata_words` store — one shared word/photo library for both games.
 // v8 re-encodes all starter images from JPEG to WebP (quality 75).
-export const DB_VERSION = 8;
+// v9 adds the TepuQ Cari settings store (cari_settings).
+export const DB_VERSION = 9;
 
 export const DEFAULT_SETTINGS = {
   backgroundStyle: 'combined',
@@ -84,4 +85,21 @@ export const KATA_DEFAULT_PROGRESS = {
   completedWords: [],     // array of word ids completed this session
   currentStreak: 0,
   totalSessions: 0,
+};
+
+// ---- TepuQ Cari (listen-and-find game) -----------------------------------
+// TepuQ Cari-specific config lives next to the Gambar and Kata config so all games
+// share one source of constants. The game has NO content of its own: it plays
+// with the objects already switched on for TepuQ Gambar (`active`), so there
+// is no per-object TepuQ Cari toggle. Its two runtime knobs live in the
+// cari_settings store; the TTS rate/pitch/volume are NOT here — TepuQ Cari reuses
+// Gambar's shared speech settings via src/speech.js.
+
+export const CARI_DB_STORES = {
+  settings: 'cari_settings',
+};
+
+export const CARI_DEFAULT_SETTINGS = {
+  choices: 3,          // photos per round (2-4); the child taps the named one
+  celebrateEvery: 5,   // correct taps between milestone celebrations (2-10)
 };

@@ -22,7 +22,7 @@
     <div class="bg-layer bg-gradient" id="bgGradient"></div>
     <div class="bg-layer" id="bgEffects"></div>
 
-    <!-- GAME PICKER: top-level menu (TepuQ Gambar / TepuQ Kata) -->
+    <!-- GAME PICKER: top-level menu (TepuQ Gambar / TepuQ Cari / TariQ Kata / TepuQ Lari / TepuQ Tembak) -->
     <div id="gamePicker">
       <span class="pick-sparkle s1">✨</span>
       <span class="pick-sparkle s2">⭐</span>
@@ -34,6 +34,11 @@
           <span class="mode-icon">🖼️</span>
           <span>TepuQ Gambar</span>
           <small style="font-size:2.2vmin;font-weight:400;opacity:.9">Lihat gambar &amp; dengar namanya</small>
+        </button>
+        <button class="mode-btn" id="btnGameCari" aria-label="TepuQ Cari">
+          <span class="mode-icon">🔍</span>
+          <span>TepuQ Cari</span>
+          <small style="font-size:2.2vmin;font-weight:400;opacity:.9">Dengar namanya, cari gambarnya</small>
         </button>
         <button class="mode-btn" id="btnGameKata" aria-label="TariQ Kata">
           <span class="mode-icon">🔤</span>
@@ -101,6 +106,9 @@
     <!-- KATA GAME STAGE: spelling game renders here -->
     <div id="kataStage" class="hidden"></div>
 
+    <!-- CARI GAME STAGE: TepuQ Cari (listen and find) renders here -->
+    <div id="cariStage" class="hidden"></div>
+
     <!-- LARI GAME STAGE: TepuQ Lari 3D runner renders here -->
     <div id="lariStage" class="hidden"></div>
     <canvas id="confetti" class="confetti" aria-hidden="true"></canvas>
@@ -121,8 +129,8 @@
       </div>
 
       <!-- One shared admin: the object list below is the shared word/photo
-           library for BOTH games. Kata-specific settings live in the editor
-           panel's "Pengaturan Kata" tab. -->
+           library for ALL games. Per-game settings live in the editor
+           panel's "Pengaturan Game", "Pengaturan Kata" and "Pengaturan TepuQ Cari" tabs. -->
       <div id="adminGambar">
       <div class="toolbar">
         <button class="btn success" id="btnAddObject">+ Objek</button>
@@ -192,6 +200,7 @@
         <div class="tab active" data-editortab="editor">Editor Objek</div>
         <div class="tab" data-editortab="settings">Pengaturan Game</div>
         <div class="tab" data-editortab="kata-settings">Pengaturan Kata</div>
+        <div class="tab" data-editortab="cari-settings">Pengaturan TepuQ Cari</div>
       </div>
 
       <div id="editorTabEditor" class="editor-pane">
@@ -261,7 +270,7 @@
 
           <div class="form-group toggle-row">
             <input type="checkbox" id="inpActive" checked>
-            <label for="inpActive" style="margin:0">Aktif di TepuQ Gambar</label>
+            <label for="inpActive" style="margin:0">Aktif di TepuQ Gambar &amp; TepuQ Cari</label>
           </div>
 
           <div class="form-group toggle-row">
@@ -454,6 +463,29 @@
         <div style="margin-top:18px">
           <button class="btn success" id="btnSaveKataSettings">Simpan Pengaturan</button>
           <button class="btn secondary" id="btnResetKataSettings">Reset Default</button>
+        </div>
+      </div>
+      <div id="editorTabCariSettings" class="editor-pane hidden">
+        <h2>Pengaturan TepuQ Cari</h2>
+        <div class="settings-grid" id="cariSettingsForm">
+          <div class="form-group">
+            <label for="setCariChoices">Jumlah Foto per Ronde</label>
+            <span class="field-desc">Banyaknya foto yang ditampilkan tiap ronde. Anak mengetuk foto yang namanya disebut.</span>
+            <select id="setCariChoices">
+              <option value="2">2 Foto</option>
+              <option value="3">3 Foto</option>
+              <option value="4">4 Foto</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="setCariCelebrateEvery">Rayakan Setiap (keberhasilan)</label>
+            <span class="field-desc">Setiap berapa ketukan benar perayaan besar dimainkan.</span>
+            <input type="number" id="setCariCelebrateEvery" min="2" max="10" step="1">
+          </div>
+        </div>
+        <div style="margin-top:18px">
+          <button class="btn success" id="btnSaveCariSettings">Simpan Pengaturan</button>
+          <button class="btn secondary" id="btnResetCariSettings">Reset Default</button>
         </div>
       </div>
       </div><!-- /editorGambar -->
