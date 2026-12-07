@@ -11,8 +11,10 @@ let db = null;
 
 // Versioned URL for a bundled starter image. The query string busts the
 // browser HTTP cache when the bundled assets change (see config.js DB_VERSION).
+// Root-absolute, so starter photos resolve identically from every game URL
+// (/tepuq/bebas …) and not only from "/" — see src/router.js.
 export function starterImageUrl(s) {
-  return s.image ? `${s.image}?v=${DB_VERSION}` : null;
+  return s.image ? `/${s.image}?v=${DB_VERSION}` : null;
 }
 
 export async function initDB() {
@@ -183,7 +185,11 @@ async function normalizeStarterImageUrls(objs) {
   for (const o of objs) {
     const s = starterById[o.id];
     if (!s || !o.imageUrl) continue;
-    if (o.imageUrl.split('?')[0] !== (s.image || '')) continue;
+    // Older databases stored the bare relative path ("assets/starter/…");
+    // accept both spellings so every load migrates them to the absolute form.
+    const bare = o.imageUrl.split('?')[0];
+    const starter = s.image || '';
+    if (bare !== starter && bare !== `/${starter}`) continue;
     const expected = starterImageUrl(s);
     if (o.imageUrl !== expected) {
       o.imageUrl = expected;

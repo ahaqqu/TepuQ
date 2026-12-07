@@ -1,0 +1,4 @@
+# Every game has a /tepuq/<game> URL on the shell; Cloudflare Pages serves
+# index.html for those (SPA fallback). TepuQ Tembak is a standalone page at
+# /tembak/ (ADR 0006), so its /tepuq/tembak URL is a permanent alias.
+/tepuq/tembak /tembak/ 301

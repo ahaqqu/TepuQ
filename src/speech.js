@@ -11,7 +11,17 @@ export async function unlockAudioContext() {
     audioCtx = new AC();
   }
   if (audioCtx.state === 'suspended') {
-    try { await audioCtx.resume(); } catch { /* ignore */ }
+    // Browsers refuse to resume an AudioContext without a user gesture, and
+    // Chrome can leave the resume() promise pending forever (seen when a
+    // deep link like /tepuq/bebas boots a game with no gesture at all — the
+    // app loader would never go away). The timeout keeps that load moving; a
+    // real tap resumes in milliseconds and still does so before the sound.
+    try {
+      await Promise.race([
+        audioCtx.resume(),
+        new Promise((resolve) => setTimeout(resolve, 500)),
+      ]);
+    } catch { /* ignore */ }
   }
 }
 
@@ -129,6 +139,14 @@ export function stopSpeech() {
 let tryAgainAudio = null;
 let lastTryAgainAt = 0;
 
+// Bundled SFX live under /assets/sfx/. Callers historically pass the bare
+// relative path, which would break on a game URL like /tepuq/cari (the audio
+// would resolve to /tepuq/assets/...), so make every URL root-absolute here —
+// the one place all SFX go through.
+function sfxUrl(url) {
+  return /^(https?:|blob:|data:|\/)/.test(url) ? url : `/${url}`;
+}
+
 // Playful "boing" (Mixkit, see docs/assets-sources.md) shared by both games:
 // TepuQ Kata plays it when a letter is dropped outside a target; TepuQ Target
 // plays it when the child taps outside the target card. The debounce keeps
@@ -139,7 +157,7 @@ export function playTryAgainSfx() {
     if (now - lastTryAgainAt < 250) return;
     lastTryAgainAt = now;
     if (!tryAgainAudio) {
-      tryAgainAudio = new Audio('assets/sfx/try-again.mp3');
+      tryAgainAudio = new Audio(sfxUrl('assets/sfx/try-again.mp3'));
       tryAgainAudio.volume = 0.55;
     }
     tryAgainAudio.currentTime = 0;
@@ -162,6 +180,7 @@ export function playSfx(url, volume = 1) {
     const now = Date.now();
     if (now - lastSfxAt < 150) return;
     lastSfxAt = now;
+    url = sfxUrl(url);
     let audio = sfxCache.get(url);
     if (!audio) {
       audio = new Audio(url);
@@ -185,7 +204,7 @@ let victoryChimeAudio = null;
 export function playSuccessChime() {
   try {
     if (!successChimeAudio) {
-      successChimeAudio = new Audio('assets/sfx/success-chime.mp3');
+      successChimeAudio = new Audio(sfxUrl('assets/sfx/success-chime.mp3'));
       successChimeAudio.volume = 0.55;
     }
     successChimeAudio.currentTime = 0;
@@ -198,7 +217,7 @@ export function playSuccessChime() {
 export function playVictoryChime() {
   try {
     if (!victoryChimeAudio) {
-      victoryChimeAudio = new Audio('assets/sfx/victory-fanfare.mp3');
+      victoryChimeAudio = new Audio(sfxUrl('assets/sfx/victory-fanfare.mp3'));
       victoryChimeAudio.volume = 0.20;
     }
     victoryChimeAudio.currentTime = 0;

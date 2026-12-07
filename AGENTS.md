@@ -2,7 +2,7 @@
 
 ## Project Purpose
 
-TepuQ & TariQ is a fun and simple browser game for toddlers (15+ months) and their parents. "TepuQ" means *tap*, "Cari" means *find*, "Pasang" means *fit/assemble*, and "TariQ" means *drag*. It is a multi-game shell: **TepuQ Gambar** (the original photo-card game; its two play modes, TepuQ Bebas and TepuQ Target, are buttons on the Game Picker), **TepuQ Cari** (a listen-and-find game for 2-year-olds), **TariQ Pasang** (a drag-and-assemble photo puzzle), **TariQ Kata** (a drag-and-drop spelling game), **TepuQ Lari** (a 3D endless runner), **TepuQ Balon** (a balloon-pop game with no fail state for 2-year-olds), and **TepuQ Tembak** (a toy-diorama marble shooter). The main page shows a Game Picker with eight buttons and no second menu; picking one routes into it. Parents configure everything through a shared admin mode with per-game tabs. An optional cloud-sync feature lets a family share custom objects, settings, and Kata words across devices.
+TepuQ & TariQ is a fun and simple browser game for toddlers (15+ months) and their parents. "TepuQ" means *tap*, "Cari" means *find*, "Pasang" means *fit/assemble*, and "TariQ" means *drag*. It is a multi-game shell: **TepuQ Gambar** (the original photo-card game; its two play modes, TepuQ Bebas and TepuQ Target, are buttons on the Game Picker), **TepuQ Cari** (a listen-and-find game for 2-year-olds), **TariQ Pasang** (a drag-and-assemble photo puzzle), **TariQ Kata** (a drag-and-drop spelling game), **TepuQ Lari** (a 3D endless runner), **TepuQ Balon** (a balloon-pop game with no fail state for 2-year-olds), and **TepuQ Tembak** (a toy-diorama marble shooter). The main page shows a Game Picker with eight buttons and no second menu; picking one routes into it. Every game also has its own URL (`/tepuq/<game>`, e.g. `/tepuq/cari`; Tembak at `/tembak/`), so a link, bookmark, or refresh keeps the current game (ADR 0013). Parents configure everything through a shared admin mode with per-game tabs. An optional cloud-sync feature lets a family share custom objects, settings, and Kata words across devices.
 
 **Core principles (do not break):**
 - **Fun and simple** — keep the experience joyful and easy.
@@ -40,6 +40,7 @@ TepuQ/
 │   ├── main.js             # bootstrap (admin vs game; game -> Game Picker)
 │   ├── game-picker.js      # top-level Game Picker (Bebas / Target / Cari / Pasang / Kata / Lari / Balon / Tembak)
 │   ├── game-picker-layout.js # largest picker button that fits the free room (pure)
+│   ├── router.js           # game URL routes (/tepuq/<game>): deep links, refresh, back/forward (ADR 0013)
 │   ├── config.js           # defaults + constants (Gambar + Cari + Pasang + Kata + Balon)
 │   ├── db.js               # IndexedDB (objects + settings + meta + kata_* / cari_settings / pasang_settings / balon_settings)
 │   ├── utils.js            # helpers
@@ -117,12 +118,13 @@ TepuQ/
 │   │   ├── src/            # assets / mechanics / powers / levels / environment
 │   │   └── vendor/         # vendored Three.js (MIT)
 │   └── manifest.json       # web app manifest
+│   └── _redirects          # Cloudflare Pages redirect (/tepuq/tembak → /tembak/)
 ├── tests/
 │   ├── unit/               # Vitest tests
 │   └── e2e/                # Playwright tests
 ├── docs/
 │   ├── architecture.md     # architecture, tech stack, structure, sync mechanism
-│   ├── adr/                # Architecture Decision Records (0001-0012)
+│   ├── adr/                # Architecture Decision Records (0001-0013)
 │   └── assets-sources.md   # starter media provenance + licenses
 ├── AGENTS.md               # this file
 ├── CONTEXT.md              # domain glossary (English)
@@ -166,7 +168,7 @@ After any change, verify at least these default-setting flows:
 
 1. `bun run dev`
 2. Open `http://localhost:5173`
-3. See the **Game Picker** with eight buttons — TepuQ Bebas, TepuQ Target, TepuQ Cari, TariQ Pasang, TariQ Kata, TepuQ Lari, TepuQ Balon, and TepuQ Tembak — and no second menu. On a phone-sized viewport every button is on screen and none covers the Admin link or the login box.
+3. See the **Game Picker** with eight buttons — TepuQ Bebas, TepuQ Target, TepuQ Cari, TariQ Pasang, TariQ Kata, TepuQ Lari, TepuQ Balon, and TepuQ Tembak — and no second menu. On a phone-sized viewport every button is on screen and none covers the Admin link or the login box. Clicking a game puts its URL in the address bar (e.g. `/tepuq/cari`); a game's back button returns to `/`; browser Back/Forward move between the picker and the game; opening a game URL directly (or refreshing it) starts that game; an unknown path shows the picker at `/` (ADR 0013).
 4. Click **TepuQ Bebas** → press any key → a card appears and audio speaks.
 5. Long-press the top-left corner (or press Escape) → return straight to the Game Picker → click **TepuQ Target** → tap the card → the next card appears → press Escape → the Game Picker again. In the admin "Pengaturan Game" tab untick TepuQ Target and save → the Game Picker has no TepuQ Target button; tick it again to restore both.
 6. Click **TariQ Kata** → a word appears with its shared photo, empty slots, and scattered letter tiles → drag a letter into its slot → it snaps and turns green → on a phone-sized viewport the letters are much bigger than the targets → touch empty space and slide onto a letter: it follows the finger and can be dropped into its slot.
@@ -202,6 +204,7 @@ After any change, verify at least these default-setting flows:
 - No-border rule when an image is set (Gambar).
 - Optional cloud sync: login, push, pull, and logout. Push/pull carries custom objects + settings; `kataEnabled` rides on each object.
 - Celebrations in every game: TepuQ Target (every 5th tap), TariQ Kata (end of session), TepuQ Cari (every X correct taps), TariQ Pasang (every X finished pictures), TepuQ Balon (every X pops). Each must keep firing and keep naming the logged-in child.
+- Game URL routes (`src/router.js`, ADR 0013): each game's `/tepuq/<game>` URL starts that game (a deep link to a Gambar mode the parent switched off lands on the picker), a refresh keeps it, in-game backs return to `/`, browser Back/Forward sync, and unknown paths fold back to the picker. Starter photos and SFX stay root-absolute (`/assets/...`) so they load from every game URL.
 
 ---
 
@@ -337,6 +340,7 @@ When changing styling, prefer editing `theme.css`. When changing game behavior t
 
 - Game state: `src/gambar-game/game-state.js`
 - Game Picker button size maths (pure): `src/game-picker-layout.js`
+- Game URL routes (deep links, refresh, back/forward): `src/router.js`
 - TepuQ Gambar modes (startMode, back to the Game Picker): `src/gambar-game/mode-manager.js`
 - Game input handlers: `src/gambar-game/input.js`
 - Game logic: `src/gambar-game/logic.js`
