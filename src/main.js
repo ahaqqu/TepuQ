@@ -1,7 +1,8 @@
 import './styles/main.css';
 import { initDB, loadData } from './db.js';
 import { initSpeech } from './speech.js';
-import { initGamePicker, showGamePicker } from './game-picker.js';
+import { initGamePicker, showGamePicker, launchRoute } from './game-picker.js';
+import { normalizeLoadedPath } from './router.js';
 import { loginAndPull, fetchCurrentUser } from './sync-client.js';
 
 function renderBuildInfo() {
@@ -87,6 +88,11 @@ async function bootstrap() {
       initGamePicker({ objects, settings });
       // The Game Picker is the top-level menu; start on it.
       showGamePicker();
+      // Every game has its own URL (/tepuq/cari …), so a deep link or a
+      // refresh on a game URL starts that game straight away. Any other path
+      // is the Game Picker, and normalizeLoadedPath folds its URL back to "/".
+      const routeGame = normalizeLoadedPath();
+      if (routeGame) await launchRoute(routeGame);
     }
   } finally {
     document.documentElement.classList.remove('bootstrapping');

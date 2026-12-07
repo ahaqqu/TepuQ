@@ -58,6 +58,7 @@ TepuQ/
 │   ├── main.js                   # Bootstrap: admin vs game; seeds, speech init, boot storm
 │   ├── game-picker.js            # Top-level menu; routes into Gambar (Bebas/Target), Cari, Pasang, Kata, Lari, Balon, or Tembak (ADR 0002, ADR 0011)
 │   ├── game-picker-layout.js     # Largest picker button that fits the free room (pure)
+│   ├── router.js                 # Game URL routes (/tepuq/<game>): deep links, refresh, back/forward (ADR 0013)
 │   ├── config.js                 # Defaults + constants (Gambar, Kata, Cari, Pasang, Balon); DB_VERSION (cache-busting)
 │   ├── db.js                     # IndexedDB: stores, seeding, Kata/Cari/Pasang/Balon adapters, migrations
 │   ├── utils.js                  # Shared helpers (toast, resize, blob utils)
@@ -150,6 +151,7 @@ TepuQ/
 - **Browser-first.** Everything works offline with zero configuration. Cloud sync is an add-on, never a requirement.
 - **Starter media is cache-busted by `DB_VERSION`.** Starter images are served as plain URLs (`?v=<DB_VERSION>`); bumping the version in `src/config.js` invalidates stale caches for every browser on the next load.
 - **One flat menu.** TepuQ Bebas and TepuQ Target are buttons on the Game Picker next to the other games; there is no second menu level (ADR 0011). `src/game-picker-layout.js` finds the largest square button that fits the free room for every possible number per row (pure maths, unit-tested); `src/game-picker.js` measures the room, writes it to the CSS variable `--pick`, and repeats that on every resize.
+- **Every game has its own URL.** `/tepuq/<game>` (bebas, target, cari, pasang, kata, lari, balon) starts that game straight from the address bar, so a shared link, a bookmark, or a refresh keeps the child inside the game; the in-game back buttons return the URL to `/` and the browser back/forward buttons work too (ADR 0013). `src/router.js` keeps the address bar in step. TepuQ Tembak is a standalone page at `/tembak/` with `/tepuq/tembak` as a permanent alias (`public/_redirects`); Cloudflare Pages serves the shell's `index.html` for the `/tepuq/*` URLs (SPA fallback, no `404.html`), as do the Vite dev and preview servers.
 - **Mobile-safe input.** `src/gambar-game/input.js` only calls `preventDefault()` once the empty state is gone; the Escape and context-menu handlers are the exception (neither can activate the empty state's Admin link). The Game Picker and all native UI (forms, links, inputs) keep native click behavior. The long-press corner `#backTrigger` ignores touches unless TepuQ Gambar is listening (see AGENTS.md "Tap / Click Must Work on Mobile").
 - **TepuQ Tembak is a standalone static page.** `public/tembak/` is a self-contained Three.js marble shooter (own canvas, HUD, audio, vendored Three.js). The Game Picker links to `/tembak/` as a real `<a>` so mobile taps navigate natively; the game's **‹ Menu** button returns to `/`. It does not use IndexedDB, speech, or the shared admin — keep that boundary.
 

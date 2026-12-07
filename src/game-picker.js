@@ -3,8 +3,11 @@
 // and routes the player into the chosen game. TepuQ Bebas and TepuQ Target are
 // the two play modes of TepuQ Gambar (mode-manager.js); they sit directly on
 // this menu, so there is no second menu level. TepuQ Tembak is a standalone
-// page at /tembak/ (Three.js). See ADR 0002 and ADR 0011.
+// page at /tembak/ (Three.js). Every game except Tembak also has its own URL
+// (/tepuq/cari …) — router.js keeps the address bar in step so a refresh or a
+// shared link lands back in the game. See ADR 0002, ADR 0011 and ADR 0013.
 
+import { pushGameRoute, pushPickerRoute, routeFromPath } from './router.js';
 import { initGame, destroyGame } from './gambar-game/mode-manager.js';
 import { bindGameInput, unbindGameInput } from './gambar-game/input.js';
 import { initKata, destroyKata } from './kata-game/index.js';
@@ -16,9 +19,12 @@ import { playSfx, unlockSpeechForGameplay } from './speech.js';
 import { fitPickerButtonSize } from './game-picker-layout.js';
 
 let currentGame = null; // 'gambar' | 'cari' | 'pasang' | 'kata' | 'lari' | 'balon' | null
+let currentRoute = null; // the URL route of the running game: 'bebas' … 'balon' | null
 let gambarInputCleanup = null;
 // The parent's settings, kept so the menu knows which TepuQ Gambar modes are on.
 let pickerSettings = null;
+// The app state, kept so deep links and browser back can (re)launch a game.
+let pickerAppState = null;
 // Lari is lazy-loaded (Three.js) so the shell's first paint stays light.
 let destroyLariFn = null;
 
@@ -34,6 +40,7 @@ export function initGamePicker(appState) {
   const btnPasang = document.getElementById('btnGamePasang');
   const btnBalon = document.getElementById('btnGameBalon');
   pickerSettings = appState.settings;
+  pickerAppState = appState;
 
   btnBebas.onclick = () => startGambar(appState, 'bebas');
   btnTarget.onclick = () => startGambar(appState, 'target');
@@ -53,39 +60,55 @@ export function initGamePicker(appState) {
   // these events to avoid a circular import.
   window.addEventListener('tepuq:kata-back-to-menu', () => {
     playSfx('assets/sfx/back-menu.mp3', 0.7);
-    showGamePicker();
+    backToMenu();
   });
   window.addEventListener('tepuq:cari-back-to-menu', () => {
     playSfx('assets/sfx/back-menu.mp3', 0.7);
-    showGamePicker();
+    backToMenu();
   });
   window.addEventListener('tepuq:pasang-back-to-menu', () => {
     playSfx('assets/sfx/back-menu.mp3', 0.7);
-    showGamePicker();
+    backToMenu();
   });
 
   // TepuQ Balon's in-game back button dispatches this event (same pattern as
   // TepuQ Cari's).
   window.addEventListener('tepuq:balon-back-to-menu', () => {
     playSfx('assets/sfx/back-menu.mp3', 0.7);
-    showGamePicker();
+    backToMenu();
   });
 
   // TepuQ Lari's "‹ Pilih Game" buttons dispatch this event (same pattern as Kata).
   window.addEventListener('tepuq:lari-back-to-menu', () => {
     playSfx('assets/sfx/back-menu.mp3', 0.7);
-    showGamePicker();
+    backToMenu();
   });
 
   // TepuQ Bebas / TepuQ Target share one "back" event from inside TepuQ Gambar.
   // The game plays the sound itself, before the mode is torn down.
   window.addEventListener('tepuq:gambar-back-to-menu', () => {
     if (currentGame !== 'gambar') return;
+    backToMenu();
+  });
+
+  // Browser back/forward: the URL decides what is on screen, so the child can
+  // leave a game with the system back gesture and return to it with forward.
+  window.addEventListener('popstate', () => {
+    const game = routeFromPath(location.pathname);
+    if (game === currentRoute) return;
     showGamePicker();
+    if (game) launchRoute(game);
   });
 
   // The buttons are sized to the screen, so they follow every turn of the phone.
   window.addEventListener('resize', fitPickerButtons);
+}
+
+// Leave a game for the Game Picker. The address bar goes back to "/" too, so a
+// refresh shows the menu instead of restarting the game the child just left.
+function backToMenu() {
+  pushPickerRoute();
+  showGamePicker();
 }
 
 export function showGamePicker() {
@@ -103,6 +126,7 @@ export function showGamePicker() {
   if (balonStage) balonStage.classList.add('hidden');
   if (lariStage) lariStage.classList.add('hidden');
   currentGame = null;
+  currentRoute = null;
   applyEnabledModes();
   fitPickerButtons();
 }
@@ -173,6 +197,8 @@ async function startGambar(appState, mode) {
   const picker = document.getElementById('gamePicker');
   if (picker) picker.classList.add('hidden');
   currentGame = 'gambar';
+  currentRoute = mode;
+  pushGameRoute(mode);
   // Gambar owns its own input binding; the mode's start plays the pick sound.
   gambarInputCleanup = bindGameInput();
   await initGame(appState, mode);
@@ -185,6 +211,8 @@ async function startKata(appState) {
   const kataStage = document.getElementById('kataStage');
   if (kataStage) kataStage.classList.remove('hidden');
   currentGame = 'kata';
+  currentRoute = 'kata';
+  pushGameRoute('kata');
   const { words, settings } = await loadKataData();
   // Kata reuses Gambar's shared speech settings for TTS rate/pitch/volume.
   await initKata(words, settings, appState.settings);
@@ -200,6 +228,8 @@ async function startCari(appState) {
   const cariStage = document.getElementById('cariStage');
   if (cariStage) cariStage.classList.remove('hidden');
   currentGame = 'cari';
+  currentRoute = 'cari';
+  pushGameRoute('cari');
   const settings = await loadCariSettings();
   // TepuQ Cari reuses Gambar's shared speech settings for TTS rate/pitch/volume.
   await initCari(appState.objects, settings, appState.settings);
@@ -215,6 +245,8 @@ async function startPasang(appState) {
   const pasangStage = document.getElementById('pasangStage');
   if (pasangStage) pasangStage.classList.remove('hidden');
   currentGame = 'pasang';
+  currentRoute = 'pasang';
+  pushGameRoute('pasang');
   const settings = await loadPasangSettings();
   // TariQ Pasang reuses Gambar's shared speech settings for TTS rate/pitch/volume.
   await initPasang(appState.objects, settings, appState.settings);
@@ -227,6 +259,8 @@ async function startLari() {
   const lariStage = document.getElementById('lariStage');
   if (lariStage) lariStage.classList.remove('hidden');
   currentGame = 'lari';
+  currentRoute = 'lari';
+  pushGameRoute('lari');
   // Lazy-load so Three.js only downloads when the child picks the runner.
   const lari = await import('./lari-game/index.js');
   destroyLariFn = lari.destroyLari;
@@ -243,9 +277,33 @@ async function startBalon(appState) {
   const balonStage = document.getElementById('balonStage');
   if (balonStage) balonStage.classList.remove('hidden');
   currentGame = 'balon';
+  currentRoute = 'balon';
+  pushGameRoute('balon');
   const settings = await loadBalonSettings();
   // TepuQ Balon reuses Gambar's shared speech settings for TTS rate/pitch/volume.
   await initBalon(appState.objects, settings, appState.settings);
+}
+
+// Start the game a URL points at ("/tepuq/cari" → 'cari'). Used by the deep
+// link on first load (main.js) and by browser back/forward (popstate). A deep
+// link to a TepuQ Gambar mode the parent switched off lands on the picker.
+export async function launchRoute(game) {
+  const state = pickerAppState;
+  if (!state) return;
+  if (game === 'bebas' || game === 'target') {
+    const enabled = pickerSettings?.enabledModes || ['bebas', 'target'];
+    if (!enabled.includes(game)) {
+      history.replaceState({}, '', '/');
+      return;
+    }
+    await startGambar(state, game);
+    return;
+  }
+  if (game === 'cari') return startCari(state);
+  if (game === 'pasang') return startPasang(state);
+  if (game === 'kata') return startKata(state);
+  if (game === 'lari') return startLari();
+  if (game === 'balon') return startBalon(state);
 }
 
 function destroyCurrentGame() {
