@@ -111,6 +111,7 @@ TepuQ/
 │   ├── icons/              # PWA icons
 │   ├── tembak/             # TepuQ Tembak (standalone Three.js marble shooter)
 │   │   ├── index.html      # game shell (own canvas/HUD/overlays)
+│   │   ├── how-to-play.html # static how-to-play page (opened by the menu's "📖 How to play")
 │   │   ├── game.js         # composition root (renderer, loop, input, HUD)
 │   │   ├── style.css       # Tembak-only styles (scoped to its page)
 │   │   ├── src/            # assets / mechanics / powers / levels / environment
@@ -173,7 +174,7 @@ After any change, verify at least these default-setting flows:
 8. Click **TariQ Pasang** → a faded guide picture appears with an empty outline for each piece and the shuffled pieces wait in a tray, and the name is spoken → drag a piece into its own place: it snaps in → drop a piece on a wrong place: it bounces back to the tray with a "boing" → finish the picture: the whole photo pops in with confetti and the chime → after three finished pictures the big celebration shows and says "Kamu hebat!" (with the child's name after a cloud login) → touch empty space and slide onto a piece: it follows the finger.
 9. Click **TepuQ Lari** → the 3D runner start overlay appears → **MULAI!** starts a run with the HUD → **‹ Pilih Game** returns to the Game Picker.
 10. Click **TepuQ Balon** → photo balloons drift up the sky → tap one: it pops with confetti, the chime, and the photo's name → a fresh balloon rises → after five pops the big celebration shows and says "Kamu hebat!" (with the child's name after a cloud login) → a balloon that drifts past the top edge is quietly replaced → **‹ Menu** returns to the Game Picker.
-11. Click **TepuQ Tembak** → the marble shooter loads at `/tembak/` with its start overlay → **‹ Menu** returns to the Game Picker.
+11. Click **TepuQ Tembak** → the marble shooter loads at `/tembak/` with a simple start overlay (islands, difficulty, **▶ START**, **📖 How to play**) → **📖 How to play** opens `/tembak/how-to-play.html` and its **‹ Back to Menu** returns → **‹ Menu** returns to the Game Picker.
 12. Open `http://localhost:5173?mode=admin` → see the object list (shared library) with the Objek/Sinkron tabs and the Editor Objek / Pengaturan Game / Pengaturan Kata / Pengaturan TepuQ Cari / Pengaturan TariQ Pasang / Pengaturan TepuQ Balon editor tabs.
 13. Add a new object, save it, and see it in the list; with a single-word name it is also a Kata word (🔤 badge); multi-word names are Kata-excluded automatically.
 14. Export ZIP and confirm `config.json` only contains custom objects/recordings and carries the `kataEnabled` toggle per object. Import merges with defaults.
