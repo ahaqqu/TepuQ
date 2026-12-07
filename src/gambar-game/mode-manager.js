@@ -1,7 +1,7 @@
 import { applyBackground, applyCardSize } from './background.js';
 import { handleSuccess, resetAutoSmash, stopAutoSmash } from './logic.js';
 import { resetGameState, getState, setState } from './game-state.js';
-import { unlockSpeechForGameplay, unlockAudioContext, playSfx } from '../speech.js';
+import { unlockSpeechForGameplay, unlockAudioContext, playSfx, stopSpeech } from '../speech.js';
 import { enterFullscreen, unlockPointer, onFullscreenChange, warnIfKioskBlocked } from './fullscreen.js';
 import { revokeCardURL } from './card.js';
 
@@ -25,21 +25,23 @@ export function initGame(state, mode) {
 // event (the same pattern as TariQ Kata's back button) and tears the game down,
 // so there is no circular import.
 export function backToGamePicker() {
-  // Silent when no mode is running: the back trigger exits fullscreen first,
-  // so both it and the fullscreen change can end up here.
+  // The back trigger and the fullscreen change can both land here; the mode
+  // guard keeps it to one sound and one event per exit.
   if (getCurrentMode() !== null) {
     playSfx('assets/sfx/back-menu.mp3', 0.7);
+    window.dispatchEvent(new Event('tepuq:gambar-back-to-menu'));
   }
-  window.dispatchEvent(new Event('tepuq:gambar-back-to-menu'));
 }
 
 export async function startMode(mode) {
   if (!appState) return;
+  // The mode must be set before the audio unlock: a tap during the await has
+  // to land in the mode the child actually picked, not fall through to Bebas.
+  resetGameState();
+  setState({ currentMode: mode });
   await unlockAudioContext();
   playSfx('assets/sfx/select-game.mp3');
   unlockSpeechForGameplay();
-  resetGameState();
-  setState({ currentMode: mode });
 
   const active = appState.objects.filter((o) => o.active);
   if (active.length === 0) {
@@ -97,6 +99,13 @@ export function destroyGame() {
     state.targetTransitionTimer = null;
   }
   state.targetCelebration = false;
+  // The milestone's confetti/TTS timers must not fire over the Game Picker
+  // either, and already-started speech must not keep talking after the exit.
+  if (state.celebrationTimers.length) {
+    state.celebrationTimers.forEach(clearTimeout);
+    state.celebrationTimers = [];
+  }
+  stopSpeech();
   document.querySelectorAll('.target-celebration').forEach((el) => el.remove());
   if (fsUnsubscribe) {
     fsUnsubscribe();
@@ -107,8 +116,6 @@ export function destroyGame() {
   // The empty state ("Belum ada objek") belongs to the game, not to the menu.
   document.getElementById('emptyState').classList.add('hidden');
 
-  const elCard = document.getElementById('card');
-  if (elCard) elCard.className = 'hidden';
   document.querySelectorAll('.card-pop').forEach((c) => {
     revokeCardURL(c);
     c.remove();

@@ -8,7 +8,7 @@ TepuQ & TariQ is a fun and simple browser game for toddlers (15+ months) and the
 - **Fun and simple** — keep the experience joyful and easy.
 - **Default settings must work** — the game should run immediately without configuration.
 - **Celebrate the child** — every game must celebrate the child's successes to encourage and appreciate them for playing. Milestone celebrations must personally mention the child by name, e.g. "Kamu hebat, Qila" (the logged-in sync username; "Kamu hebat!" when nobody is logged in).
-- **Toddler fingers come in multiples** — toddlers rest a palm or a second finger on the screen while poking with another finger, and their fingers slide. Every tap/select action must be designed for this: act when the finger is LIFTED (not on touch-down or click), act where the finger lifted (so touching empty space and sliding onto the target works), and never act while another finger is already touching the screen. Reference: `src/cari-game/selection.js` (selection) and `src/kata-game/drag-engine.js` (drag, ADR 0003).
+- **Toddler fingers come in multiples** — toddlers rest a palm or a second finger on the screen while poking with another finger, and their fingers slide. Every lift-based selection or drag action must be designed for this: act when the finger is LIFTED (not on touch-down or click), act where the finger lifted (so touching empty space and sliding onto the target works), and never act while another finger is already touching the screen. This binds TepuQ Cari (selection) and TariQ Kata/Pasang (drag). TepuQ Gambar and TepuQ Balon deliberately act on touch-down instead — every touch advances those games, so instant feedback matters more than lift accuracy. Reference: `src/cari-game/selection.js` (selection) and `src/kata-game/drag-engine.js` (drag, ADR 0003).
 - **Browser-first** — all data lives in the browser (IndexedDB). Cloud sync is optional and uses a minimal backend.
 - **Minimal changes** — only touch what is needed.
 - **Test after changing** — run unit and E2E tests before finishing.
@@ -45,8 +45,7 @@ TepuQ/
 │   ├── utils.js            # helpers
 │   ├── speech.js           # TTS + recorded audio (shared by all games)
 │   ├── gambar-game/        # TepuQ Gambar game logic modules (Gambar-only)
-│   │   ├── index.js        # Gambar entry point
-│   │   ├── game-state.js   # centralized mutable game state
+│   │   ├── game-state.js   # round state (mode, timers, streak, pool)
 │   │   ├── mode-manager.js # TepuQ Gambar modes: initGame(state, mode), startMode, backToGamePicker
 │   │   ├── input.js        # keyboard/touch/pointer input handlers
 │   │   ├── logic.js        # core game rules and card advancement
@@ -258,7 +257,7 @@ During development, whenever adding or changing interactive elements (links, but
 **The trap:** `src/gambar-game/input.js`'s `onTouchStart` calls `e.preventDefault()`. On mobile, `preventDefault()` on `touchstart` cancels the browser's synthetic `click` and blocks input focus — any element that relies on native clicks (links, forms, buttons) stops working while those handlers run. TepuQ Gambar's handlers are only bound while TepuQ Bebas or TepuQ Target is running, so the Game Picker is safe; the one native control inside the game is the Admin link of the empty state ("Belum ada objek").
 
 **Development rules (follow when touching `input.js` or adding interactive UI):**
-1. Do **not** call `e.preventDefault()` while `#emptyState` is visible, so its Admin link keeps its native tap. Let normal UI interactions (links, form inputs, submit buttons) work natively.
+1. Do **not** call `e.preventDefault()` while `#emptyState` is visible, so its Admin link keeps its native tap. Let normal UI interactions (links, form inputs, submit buttons) work natively. The Escape and context-menu handlers are the exception — neither can activate the link, so they may `preventDefault()` regardless.
 2. Skip `INPUT`, `TEXTAREA`, and `SELECT` targets entirely so typing/focus is never blocked.
 3. Keep `e.preventDefault()` only for actual gameplay touches (a mode is running and the empty state is hidden).
 4. Touch on the `#backTrigger` is handled separately with its own listeners — do not rely on the document-level handler for it. The corner sits above the Game Picker, so it has `pointer-events: none` and only takes touches while `bindBackTrigger()` has given it the `armed` class; keep it that way or it swallows taps on picker buttons.

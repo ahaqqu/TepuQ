@@ -16,16 +16,31 @@ export { getState, setState, resetGameState } from './game-state.js';
 const TARGET_CELEBRATION_EVERY = 5;
 const TARGET_CELEBRATION_PAUSE_MS = 10000;
 
+// Track every milestone timeout so leaving the game can cancel them (see
+// destroyGame in mode-manager.js): an uncancelled confetti or TTS timer would
+// fire over the Game Picker.
+function celebrationTimeout(fn, ms) {
+  const state = getState();
+  const id = setTimeout(() => {
+    state.celebrationTimers = state.celebrationTimers.filter((t) => t !== id);
+    fn();
+  }, ms);
+  state.celebrationTimers.push(id);
+}
+
 // Non-blocking Kata-style milestone: confetti bursts over the stage, then the
 // congratulations TTS and the fanfare once the TTS finishes. When a username is
 // known, the message is personalized.
 function celebrateTargetMilestone(settings, point, user) {
   [400, 800].forEach((ms) => {
-    setTimeout(() => { try { fireConfetti(point?.x, point?.y); } catch {} }, ms);
+    celebrationTimeout(() => { try { fireConfetti(point?.x, point?.y); } catch {} }, ms);
   });
-  setTimeout(() => {
+  celebrationTimeout(() => {
     const text = user ? `Selamat ${user}, kamu hebat!` : 'Selamat, kamu hebat!';
-    speak(text, settings, () => { try { playVictoryChime(); } catch {} });
+    speak(text, settings, () => {
+      if (getState().currentMode === null) return;
+      try { playVictoryChime(); } catch {}
+    });
   }, 1600);
 }
 
@@ -44,10 +59,9 @@ function showTargetCelebrationPause(objects, settings, elParticles, point) {
   // thing on screen during the pause.
   clearPopCards();
 
-  // Initial burst from the tap point plus two full-screen follow-ups.
   try { fireConfetti(point?.x, point?.y); } catch {}
   [700, 1400].forEach((ms) => {
-    setTimeout(() => { try { fireConfetti(); } catch {} }, ms);
+    celebrationTimeout(() => { try { fireConfetti(); } catch {} }, ms);
   });
 
   const game = document.getElementById('game');
@@ -59,20 +73,19 @@ function showTargetCelebrationPause(objects, settings, elParticles, point) {
   `;
   game.appendChild(overlay);
 
+  // One shared fetch personalizes both the overlay line and the audio message,
+  // so the two cannot disagree; a game left before it resolves stays silent.
   fetchCurrentUser()
     .then((user) => {
-      if (!user) return;
-      const line = overlay.querySelector('.target-celebration__line');
-      if (line) line.textContent = `Hebat, ${user}!`;
-    })
-    .catch(() => {});
-
-  // Keep the Kata-style audio celebration running during the pause.
-  fetchCurrentUser()
-    .then((user) => {
+      if (getState().currentMode === null) return;
+      if (user) {
+        const line = overlay.querySelector('.target-celebration__line');
+        if (line) line.textContent = `Hebat, ${user}!`;
+      }
       celebrateTargetMilestone(settings, point, user);
     })
     .catch(() => {
+      if (getState().currentMode === null) return;
       celebrateTargetMilestone(settings, point, null);
     });
 
@@ -153,10 +166,10 @@ export async function handleSuccess(source, objects, settings, elParticles, key,
   const debounceMs = Number(settings.debounceMs) > 0 ? Number(settings.debounceMs) : 0;
   const now = Date.now();
   if (now - state.lastInteractionTime < debounceMs || state.targetCelebration) return;
-  state.lastInteractionTime = now;
 
   const active = objects.filter((o) => o.active);
   if (active.length === 0) return;
+  state.lastInteractionTime = now;
 
   if (state.currentMode === 'target') {
     handleTargetSuccess(objects, settings, elParticles, point, source);

@@ -1,5 +1,13 @@
 import { parseCardSize } from '../utils.js';
-import { resolveEntryAnimation, addEntryAnimationClasses } from './animations.js';
+import { resolveEntryAnimation, addEntryAnimationClasses, resolveExitAnimation, addExitAnimationClasses } from './animations.js';
+
+// Keyframe names of the entry and exit animations (see gameplay.css). Cards
+// listen for animationend, and thump/hint-wobble fire on the same element —
+// the sets keep those from being mistaken for an entry or exit end.
+const ENTRY_KEYFRAMES = new Set([
+  'bounceIn', 'popIn', 'spinIn', 'slideLeft', 'slideRight', 'slideTop', 'slideBottom', 'flipIn', 'wobbleIn', 'zoomIn',
+]);
+const EXIT_KEYFRAMES = new Set(['fadeOut', 'zoomOut', 'slideOutLeft', 'slideOutRight', 'slideOutTop', 'slideOutBottom', 'shrinkOut']);
 
 const imageAspectCache = new Map();
 
@@ -74,26 +82,31 @@ export function createCard(obj, settings = {}) {
   const revealed = positionAndPopulateCard(card, obj, () => addEntryAnimationClasses(card, anim));
   if (revealed) addEntryAnimationClasses(card, anim);
 
-  card.addEventListener('animationend', () => {
+  const onEntryEnd = (e) => {
+    if (!ENTRY_KEYFRAMES.has(e.animationName)) return;
+    card.removeEventListener('animationend', onEntryEnd);
     card.classList.remove('anim-' + anim);
     if (card.dataset.autoRemove) {
       const visibleMs = Math.max(0, Number(settings.cardVisibleSeconds) || 0) * 1000;
-      const fadeOut = () => {
-        card.animate(
-          [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(0.6)' }],
-          { duration: 400, easing: 'ease-in' }
-        ).onfinish = () => {
+      const startExit = () => {
+        if (!card.isConnected) return;
+        const onExitEnd = (e) => {
+          if (!EXIT_KEYFRAMES.has(e.animationName)) return;
+          card.removeEventListener('animationend', onExitEnd);
           revokeCardURL(card);
           card.remove();
         };
+        card.addEventListener('animationend', onExitEnd);
+        addExitAnimationClasses(card, resolveExitAnimation(settings));
       };
       if (visibleMs > 0) {
-        setTimeout(fadeOut, visibleMs);
+        setTimeout(startExit, visibleMs);
       } else {
-        fadeOut();
+        startExit();
       }
     }
-  }, { once: true });
+  };
+  card.addEventListener('animationend', onEntryEnd);
 
   return card;
 }
@@ -122,15 +135,24 @@ export function positionAndPopulateCard(card, obj, onReveal = null) {
   if (hasImage) {
     const aspect = getCachedAspect(imageSource);
     let usedAspect = 0;
+    let revealDeadline = null;
     if (aspect > 0) {
       const fitted = fitImageToBounds(aspect, maxCardWidth, maxCardHeight);
       applySize(fitted.width, fitted.height);
       usedAspect = aspect;
     } else {
       // Aspect unknown: keep the card hidden until the image loads and the
-      // card is sized, so no letterbox gap shows around the photo.
+      // card is sized, so no letterbox gap shows around the photo. A stalled
+      // image (no load, no error) would leave an invisible card forever —
+      // in Target mode an untargetable one — so reveal letterboxed after 1.5s.
       applySize(maxCardWidth, maxCardHeight);
       card.style.visibility = 'hidden';
+      revealDeadline = setTimeout(() => {
+        revealDeadline = null;
+        if (!card.isConnected || card.style.visibility !== 'hidden') return;
+        card.style.visibility = 'visible';
+        if (onReveal) onReveal();
+      }, 1500);
     }
     card.style.background = 'transparent';
 
@@ -148,6 +170,10 @@ export function positionAndPopulateCard(card, obj, onReveal = null) {
     img.style.pointerEvents = 'none';
     img.style.display = 'block';
     img.onload = () => {
+      if (revealDeadline) {
+        clearTimeout(revealDeadline);
+        revealDeadline = null;
+      }
       const w = img.naturalWidth;
       const h = img.naturalHeight;
       if (!w || !h) return;
@@ -164,6 +190,10 @@ export function positionAndPopulateCard(card, obj, onReveal = null) {
       }
     };
     img.onerror = () => {
+      if (revealDeadline) {
+        clearTimeout(revealDeadline);
+        revealDeadline = null;
+      }
       img.style.display = 'none';
       if (card.style.visibility === 'hidden') {
         card.style.visibility = 'visible';
@@ -213,19 +243,4 @@ function normalizeImageBlob(blob) {
     return new Blob([blob], { type: 'image/jpeg' });
   }
   return blob;
-}
-
-function escapeHtml(str) {
-  return (str || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
-
-function escapeAttr(str) {
-  return (str || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-}
-
-export function renderStaticCard(el, obj) {
-  if (!el) return;
-  positionAndPopulateCard(el, obj);
-  const hasImage = !!(obj.imageUrl || obj.imageBlob);
-  el.style.border = hasImage ? 'none' : 'var(--card-border) solid ' + (obj.color || '#4A90D9');
 }

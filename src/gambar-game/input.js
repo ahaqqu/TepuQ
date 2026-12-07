@@ -9,8 +9,33 @@ import { exitFullscreen, unlockPointer } from './fullscreen.js';
 import { backToGamePicker, getCurrentMode, getAppState } from './mode-manager.js';
 import { playTryAgainSfx } from '../speech.js';
 
-// Keep handler references at module scope so unbindGameInput can remove them.
+// Keep the cleanup closure at module scope so bindGameInput/unbindGameInput
+// can remove the listeners.
 let cleanup = null;
+
+const isAdmin = () => document.body.classList.contains('admin');
+
+function isEmptyStateVisible() {
+  const emptyState = document.getElementById('emptyState');
+  return !!emptyState && !emptyState.classList.contains('hidden');
+}
+
+// One act path shared by touch and pointer: find the target card, wobble on a
+// Target miss, otherwise let logic.js advance.
+function actAtPoint(source, point, hitTarget) {
+  const appState = getAppState();
+  if (!appState) return;
+  const card = document.querySelector('.card-pop.target-card');
+  const isCard = hitTarget === card || card?.contains(hitTarget);
+  if (getCurrentMode() === 'target' && !isCard) {
+    // Missed the target: wobble the card and play the encouraging "boing"
+    // (debounced in speech.js so the pointer + touch paths don't double it).
+    hintCard(card);
+    playTryAgainSfx();
+    return;
+  }
+  handleSuccess(source, appState.objects, appState.settings, document.getElementById('particles'), null, point);
+}
 
 export function bindGameInput() {
   if (cleanup) cleanup();
@@ -19,7 +44,6 @@ export function bindGameInput() {
   document.addEventListener('pointerdown', onPointerDown, { passive: false });
   document.addEventListener('touchstart', onTouchStart, { passive: false });
   document.addEventListener('touchmove', onTouchMove, { passive: false });
-  document.addEventListener('touchend', onTouchEnd, { passive: false });
   document.addEventListener('wheel', onWheel, { passive: false });
   document.addEventListener('contextmenu', onContextMenu);
   document.addEventListener('dragstart', onDragStart);
@@ -32,7 +56,6 @@ export function bindGameInput() {
     document.removeEventListener('pointerdown', onPointerDown, { passive: false });
     document.removeEventListener('touchstart', onTouchStart, { passive: false });
     document.removeEventListener('touchmove', onTouchMove, { passive: false });
-    document.removeEventListener('touchend', onTouchEnd, { passive: false });
     document.removeEventListener('wheel', onWheel, { passive: false });
     document.removeEventListener('contextmenu', onContextMenu);
     document.removeEventListener('dragstart', onDragStart);
@@ -54,6 +77,7 @@ let cursorHideTimer = null;
 
 function initCursorAutoHide() {
   const wake = () => {
+    if (isAdmin()) return;
     document.body.classList.remove('cursor-idle');
     if (cursorHideTimer) clearTimeout(cursorHideTimer);
     if (getCurrentMode() === null) return;
@@ -73,10 +97,10 @@ function initCursorAutoHide() {
 }
 
 function onKeyDown(e) {
-  if (document.body.classList.contains('admin')) return;
+  if (isAdmin()) return;
 
   const target = e.target;
-  if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
+  if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) {
     return;
   }
 
@@ -117,8 +141,8 @@ function isBlockedKey(e) {
 }
 
 function onTouchStart(e) {
-  if (document.body.classList.contains('admin')) return;
-  if (e.target.id === 'backTrigger') return;
+  if (isAdmin()) return;
+  if (e.target instanceof Element && e.target.closest('#backTrigger')) return;
 
   const target = e.target;
   if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) {
@@ -127,49 +151,29 @@ function onTouchStart(e) {
 
   // The empty state's Admin link must keep its native tap, so gameplay touches
   // only start once the empty state is gone.
-  const emptyState = document.getElementById('emptyState');
-  if (emptyState && !emptyState.classList.contains('hidden')) return;
+  if (isEmptyStateVisible()) return;
 
   e.preventDefault();
-  const appState = getAppState();
-  if (!appState) return;
-
   const touch = e.touches[0] || e.changedTouches[0];
   const point = touch ? { x: touch.clientX, y: touch.clientY } : null;
-  const targetCard = document.querySelector('.card-pop.target-card');
-  const card = targetCard || document.getElementById('card');
-  const isCard = e.target === card || card?.contains(e.target);
-
-  if (getCurrentMode() === 'target' && !isCard) {
-    // Missed the target: wobble the card and play the encouraging "boing"
-    // (debounced in speech.js so the pointer + touch paths don't double it).
-    hintCard(card);
-    playTryAgainSfx();
-    return;
-  }
-
-  handleSuccess('touch', appState.objects, appState.settings, document.getElementById('particles'), null, point);
+  actAtPoint('touch', point, target);
 }
 
 function onTouchMove(e) {
-  if (document.body.classList.contains('admin')) return;
+  if (isAdmin()) return;
   if (e.touches.length > 1) {
     e.preventDefault();
   }
 }
 
-function onTouchEnd(e) {
-  if (document.body.classList.contains('admin')) return;
-}
-
 function onWheel(e) {
-  if (document.body.classList.contains('admin')) return;
+  if (isAdmin()) return;
   if (getCurrentMode() === null) return;
   e.preventDefault();
 }
 
 function onBeforeUnload(e) {
-  if (document.body.classList.contains('admin')) return;
+  if (isAdmin()) return;
   if (getCurrentMode() !== null) {
     e.preventDefault();
     e.returnValue = '';
@@ -177,39 +181,30 @@ function onBeforeUnload(e) {
 }
 
 function onContextMenu(e) {
+  if (isAdmin()) return;
   const t = e.target;
   if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
   e.preventDefault();
 }
 
 function onDragStart(e) {
+  if (isAdmin()) return;
   e.preventDefault();
 }
 
 function onPointerDown(e) {
-  if (document.body.classList.contains('admin')) return;
-  if (e.target.id === 'backTrigger') return;
+  if (isAdmin()) return;
+  if (e.target instanceof Element && e.target.closest('#backTrigger')) return;
 
-  const emptyState = document.getElementById('emptyState');
-  if (emptyState && !emptyState.classList.contains('hidden')) return;
+  if (isEmptyStateVisible()) return;
+
+  // Touch and pen input is owned by the touch handlers; the pointer path is
+  // for the mouse only, so one finger tap acts exactly once instead of
+  // relying on the debounce to swallow the second call.
+  if (e.pointerType !== 'mouse') return;
 
   e.preventDefault();
-  const appState = getAppState();
-  if (!appState) return;
-
-  const point = { x: e.clientX, y: e.clientY };
-  const clickedCard = document.querySelector('.card-pop.target-card') || document.getElementById('card');
-  const isCard = e.target === clickedCard || clickedCard?.contains(e.target);
-
-  if (getCurrentMode() === 'target' && !isCard) {
-    // Missed the target: wobble the card and play the encouraging "boing"
-    // (debounced in speech.js so the pointer + touch paths don't double it).
-    hintCard(clickedCard);
-    playTryAgainSfx();
-    return;
-  }
-
-  handleSuccess('pointer', appState.objects, appState.settings, document.getElementById('particles'), null, point);
+  actAtPoint('pointer', { x: e.clientX, y: e.clientY }, e.target);
 }
 
 function bindBackTrigger() {
@@ -301,6 +296,7 @@ function bindBackTrigger() {
   };
 
   const keyHandler = (e) => {
+    if (isAdmin()) return;
     if (e.key === 'm' || e.key === 'M') {
       e.preventDefault();
       showHint();
