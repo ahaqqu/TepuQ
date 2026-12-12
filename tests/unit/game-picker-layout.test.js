@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { fitPickerButtonSize } from '@/game-picker-layout.js';
+import { fitPickerButtonSize, PICKER_MIN_BUTTON } from '@/game-picker-layout.js';
 
 const DESKTOP = { count: 7, availWidth: 1240, availHeight: 468, columnGap: 18, rowGap: 18, rowExtra: 0, maxSize: 244.8 };
 const TALL_PHONE = { count: 7, availWidth: 350, availHeight: 540, columnGap: 18, rowGap: 18, rowExtra: 5.85, maxSize: 132.6 };
@@ -59,6 +59,56 @@ describe('fitPickerButtonSize rules', () => {
   });
 });
 
+describe('fitPickerButtonSize minimum size', () => {
+  // A phone-sized space where eight buttons just fit at 60px or more, but ten do not.
+  const SPACE = { availWidth: 280, availHeight: 266, columnGap: 18, rowGap: 10, rowExtra: 5.85, maxSize: 108.8 };
+
+  it('leaves the layout alone when the buttons already reach the minimum', () => {
+    const base = fitPickerButtonSize({ count: 8, ...SPACE });
+    const result = fitPickerButtonSize({ count: 8, ...SPACE, minSize: 60 });
+    expect(result).toEqual(base);
+    expect(result.overflows).toBeUndefined();
+  });
+
+  it('keeps shrinking below 60px when no minimum is asked for', () => {
+    const result = fitPickerButtonSize({ count: 10, ...SPACE });
+    expect(result.size).toBeLessThan(60);
+    expect(result.overflows).toBeUndefined();
+  });
+
+  it('keeps every button at 60px and scrolls when ten buttons do not fit', () => {
+    expect(fitPickerButtonSize({ count: 10, ...SPACE, minSize: 60 }))
+      .toEqual({ size: 60, perRow: 3, rows: 4, overflows: true });
+  });
+
+  it('uses the widest row that still fits the width at the minimum', () => {
+    // Four per row would need 4 * 60 + 3 * 18 = 294 px, more than the 280 px
+    // available, so three per row is the widest that fits at the minimum.
+    expect(fitPickerButtonSize({ count: 13, ...SPACE, minSize: 60 }))
+      .toEqual({ size: 60, perRow: 3, rows: 5, overflows: true });
+  });
+
+  it('never makes a button wider than the screen', () => {
+    const result = fitPickerButtonSize({
+      count: 10,
+      availWidth: 50,
+      availHeight: 266,
+      columnGap: 18,
+      rowGap: 10,
+      rowExtra: 0,
+      maxSize: 108.8,
+      minSize: 60,
+    });
+    expect(result.size).toBe(50);
+    expect(result.perRow).toBe(1);
+    expect(result.overflows).toBe(true);
+  });
+
+  it('pins the minimum at 60px', () => {
+    expect(PICKER_MIN_BUTTON).toBe(60);
+  });
+});
+
 describe('fitPickerButtonSize always produces a grid that fits', () => {
   // Each space is [availWidth, availHeight].
   const SPACES = [
@@ -96,6 +146,38 @@ describe('fitPickerButtonSize always produces a grid that fits', () => {
         expect(result.size, message).toBeGreaterThanOrEqual(1);
         expect(result.rows * result.perRow, message).toBeGreaterThanOrEqual(count);
         expect((result.rows - 1) * result.perRow, message).toBeLessThan(count);
+      }
+    });
+  }
+
+  // The same spaces with a 60px floor: either everything still fits, or the
+  // grid overflows and the caller scrolls it instead of shrinking buttons.
+  for (let count = 1; count <= 13; count += 1) {
+    it(`keeps ${count} button(s) at least 60px wide in every space`, () => {
+      for (const [availWidth, availHeight] of SPACES) {
+        const result = fitPickerButtonSize({
+          count,
+          availWidth,
+          availHeight,
+          columnGap: COLUMN_GAP,
+          rowGap: ROW_GAP,
+          rowExtra: ROW_EXTRA,
+          maxSize: MAX_SIZE,
+          minSize: 60,
+        });
+        const message = `count=${count} ${availWidth}x${availHeight}`;
+        if (!result.overflows) {
+          expect(result.perRow * result.size + (result.perRow - 1) * COLUMN_GAP, message).toBeLessThanOrEqual(availWidth);
+          expect(result.rows * (result.size + ROW_EXTRA) + (result.rows - 1) * ROW_GAP, message).toBeLessThanOrEqual(availHeight + 1e-6);
+          expect(result.size, message).toBeLessThanOrEqual(MAX_SIZE);
+          expect(result.size, message).toBeGreaterThanOrEqual(60);
+          expect(result.rows * result.perRow, message).toBeGreaterThanOrEqual(count);
+          expect((result.rows - 1) * result.perRow, message).toBeLessThan(count);
+        } else {
+          expect(result.overflows, message).toBe(true);
+          expect(result.size, message).toBe(Math.min(60, availWidth));
+          expect(result.perRow * result.size + (result.perRow - 1) * COLUMN_GAP, message).toBeLessThanOrEqual(availWidth);
+        }
       }
     });
   }

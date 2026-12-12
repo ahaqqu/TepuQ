@@ -6,6 +6,7 @@ import {
 } from './config.js';
 import { CARI_DB_STORES, CARI_DEFAULT_SETTINGS, PASANG_DB_STORES, PASANG_DEFAULT_SETTINGS } from './config.js';
 import { BALON_DB_STORES, BALON_DEFAULT_SETTINGS } from './config.js';
+import { HITUNG_DB_STORES, HITUNG_DEFAULT_SETTINGS, MUSIK_DB_STORES, MUSIK_DEFAULT_SETTINGS } from './config.js';
 
 let db = null;
 
@@ -57,6 +58,14 @@ export async function initDB() {
       // TepuQ Balon settings store (added in DB_VERSION 11). See ADR 0012.
       if (!d.objectStoreNames.contains(BALON_DB_STORES.settings)) {
         d.createObjectStore(BALON_DB_STORES.settings, { keyPath: 'key' });
+      }
+      // TepuQ Hitung settings store (added in DB_VERSION 12). See ADR 0015.
+      if (!d.objectStoreNames.contains(HITUNG_DB_STORES.settings)) {
+        d.createObjectStore(HITUNG_DB_STORES.settings, { keyPath: 'key' });
+      }
+      // TepuQ Musik settings store (added in DB_VERSION 12). See ADR 0016.
+      if (!d.objectStoreNames.contains(MUSIK_DB_STORES.settings)) {
+        d.createObjectStore(MUSIK_DB_STORES.settings, { keyPath: 'key' });
       }
       // v7 migration: existing objects gain the Kata toggle (true unless the
       // name is multi-word and therefore not spellable).
@@ -568,4 +577,91 @@ async function reconcileBalonSettings(stored) {
     return fresh;
   }
   return { ...BALON_DEFAULT_SETTINGS, ...stored };
+}
+
+// ---- TepuQ Hitung data access --------------------------------------------
+// TepuQ Hitung owns one store (hitung_settings) inside the shared tepuq_db. It
+// counts copies of the objects switched on for TepuQ Gambar (`active`), so its
+// content pool is NOT a separate store: it reads the shared `objects` store.
+// Settings stay per-Device like Kata's (not part of the sync payload).
+
+export function getHitungSettings() {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([HITUNG_DB_STORES.settings], 'readonly');
+    const req = tx.objectStore(HITUNG_DB_STORES.settings).get('hitung_settings');
+    req.onsuccess = () => {
+      const s = req.result || {};
+      delete s.key;
+      resolve(s);
+    };
+    req.onerror = () => reject(req.error);
+  });
+}
+
+export function putHitungSettings(s) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([HITUNG_DB_STORES.settings], 'readwrite');
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.objectStore(HITUNG_DB_STORES.settings).put({ key: 'hitung_settings', ...s });
+  });
+}
+
+// Load TepuQ Hitung settings for the game/admin, mirroring loadBalonSettings().
+export async function loadHitungSettings() {
+  return reconcileHitungSettings(await getHitungSettings());
+}
+
+// Same default-vs-user reconciliation pattern as Gambar's reconcileSettings:
+// until the parent saves TepuQ Hitung settings explicitly, keep them on the defaults.
+async function reconcileHitungSettings(stored) {
+  if (stored._source !== 'user') {
+    const fresh = { ...HITUNG_DEFAULT_SETTINGS, _source: 'default' };
+    await putHitungSettings(fresh);
+    return fresh;
+  }
+  return { ...HITUNG_DEFAULT_SETTINGS, ...stored };
+}
+
+// ---- TepuQ Musik data access ---------------------------------------------
+// TepuQ Musik owns one store (musik_settings) inside the shared tepuq_db. It
+// needs NO content store at all: its five xylophone bars are built in.
+// Settings stay per-Device like Kata's (not part of the sync payload).
+
+export function getMusikSettings() {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([MUSIK_DB_STORES.settings], 'readonly');
+    const req = tx.objectStore(MUSIK_DB_STORES.settings).get('musik_settings');
+    req.onsuccess = () => {
+      const s = req.result || {};
+      delete s.key;
+      resolve(s);
+    };
+    req.onerror = () => reject(req.error);
+  });
+}
+
+export function putMusikSettings(s) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([MUSIK_DB_STORES.settings], 'readwrite');
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.objectStore(MUSIK_DB_STORES.settings).put({ key: 'musik_settings', ...s });
+  });
+}
+
+// Load TepuQ Musik settings for the game/admin, mirroring loadBalonSettings().
+export async function loadMusikSettings() {
+  return reconcileMusikSettings(await getMusikSettings());
+}
+
+// Same default-vs-user reconciliation pattern as Gambar's reconcileSettings:
+// until the parent saves TepuQ Musik settings explicitly, keep them on the defaults.
+async function reconcileMusikSettings(stored) {
+  if (stored._source !== 'user') {
+    const fresh = { ...MUSIK_DEFAULT_SETTINGS, _source: 'default' };
+    await putMusikSettings(fresh);
+    return fresh;
+  }
+  return { ...MUSIK_DEFAULT_SETTINGS, ...stored };
 }

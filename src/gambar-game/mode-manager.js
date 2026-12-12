@@ -2,11 +2,11 @@ import { applyBackground, applyCardSize } from './background.js';
 import { handleSuccess, resetAutoSmash, stopAutoSmash } from './logic.js';
 import { resetGameState, getState, setState } from './game-state.js';
 import { unlockSpeechForGameplay, unlockAudioContext, playSfx, stopSpeech } from '../speech.js';
-import { enterFullscreen, unlockPointer, onFullscreenChange, warnIfKioskBlocked } from './fullscreen.js';
+import { unlockPointer } from './fullscreen.js';
+import { goKioskFullscreen } from '../kiosk-mode.js';
 import { revokeCardURL } from './card.js';
 
 let appState = null;
-let fsUnsubscribe = null;
 
 // Start one play mode of TepuQ Gambar straight away. TepuQ Bebas and TepuQ
 // Target are buttons on the Game Picker, so the game has no menu of its own.
@@ -16,7 +16,6 @@ export function initGame(state, mode) {
   applyBackground(document.getElementById('bgEffects'), state.settings.backgroundStyle);
   applyCardSize(state.settings.cardSize);
   setState({ currentMode: null });
-  showKioskWarningOnce();
   return startMode(mode);
 }
 
@@ -51,32 +50,15 @@ export async function startMode(mode) {
 
   document.getElementById('emptyState').classList.add('hidden');
 
-  if (appState.settings.fullscreen !== false) {
-    enterKiosk().catch(() => {});
-  }
-  fsUnsubscribe = onFullscreenChange(async (active) => {
-    if (!active && getCurrentMode() !== null) {
-      backToGamePicker();
-    }
-  });
+  // Kiosk mode — the hard-to-exit way of playing — is bound with the game's
+  // input (src/gambar-game/input.js, src/kiosk-mode.js). The full screen is
+  // asked for here, where play begins.
+  if (appState.settings.fullscreen !== false) goKioskFullscreen();
 
   if (mode === 'target') {
     handleSuccess('mode-start', appState.objects, appState.settings, document.getElementById('particles'));
   }
   resetAutoSmash(appState.objects, appState.settings);
-}
-
-async function enterKiosk() {
-  await enterFullscreen();
-}
-
-function showKioskWarningOnce() {
-  const warning = warnIfKioskBlocked();
-  if (warning && !sessionStorage.getItem('tepuq-fs-warned')) {
-    sessionStorage.setItem('tepuq-fs-warned', '1');
-    // eslint-disable-next-line no-console
-    console.warn('TepuQ:', warning);
-  }
 }
 
 export function getCurrentMode() {
@@ -107,10 +89,6 @@ export function destroyGame() {
   }
   stopSpeech();
   document.querySelectorAll('.target-celebration').forEach((el) => el.remove());
-  if (fsUnsubscribe) {
-    fsUnsubscribe();
-    fsUnsubscribe = null;
-  }
   unlockPointer();
   document.body.classList.remove('cursor-idle');
   // The empty state ("Belum ada objek") belongs to the game, not to the menu.

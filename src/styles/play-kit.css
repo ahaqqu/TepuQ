@@ -1,0 +1,149 @@
+/* Shared furniture for the games built on the play kit (TepuQ Hitung,
+   TepuQ Musik): the stage, the back and replay buttons, the play area, the
+   milestone celebration and the empty state. Each game sets --pk-bg on its own
+   stage and styles what it renders inside .pk-play. */
+
+.pk-stage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  /* Photos are chosen where a finger lifts, so the browser must not scroll or
+     zoom under it. */
+  touch-action: none;
+  overscroll-behavior: none;
+  font-family: var(--font);
+  color: var(--pk-text, #1e293b);
+  background: var(--pk-bg, #fff);
+  z-index: 26; /* above #backTrigger (z-index 25) so the back button is clickable */
+}
+
+/* Where the game draws. It is hidden during the milestone; `visibility` (not
+   `display`) keeps the layout measurable. */
+.pk-play {
+  position: absolute;
+  inset: 0;
+}
+
+.pk-stage[data-phase="milestone"] .pk-play {
+  visibility: hidden;
+}
+
+/* Back-to-menu button (same look as the other games') */
+.pk-back-btn {
+  position: absolute;
+  top: 3vmin;
+  left: 3vmin;
+  font-family: var(--font);
+  font-size: clamp(16px, 2.6vmin, 22px);
+  padding: 12px 22px;
+  min-height: 60px;
+  min-width: 60px;
+  background: rgba(255,255,255,0.92);
+  border: none;
+  border-radius: 16px;
+  cursor: pointer;
+  color: var(--pk-text, #1e293b);
+  font-weight: 700;
+  z-index: 30;
+  box-shadow: 0 3px 8px rgba(0,0,0,0.12);
+}
+.pk-back-btn:hover { background: #fff; }
+
+/* Toddler-safe minimum size, same look as the back button. */
+.pk-replay {
+  position: absolute;
+  top: 3vmin;
+  right: 3vmin;
+  min-height: 60px;
+  min-width: 60px;
+  padding: 8px 16px;
+  font-family: var(--font);
+  font-size: clamp(22px, 3.4vmin, 30px);
+  line-height: 1;
+  background: rgba(255,255,255,0.92);
+  border: none;
+  border-radius: 16px;
+  cursor: pointer;
+  z-index: 30;
+  box-shadow: 0 3px 8px rgba(0,0,0,0.12);
+}
+.pk-replay:hover { background: #fff; }
+
+/* ---- Milestone celebration (same look as the other games') --------------- */
+.pk-celebration {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2vmin;
+  z-index: 35; /* above the play area and the buttons (30), below the confetti (40) */
+  pointer-events: none;
+  text-align: center;
+  animation: celebrationIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.pk-celebration__text {
+  font-size: clamp(32px, 8vmin, 72px);
+  font-weight: 900;
+  color: #fff;
+  text-shadow:
+    0 2px 0 #ff6b6b,
+    0 4px 0 #ffd93d,
+    0 6px 0 #4ecdc4,
+    0 8px 16px rgba(0,0,0,0.35);
+  animation: celebrateText 0.8s ease-in-out infinite alternate;
+}
+.pk-celebration__line { display: inline-block; }
+
+.pk-celebration__emoji {
+  font-size: clamp(48px, 12vmin, 120px);
+  animation: emojiBounce 0.7s ease-in-out infinite alternate;
+  filter: drop-shadow(0 0.4vmin 1vmin rgba(0,0,0,0.25));
+}
+
+/* ---- Empty state --------------------------------------------------------- */
+.pk-empty {
+  position: absolute;
+  inset: 0;
+  text-align: center;
+  color: var(--pk-text, #1e293b);
+  padding-top: 20vmin;
+}
+.pk-empty a {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 12px 24px;
+  background: #6366f1;
+  color: #fff;
+  border-radius: 12px;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+/* ---- Keyboard focus ------------------------------------------------------ */
+.pk-replay:focus-visible,
+.pk-back-btn:focus-visible {
+  outline: 4px solid #6366f1;
+  outline-offset: 4px;
+}
+
+/* Phones: smaller back and replay buttons, same as the other games' */
+@media (max-width: 640px) {
+  .pk-back-btn {
+    font-size: 14px;
+    padding: 8px 14px;
+    min-height: 44px;
+    min-width: 44px;
+    border-radius: 12px;
+  }
+  .pk-replay {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 6px 10px;
+    border-radius: 12px;
+  }
+}

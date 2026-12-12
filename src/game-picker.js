@@ -1,11 +1,14 @@
 // Top-level Game Picker: shows the installed games (TepuQ Bebas, TepuQ Target,
-// TepuQ Cari, TariQ Pasang, TariQ Kata, TepuQ Lari, TepuQ Balon, TepuQ Tembak)
+// TepuQ Cari, TariQ Pasang, TariQ Kata, TepuQ Lari, TepuQ Balon, TepuQ Hitung,
+// TepuQ Musik, TepuQ Tembak)
 // and routes the player into the chosen game. TepuQ Bebas and TepuQ Target are
 // the two play modes of TepuQ Gambar (mode-manager.js); they sit directly on
 // this menu, so there is no second menu level. TepuQ Tembak is a standalone
 // page at /tembak/ (Three.js). Every game except Tembak also has its own URL
 // (/tepuq/cari …) — router.js keeps the address bar in step so a refresh or a
-// shared link lands back in the game. See ADR 0002, ADR 0011 and ADR 0013.
+// shared link lands back in the game. The buttons never shrink below
+// PICKER_MIN_BUTTON: when they cannot all fit at that size, the button grid
+// scrolls instead (ADR 0014). See ADR 0002, ADR 0011, ADR 0013 and ADR 0014.
 
 import { pushGameRoute, pushPickerRoute, routeFromPath } from './router.js';
 import { initGame, destroyGame } from './gambar-game/mode-manager.js';
@@ -14,12 +17,15 @@ import { initKata, destroyKata } from './kata-game/index.js';
 import { initCari, destroyCari } from './cari-game/index.js';
 import { initPasang, destroyPasang } from './pasang-game/index.js';
 import { initBalon, destroyBalon } from './balon-game/index.js';
-import { loadKataData, loadCariSettings, loadPasangSettings, loadBalonSettings } from './db.js';
+import { initHitung, destroyHitung } from './hitung-game/index.js';
+import { initMusik, destroyMusik } from './musik-game/index.js';
+import { loadKataData, loadCariSettings, loadPasangSettings, loadBalonSettings, loadHitungSettings, loadMusikSettings } from './db.js';
 import { playSfx, unlockSpeechForGameplay } from './speech.js';
-import { fitPickerButtonSize } from './game-picker-layout.js';
+import { unlockToneAudio } from './play-kit/tones.js';
+import { fitPickerButtonSize, PICKER_MIN_BUTTON } from './game-picker-layout.js';
 
-let currentGame = null; // 'gambar' | 'cari' | 'pasang' | 'kata' | 'lari' | 'balon' | null
-let currentRoute = null; // the URL route of the running game: 'bebas' … 'balon' | null
+let currentGame = null; // 'gambar' | 'cari' | 'pasang' | 'kata' | 'lari' | 'balon' | 'hitung' | 'musik' | null
+let currentRoute = null; // the URL route of the running game: 'bebas' … 'musik' | null
 let gambarInputCleanup = null;
 // The parent's settings, kept so the menu knows which TepuQ Gambar modes are on.
 let pickerSettings = null;
@@ -27,6 +33,9 @@ let pickerSettings = null;
 let pickerAppState = null;
 // Lari is lazy-loaded (Three.js) so the shell's first paint stays light.
 let destroyLariFn = null;
+// Side padding a scrolling button grid keeps, so the pulsing buttons are not
+// clipped at the edge of the box.
+const SCROLL_SIDE_PAD = 4;
 
 export function initGamePicker(appState) {
   const picker = document.getElementById('gamePicker');
@@ -39,6 +48,8 @@ export function initGamePicker(appState) {
   const btnCari = document.getElementById('btnGameCari');
   const btnPasang = document.getElementById('btnGamePasang');
   const btnBalon = document.getElementById('btnGameBalon');
+  const btnHitung = document.getElementById('btnGameHitung');
+  const btnMusik = document.getElementById('btnGameMusik');
   pickerSettings = appState.settings;
   pickerAppState = appState;
 
@@ -49,6 +60,8 @@ export function initGamePicker(appState) {
   btnKata.onclick = () => startKata(appState);
   if (btnLari) btnLari.onclick = () => startLari();
   if (btnBalon) btnBalon.onclick = () => startBalon(appState);
+  if (btnHitung) btnHitung.onclick = () => startHitung(appState);
+  if (btnMusik) btnMusik.onclick = () => startMusik();
   // Tembak is a real link (native mobile tap); only play the pick sound.
   if (btnTembak) {
     btnTembak.addEventListener('click', () => {
@@ -74,6 +87,20 @@ export function initGamePicker(appState) {
   // TepuQ Balon's in-game back button dispatches this event (same pattern as
   // TepuQ Cari's).
   window.addEventListener('tepuq:balon-back-to-menu', () => {
+    playSfx('assets/sfx/back-menu.mp3', 0.7);
+    backToMenu();
+  });
+
+  // TepuQ Hitung's in-game back button dispatches this event (same pattern as
+  // TepuQ Cari's).
+  window.addEventListener('tepuq:hitung-back-to-menu', () => {
+    playSfx('assets/sfx/back-menu.mp3', 0.7);
+    backToMenu();
+  });
+
+  // TepuQ Musik's in-game back button dispatches this event (same pattern as
+  // TepuQ Cari's).
+  window.addEventListener('tepuq:musik-back-to-menu', () => {
     playSfx('assets/sfx/back-menu.mp3', 0.7);
     backToMenu();
   });
@@ -119,12 +146,16 @@ export function showGamePicker() {
   const pasangStage = document.getElementById('pasangStage');
   const balonStage = document.getElementById('balonStage');
   const lariStage = document.getElementById('lariStage');
+  const hitungStage = document.getElementById('hitungStage');
+  const musikStage = document.getElementById('musikStage');
   if (picker) picker.classList.remove('hidden');
   if (kataStage) kataStage.classList.add('hidden');
   if (cariStage) cariStage.classList.add('hidden');
   if (pasangStage) pasangStage.classList.add('hidden');
   if (balonStage) balonStage.classList.add('hidden');
   if (lariStage) lariStage.classList.add('hidden');
+  if (hitungStage) hitungStage.classList.add('hidden');
+  if (musikStage) musikStage.classList.add('hidden');
   currentGame = null;
   currentRoute = null;
   applyEnabledModes();
@@ -183,14 +214,22 @@ function fitPickerButtons() {
     rowGap: parseFloat(buttonsStyle.rowGap) || 0,
     rowExtra: parseFloat(buttonStyle.marginBottom) || 0,
     maxSize: 0.34 * Math.min(window.innerWidth, window.innerHeight),
+    minSize: PICKER_MIN_BUTTON,
   });
   // Nothing fits at all (for example while the phone's keyboard is open):
   // keep the last size instead of writing an invalid one.
   if (fit.size < 1) return;
   picker.style.setProperty('--pick', `${fit.size}px`);
   // Narrow the button box to exactly one row, so flex-wrap breaks where the
-  // maths assumed it would.
-  buttons.style.maxWidth = `${fit.perRow * fit.size + (fit.perRow - 1) * columnGap}px`;
+  // maths assumed it would. A scrolling box gets a little side padding so the
+  // pulsing buttons are not clipped at its edge.
+  const sidePad = fit.overflows ? SCROLL_SIDE_PAD * 2 : 0;
+  buttons.style.maxWidth = `${fit.perRow * fit.size + (fit.perRow - 1) * columnGap + sidePad}px`;
+  // More buttons than fit at the minimum size (ten buttons on a 320x480
+  // phone): the grid keeps that size and scrolls inside the room it has,
+  // instead of shrinking below a small finger's reach.
+  buttons.style.maxHeight = fit.overflows ? `${Math.floor(availHeight)}px` : '';
+  buttons.classList.toggle('mode-buttons--scroll', Boolean(fit.overflows));
 }
 
 async function startGambar(appState, mode) {
@@ -284,6 +323,42 @@ async function startBalon(appState) {
   await initBalon(appState.objects, settings, appState.settings);
 }
 
+async function startHitung(appState) {
+  playSfx('assets/sfx/select-game.mp3');
+  // iOS only unlocks speech and audio inside a user gesture, so warm both up
+  // before the first await (the counting notes are WebAudio too).
+  unlockSpeechForGameplay();
+  unlockToneAudio();
+  const picker = document.getElementById('gamePicker');
+  if (picker) picker.classList.add('hidden');
+  const hitungStage = document.getElementById('hitungStage');
+  if (hitungStage) hitungStage.classList.remove('hidden');
+  currentGame = 'hitung';
+  currentRoute = 'hitung';
+  pushGameRoute('hitung');
+  const settings = await loadHitungSettings();
+  // TepuQ Hitung reuses Gambar's shared speech settings for TTS rate/pitch/volume.
+  await initHitung(appState.objects, settings, appState.settings);
+}
+
+async function startMusik() {
+  playSfx('assets/sfx/select-game.mp3');
+  // iOS only unlocks speech and audio inside a user gesture, so warm both up
+  // before the first await.
+  unlockSpeechForGameplay();
+  unlockToneAudio();
+  const picker = document.getElementById('gamePicker');
+  if (picker) picker.classList.add('hidden');
+  const musikStage = document.getElementById('musikStage');
+  if (musikStage) musikStage.classList.remove('hidden');
+  currentGame = 'musik';
+  currentRoute = 'musik';
+  pushGameRoute('musik');
+  const settings = await loadMusikSettings();
+  // TepuQ Musik reuses Gambar's shared speech settings for TTS rate/pitch/volume.
+  await initMusik(settings, pickerAppState.settings);
+}
+
 // Start the game a URL points at ("/tepuq/cari" → 'cari'). Used by the deep
 // link on first load (main.js) and by browser back/forward (popstate). A deep
 // link to a TepuQ Gambar mode the parent switched off lands on the picker.
@@ -304,6 +379,8 @@ export async function launchRoute(game) {
   if (game === 'kata') return startKata(state);
   if (game === 'lari') return startLari();
   if (game === 'balon') return startBalon(state);
+  if (game === 'hitung') return startHitung(state);
+  if (game === 'musik') return startMusik();
 }
 
 function destroyCurrentGame() {
@@ -315,6 +392,12 @@ function destroyCurrentGame() {
   }
   if (currentGame === 'balon') {
     destroyBalon();
+  }
+  if (currentGame === 'hitung') {
+    destroyHitung();
+  }
+  if (currentGame === 'musik') {
+    destroyMusik();
   }
   if (currentGame === 'kata') {
     destroyKata();

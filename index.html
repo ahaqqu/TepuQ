@@ -22,7 +22,7 @@
     <div class="bg-layer bg-gradient" id="bgGradient"></div>
     <div class="bg-layer" id="bgEffects"></div>
 
-    <!-- GAME PICKER: top-level menu (TepuQ Bebas / TepuQ Target / TepuQ Cari / TariQ Pasang / TariQ Kata / TepuQ Lari / TepuQ Balon / TepuQ Tembak).
+    <!-- GAME PICKER: top-level menu (TepuQ Bebas / TepuQ Target / TepuQ Cari / TariQ Pasang / TariQ Kata / TepuQ Lari / TepuQ Balon / TepuQ Hitung / TepuQ Musik / TepuQ Tembak).
          Bebas and Target are the two play modes of TepuQ Gambar; they sit directly on this menu. -->
     <div id="gamePicker">
       <span class="pick-sparkle s1">✨</span>
@@ -66,6 +66,16 @@
           <span>TepuQ Balon</span>
           <small>Pecahkan balon berfoto!</small>
         </button>
+        <button class="mode-btn" id="btnGameHitung" aria-label="TepuQ Hitung">
+          <span class="mode-icon">🔢</span>
+          <span>TepuQ Hitung</span>
+          <small>Satu, dua, tiga — hitung fotonya</small>
+        </button>
+        <button class="mode-btn" id="btnGameMusik" aria-label="TepuQ Musik">
+          <span class="mode-icon">🎵</span>
+          <span>TepuQ Musik</span>
+          <small>Dengar nadanya, ikuti!</small>
+        </button>
         <a class="mode-btn" id="btnGameTembak" href="/tembak/" aria-label="TepuQ Tembak">
           <span class="mode-icon">🎯</span>
           <span>TepuQ Tembak</span>
@@ -105,6 +115,12 @@
 
     <!-- LARI GAME STAGE: TepuQ Lari 3D runner renders here -->
     <div id="lariStage" class="hidden"></div>
+
+    <!-- HITUNG GAME STAGE: TepuQ Hitung (count by tapping) renders here -->
+    <div id="hitungStage" class="hidden"></div>
+
+    <!-- MUSIK GAME STAGE: TepuQ Musik (xylophone echo) renders here -->
+    <div id="musikStage" class="hidden"></div>
     <canvas id="confetti" class="confetti" aria-hidden="true"></canvas>
 
     <div id="emptyState" class="hidden">
@@ -198,6 +214,8 @@
         <div class="tab" data-editortab="cari-settings">Pengaturan TepuQ Cari</div>
         <div class="tab" data-editortab="pasang-settings">Pengaturan TariQ Pasang</div>
         <div class="tab" data-editortab="balon-settings">Pengaturan TepuQ Balon</div>
+        <div class="tab" data-editortab="hitung-settings">Pengaturan TepuQ Hitung</div>
+        <div class="tab" data-editortab="musik-settings">Pengaturan TepuQ Musik</div>
       </div>
 
       <div id="editorTabEditor" class="editor-pane">
@@ -267,7 +285,7 @@
 
           <div class="form-group toggle-row">
             <input type="checkbox" id="inpActive" checked>
-            <label for="inpActive" style="margin:0">Aktif di TepuQ Gambar, TepuQ Cari &amp; TariQ Pasang</label>
+            <label for="inpActive" style="margin:0">Aktif di TepuQ Gambar, TepuQ Cari, TariQ Pasang, TepuQ Balon &amp; TepuQ Hitung</label>
           </div>
 
           <div class="form-group toggle-row">
@@ -539,6 +557,51 @@
         <div style="margin-top:18px">
           <button class="btn success" id="btnSaveBalonSettings">Simpan Pengaturan</button>
           <button class="btn secondary" id="btnResetBalonSettings">Reset Default</button>
+        </div>
+      </div>
+      <div id="editorTabHitungSettings" class="editor-pane hidden">
+        <h2>Pengaturan TepuQ Hitung</h2>
+        <div class="settings-grid" id="hitungSettingsForm">
+          <div class="form-group">
+            <label for="setHitungCountUpTo">Hitung Sampai</label>
+            <span class="field-desc">Bilangan terbesar yang dihitung anak. Ronde dimulai dari dua lalu naik sampai bilangan ini.</span>
+            <select id="setHitungCountUpTo">
+              <option value="3">3</option>
+              <option value="5">5</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="setHitungCelebrateEvery">Rayakan Setiap (ronde)</label>
+            <span class="field-desc">Setiap berapa ronde selesai perayaan besar ("Kamu hebat!") dimainkan.</span>
+            <input type="number" id="setHitungCelebrateEvery" min="2" max="10" step="1" value="5">
+          </div>
+        </div>
+        <div style="margin-top:18px">
+          <button class="btn success" id="btnSaveHitungSettings">Simpan Pengaturan</button>
+          <button class="btn secondary" id="btnResetHitungSettings">Reset Default</button>
+        </div>
+      </div>
+      <div id="editorTabMusikSettings" class="editor-pane hidden">
+        <h2>Pengaturan TepuQ Musik</h2>
+        <div class="settings-grid" id="musikSettingsForm">
+          <div class="form-group">
+            <label for="setMusikMaxNotes">Nada Terbanyak</label>
+            <span class="field-desc">Panjang lagu terpanjang yang diulang anak. Lagu dimulai dari dua nada lalu bertambah setiap dua lagu selesai.</span>
+            <select id="setMusikMaxNotes">
+              <option value="2">2 nada</option>
+              <option value="3">3 nada</option>
+              <option value="4">4 nada</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="setMusikCelebrateEvery">Rayakan Setiap (lagu)</label>
+            <span class="field-desc">Setiap berapa lagu selesai perayaan besar ("Kamu hebat!") dimainkan.</span>
+            <input type="number" id="setMusikCelebrateEvery" min="2" max="10" step="1" value="3">
+          </div>
+        </div>
+        <div style="margin-top:18px">
+          <button class="btn success" id="btnSaveMusikSettings">Simpan Pengaturan</button>
+          <button class="btn secondary" id="btnResetMusikSettings">Reset Default</button>
         </div>
       </div>
       </div><!-- /editorGambar -->

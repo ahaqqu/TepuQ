@@ -9,7 +9,8 @@ export const DB_NAME = 'tepuq_db';
 // v9 adds the TepuQ Cari settings store (cari_settings).
 // v10 adds the TariQ Pasang settings store (pasang_settings).
 // v11 adds the TepuQ Balon settings store (balon_settings).
-export const DB_VERSION = 11;
+// v12 adds the TepuQ Hitung and TepuQ Musik settings stores (hitung_settings, musik_settings).
+export const DB_VERSION = 12;
 
 export const DEFAULT_SETTINGS = {
   backgroundStyle: 'combined',
@@ -132,4 +133,35 @@ export const BALON_DEFAULT_SETTINGS = {
   balloons: 5,         // balloons on screen at once (1-5)
   speed: 'normal',     // rise speed: 'normal' or 'slow' (for younger toddlers)
   celebrateEvery: 5,   // pops between milestone celebrations (2-10)
+};
+
+// ---- TepuQ Hitung (count by tapping) defaults --------------------------------
+// TepuQ Hitung has NO content of its own: it counts copies of the objects
+// already switched on for TepuQ Gambar (`active`) that have a photo, so there
+// is no per-object TepuQ Hitung toggle. Its runtime knobs live in the
+// hitung_settings store; the TTS rate/pitch/volume are NOT here — TepuQ Hitung
+// reuses Gambar's shared speech settings via src/speech.js. See ADR 0015.
+
+export const HITUNG_DB_STORES = {
+  settings: 'hitung_settings',
+};
+
+export const HITUNG_DEFAULT_SETTINGS = {
+  countUpTo: 3,        // biggest number a round counts to: 3 or 5
+  celebrateEvery: 5,   // counted rounds between milestone celebrations (2-10)
+};
+
+// ---- TepuQ Musik (xylophone echo) defaults -----------------------------------
+// TepuQ Musik needs no content at all: its five bars are built in. Its runtime
+// knobs live in the musik_settings store; the TTS rate/pitch/volume are NOT
+// here — TepuQ Musik reuses Gambar's shared speech settings via src/speech.js.
+// See ADR 0016.
+
+export const MUSIK_DB_STORES = {
+  settings: 'musik_settings',
+};
+
+export const MUSIK_DEFAULT_SETTINGS = {
+  maxNotes: 2,         // longest tune the child echoes: 2, 3 or 4 notes
+  celebrateEvery: 3,   // solved tunes between milestone celebrations (2-10)
 };

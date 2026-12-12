@@ -6,6 +6,9 @@ const Then = test.step;
 
 // The Lari chunk includes Three.js; give it a little more time to boot.
 test.describe.configure({ timeout: 60000 });
+// #start-overlay only renders once that lazy chunk has loaded and started WebGL,
+// which takes well over the 5s default on a busy machine.
+const OVERLAY = { timeout: 20000 };
 
 async function openGamePicker(page) {
   await page.goto('/');
@@ -27,7 +30,7 @@ test.describe('TepuQ Lari', () => {
     await Then('the Lari stage is shown with its start overlay', async () => {
       await expect(page.locator('#lariStage')).toBeVisible();
       await expect(page.locator('#gamePicker')).toBeHidden();
-      await expect(page.locator('#start-overlay')).toBeVisible();
+      await expect(page.locator('#start-overlay')).toBeVisible(OVERLAY);
       await expect(page.locator('#start-btn')).toBeVisible();
       await expect(page.locator('#game-canvas')).toBeVisible();
     });
@@ -37,7 +40,7 @@ test.describe('TepuQ Lari', () => {
     await Given('TepuQ Lari is started from the Game Picker', async () => {
       await openGamePicker(page);
       await page.locator('#btnGameLari').click({ force: true });
-      await expect(page.locator('#start-overlay')).toBeVisible();
+      await expect(page.locator('#start-overlay')).toBeVisible(OVERLAY);
     });
 
     await When('the child presses MULAI', async () => {
@@ -55,7 +58,7 @@ test.describe('TepuQ Lari', () => {
     await Given('TepuQ Lari is started from the Game Picker', async () => {
       await openGamePicker(page);
       await page.locator('#btnGameLari').click({ force: true });
-      await expect(page.locator('#start-overlay')).toBeVisible();
+      await expect(page.locator('#start-overlay')).toBeVisible(OVERLAY);
     });
 
     await When('the child presses MULAI', async () => {
@@ -82,7 +85,7 @@ test.describe('TepuQ Lari', () => {
     await Given('TepuQ Lari is on the start overlay', async () => {
       await openGamePicker(page);
       await page.locator('#btnGameLari').click({ force: true });
-      await expect(page.locator('#start-overlay')).toBeVisible();
+      await expect(page.locator('#start-overlay')).toBeVisible(OVERLAY);
     });
 
     await When('the player taps Pilih Game', async () => {

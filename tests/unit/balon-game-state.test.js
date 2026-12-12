@@ -142,13 +142,13 @@ describe('popBalloon', () => {
     return state;
   }
 
-  it('counts a pop, takes the balloon down and starts the small celebration', () => {
+  it('counts a pop and takes the balloon down without pausing play', () => {
     const state = playing();
     const id = state.balloons[0].id;
     expect(popBalloon(state, id)).toBe('popped');
     expect(state.pops).toBe(1);
     expect(state.balloons).toEqual([]);
-    expect(state.phase).toBe('celebrating');
+    expect(state.phase).toBe('playing');
   });
 
   it('ignores a tap on a balloon that is not on screen', () => {
@@ -158,14 +158,26 @@ describe('popBalloon', () => {
     expect(state.phase).toBe('playing');
   });
 
-  it('ignores taps while a celebration is playing', () => {
+  it('pops the next balloon straight away, so one drag pops several', () => {
     const state = playing();
-    const id = state.balloons[0].id;
-    popBalloon(state, id);
+    popBalloon(state, state.balloons[0].id);
     spawnBalloon(state, seqRng);
-    const nextId = state.balloons[0].id;
-    expect(popBalloon(state, nextId)).toBe('ignored');
-    expect(state.pops).toBe(1);
+    expect(popBalloon(state, state.balloons[0].id)).toBe('popped');
+    expect(state.pops).toBe(2);
+    expect(state.phase).toBe('playing');
+  });
+
+  it('ignores touches while the milestone celebration plays', () => {
+    // celebrateEvery is clamped to at least 2, so two pops reach the milestone.
+    const state = createBalonState(pool, { balloons: 2, celebrateEvery: 2 });
+    spawnBalloon(state, seqRng);
+    spawnBalloon(state, seqRng);
+    expect(popBalloon(state, state.balloons[0].id)).toBe('popped');
+    expect(popBalloon(state, state.balloons[0].id)).toBe('popped');
+    expect(state.phase).toBe('milestone');
+    spawnBalloon(state, seqRng);
+    expect(popBalloon(state, state.balloons[0].id)).toBe('ignored');
+    expect(state.pops).toBe(2);
   });
 });
 
@@ -196,10 +208,8 @@ describe('removeBalloon and clearBalloons', () => {
 describe('milestone celebration', () => {
   const pool = ['a', 'b', 'c'].map((id) => ({ id, name: id, active: true, imageUrl: `x/${id}.webp` }));
 
-  // The game loop marks play resumed (resumePlaying) before the next tap can
-  // pop; the test does the same between pops.
+  // Play is never paused by a normal pop, so one balloon after another can be popped.
   function pop(state) {
-    state.phase = 'playing';
     spawnBalloon(state, seqRng);
     return popBalloon(state, state.balloons[0].id);
   }
@@ -207,7 +217,7 @@ describe('milestone celebration', () => {
   it('plays the big celebration on every X-th pop', () => {
     const state = createBalonState(pool, { balloons: 2, celebrateEvery: 2 });
     expect(pop(state)).toBe('popped');
-    expect(state.phase).toBe('celebrating');
+    expect(state.phase).toBe('playing');
     expect(pop(state)).toBe('popped');
     expect(state.phase).toBe('milestone');
   });
@@ -218,14 +228,17 @@ describe('milestone celebration', () => {
     pop(state);
     endCelebration(state);
     expect(state.pops).toBe(0);
+    // The game loop's startPlaying marks play resumed once the milestone ends;
+    // endCelebration alone only resets the count.
+    state.phase = 'playing';
     pop(state);
     expect(state.pops).toBe(1);
-    expect(state.phase).toBe('celebrating');
+    expect(state.phase).toBe('playing');
     pop(state);
     expect(state.phase).toBe('milestone');
   });
 
-  it('keeps the count through a small celebration', () => {
+  it('keeps the count while play continues', () => {
     const state = createBalonState(pool, { balloons: 2, celebrateEvery: 5 });
     pop(state);
     endCelebration(state);

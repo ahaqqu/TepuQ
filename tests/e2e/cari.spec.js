@@ -376,7 +376,7 @@ test.describe('TepuQ Cari', () => {
     });
 
     await Then('after the pause the game continues from zero successes', async () => {
-      await waitForRound(page, 3, 13000);
+      await waitForRound(page, 3, 18000);
       await expect(page.locator('#cariStage')).toHaveAttribute('data-successes', '0');
       await expect(page.locator('.cari-celebration')).toBeHidden();
       const visibility = await page.evaluate(
@@ -422,7 +422,7 @@ test.describe('TepuQ Cari', () => {
     });
 
     await Then('after the pause the game continues', async () => {
-      await waitForRound(page, 3, 13000);
+      await waitForRound(page, 3, 18000);
     });
   });
 

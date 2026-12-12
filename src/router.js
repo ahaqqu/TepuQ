@@ -1,7 +1,7 @@
 // URL routes for the games. Every game has its own URL so a parent can share
 // or bookmark it and a refresh keeps the child inside the game:
 //   /                                                   → Game Picker
-//   /tepuq/bebas | target | cari | pasang | kata | lari | balon → that game
+//   /tepuq/bebas | target | cari | pasang | kata | lari | balon | hitung | musik → that game
 // TepuQ Tembak is a standalone page at /tembak/ (ADR 0006) and already has its
 // own URL; /tepuq/tembak is a permanent redirect to it (public/_redirects).
 // Cloudflare Pages serves the shell's index.html for /tepuq/* (SPA fallback,
@@ -15,9 +15,11 @@ export const GAME_ROUTES = {
   kata: '/tepuq/kata',
   lari: '/tepuq/lari',
   balon: '/tepuq/balon',
+  hitung: '/tepuq/hitung',
+  musik: '/tepuq/musik',
 };
 
-// The game a pathname points at ('bebas' … 'balon'), or null for the picker.
+// The game a pathname points at ('bebas' … 'musik'), or null for the picker.
 // A trailing slash is tolerated ("/tepuq/cari/" → 'cari').
 export function routeFromPath(pathname) {
   const path = (pathname || '/').replace(/\/+$/, '') || '/';

@@ -30,6 +30,21 @@
   margin: 0;
 }
 #gamePicker .mode-buttons { gap: 18px; }
+/* More buttons than fit at PICKER_MIN_BUTTON (ten buttons on a 320x480 phone):
+   the grid keeps that size and scrolls inside the room it has (game-picker.js
+   sets its max height), instead of shrinking below a small finger's reach. It
+   starts at the top so nothing is clipped, and the page itself never scrolls. */
+#gamePicker .mode-buttons--scroll {
+  align-content: flex-start;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 0 4px; /* so the pulsing buttons are not clipped at the box's edge */
+}
+#gamePicker .mode-buttons--scroll::-webkit-scrollbar {
+  display: none;
+}
 
 /* ---- Kata stage (fun gradient background) -------------------------------- */
 #kataStage {

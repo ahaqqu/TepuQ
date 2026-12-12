@@ -5,9 +5,9 @@
 
 import { handleSuccess } from './logic.js';
 import { hintCard } from './effects.js';
-import { exitFullscreen, unlockPointer } from './fullscreen.js';
 import { backToGamePicker, getCurrentMode, getAppState } from './mode-manager.js';
 import { playTryAgainSfx } from '../speech.js';
+import { enterKioskMode, leaveKioskMode } from '../kiosk-mode.js';
 
 // Keep the cleanup closure at module scope so bindGameInput/unbindGameInput
 // can remove the listeners.
@@ -40,27 +40,23 @@ function actAtPoint(source, point, hitTarget) {
 export function bindGameInput() {
   if (cleanup) cleanup();
 
+  // Kiosk mode (src/kiosk-mode.js) is what makes TepuQ Bebas and TepuQ
+  // Target hard to leave by accident: the long-press corner, Escape, the
+  // blocked browser shortcuts, the close/refresh prompt and the full screen.
+  // TepuQ Balon plays with the very same code. Everything bound below is
+  // TepuQ Gambar's own play input.
+  enterKioskMode({ onBack: backToGamePicker, isEmpty: isEmptyStateVisible });
+
   document.addEventListener('keydown', onKeyDown, { passive: false });
   document.addEventListener('pointerdown', onPointerDown, { passive: false });
   document.addEventListener('touchstart', onTouchStart, { passive: false });
-  document.addEventListener('touchmove', onTouchMove, { passive: false });
-  document.addEventListener('wheel', onWheel, { passive: false });
-  document.addEventListener('contextmenu', onContextMenu);
-  document.addEventListener('dragstart', onDragStart);
-  window.addEventListener('beforeunload', onBeforeUnload);
-  const backCleanup = bindBackTrigger();
   const cursorCleanup = initCursorAutoHide();
 
   cleanup = () => {
     document.removeEventListener('keydown', onKeyDown, { passive: false });
     document.removeEventListener('pointerdown', onPointerDown, { passive: false });
     document.removeEventListener('touchstart', onTouchStart, { passive: false });
-    document.removeEventListener('touchmove', onTouchMove, { passive: false });
-    document.removeEventListener('wheel', onWheel, { passive: false });
-    document.removeEventListener('contextmenu', onContextMenu);
-    document.removeEventListener('dragstart', onDragStart);
-    window.removeEventListener('beforeunload', onBeforeUnload);
-    backCleanup();
+    leaveKioskMode();
     cursorCleanup();
     cleanup = null;
   };
@@ -104,40 +100,17 @@ function onKeyDown(e) {
     return;
   }
 
-  if (e.key === 'Escape') {
-    e.preventDefault();
-    if (getCurrentMode() !== null) backToGamePicker();
-    return;
-  }
+  // Escape and the blocked browser shortcuts never reach here: kiosk mode
+  // takes them on the way down (src/kiosk-mode.js).
 
   // While the empty state is shown nothing is playing, and its Admin link
   // must keep Enter and Space (the same guard as the touch handlers).
-  const emptyState = document.getElementById('emptyState');
-  if (emptyState && !emptyState.classList.contains('hidden')) return;
-
-  if (isBlockedKey(e)) {
-    e.preventDefault();
-    e.stopPropagation();
-    showBlockedToast('tombol');
-    return;
-  }
+  if (isEmptyStateVisible()) return;
 
   e.preventDefault();
   const appState = getAppState();
   if (!appState) return;
   handleSuccess('keyboard', appState.objects, appState.settings, document.getElementById('particles'), e.key);
-}
-
-function isBlockedKey(e) {
-  if (e.ctrlKey || e.metaKey) return true;
-  if (e.altKey) return true;
-
-  const key = e.key;
-  if (key === 'F1' || key === 'F2' || key === 'F3' || key === 'F4' || key === 'F5' ||
-      key === 'F6' || key === 'F7' || key === 'F8' || key === 'F9' || key === 'F10' ||
-      key === 'F11' || key === 'F12') return true;
-  if (key === 'Tab') return true;
-  return false;
 }
 
 function onTouchStart(e) {
@@ -159,39 +132,6 @@ function onTouchStart(e) {
   actAtPoint('touch', point, target);
 }
 
-function onTouchMove(e) {
-  if (isAdmin()) return;
-  if (e.touches.length > 1) {
-    e.preventDefault();
-  }
-}
-
-function onWheel(e) {
-  if (isAdmin()) return;
-  if (getCurrentMode() === null) return;
-  e.preventDefault();
-}
-
-function onBeforeUnload(e) {
-  if (isAdmin()) return;
-  if (getCurrentMode() !== null) {
-    e.preventDefault();
-    e.returnValue = '';
-  }
-}
-
-function onContextMenu(e) {
-  if (isAdmin()) return;
-  const t = e.target;
-  if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
-  e.preventDefault();
-}
-
-function onDragStart(e) {
-  if (isAdmin()) return;
-  e.preventDefault();
-}
-
 function onPointerDown(e) {
   if (isAdmin()) return;
   if (e.target instanceof Element && e.target.closest('#backTrigger')) return;
@@ -205,142 +145,4 @@ function onPointerDown(e) {
 
   e.preventDefault();
   actAtPoint('pointer', { x: e.clientX, y: e.clientY }, e.target);
-}
-
-function bindBackTrigger() {
-  const trigger = document.getElementById('backTrigger');
-  const hint = document.getElementById('backHint');
-  // The corner only takes touches while TepuQ Gambar listens to it (see
-  // #backTrigger in gameplay.css); on the Game Picker it lets taps through
-  // to the buttons.
-  trigger.classList.add('armed');
-  let timer = null;
-  let hintTimer = null;
-  let activeTouchId = null;
-  let startTime = 0;
-  let feedbackTimer = null;
-  let visualTimer = null;
-  const PRESS_MS = 1500;
-  const VISUAL_DELAY_MS = 250;
-
-  const showHint = () => {
-    hint.classList.add('show');
-    if (hintTimer) clearTimeout(hintTimer);
-    hintTimer = setTimeout(() => hint.classList.remove('show'), 2000);
-  };
-
-  const finish = () => {
-    timer = null;
-    startTime = 0;
-    trigger.classList.remove('back-active');
-    if (feedbackTimer) clearTimeout(feedbackTimer);
-    feedbackTimer = null;
-    if (visualTimer) clearTimeout(visualTimer);
-    visualTimer = null;
-    unlockPointer();
-    exitFullscreen().finally(backToGamePicker);
-  };
-
-  const start = (e) => {
-    e.preventDefault();
-    if (timer) return;
-
-    if (e.type === 'touchstart') {
-      const touch = e.changedTouches[0];
-      activeTouchId = touch.identifier;
-    } else {
-      activeTouchId = null;
-    }
-
-    startTime = performance.now();
-    timer = setTimeout(() => {
-      timer = null;
-      if (navigator.vibrate) navigator.vibrate(80);
-      finish();
-    }, PRESS_MS);
-
-    visualTimer = setTimeout(() => {
-      visualTimer = null;
-      trigger.classList.add('back-active');
-    }, VISUAL_DELAY_MS);
-
-    feedbackTimer = setTimeout(() => {
-      feedbackTimer = null;
-      if (navigator.vibrate) navigator.vibrate(40);
-    }, PRESS_MS - 120);
-  };
-
-  const cancel = (e) => {
-    if (e?.type === 'touchend' || e?.type === 'touchcancel') {
-      const touch = e.changedTouches[0];
-      if (activeTouchId !== null && touch && touch.identifier !== activeTouchId) {
-        return;
-      }
-      activeTouchId = null;
-    }
-
-    if (timer) {
-      clearTimeout(timer);
-      timer = null;
-    }
-    if (feedbackTimer) {
-      clearTimeout(feedbackTimer);
-      feedbackTimer = null;
-    }
-    if (visualTimer) {
-      clearTimeout(visualTimer);
-      visualTimer = null;
-    }
-    startTime = 0;
-    trigger.classList.remove('back-active');
-  };
-
-  const keyHandler = (e) => {
-    if (isAdmin()) return;
-    if (e.key === 'm' || e.key === 'M') {
-      e.preventDefault();
-      showHint();
-    }
-  };
-
-  trigger.addEventListener('pointerdown', start, { passive: false });
-  trigger.addEventListener('pointerup', cancel);
-  trigger.addEventListener('pointerleave', cancel);
-  trigger.addEventListener('pointercancel', cancel);
-  trigger.addEventListener('touchstart', start, { passive: false });
-  trigger.addEventListener('touchend', cancel);
-  trigger.addEventListener('touchcancel', cancel);
-  trigger.addEventListener('contextmenu', onContextMenu);
-  document.addEventListener('keydown', keyHandler);
-
-  return () => {
-    trigger.removeEventListener('pointerdown', start, { passive: false });
-    trigger.removeEventListener('pointerup', cancel);
-    trigger.removeEventListener('pointerleave', cancel);
-    trigger.removeEventListener('pointercancel', cancel);
-    trigger.removeEventListener('touchstart', start, { passive: false });
-    trigger.removeEventListener('touchend', cancel);
-    trigger.removeEventListener('touchcancel', cancel);
-    trigger.removeEventListener('contextmenu', onContextMenu);
-    document.removeEventListener('keydown', keyHandler);
-    if (timer) clearTimeout(timer);
-    if (hintTimer) clearTimeout(hintTimer);
-    if (feedbackTimer) clearTimeout(feedbackTimer);
-    if (visualTimer) clearTimeout(visualTimer);
-    trigger.classList.remove('armed');
-  };
-}
-
-let blockedToastTimer = null;
-function showBlockedToast(kind) {
-  const toast = document.getElementById('toast');
-  if (!toast) return;
-  toast.textContent = kind === 'tombol'
-    ? 'Tombol ini dilindungi supaya tidak keluar dari permainan'
-    : 'Gerakan ini dilindungi supaya tidak keluar dari permainan';
-  toast.classList.add('show', 'error');
-  if (blockedToastTimer) clearTimeout(blockedToastTimer);
-  blockedToastTimer = setTimeout(() => {
-    toast.classList.remove('show', 'error');
-  }, 1600);
 }

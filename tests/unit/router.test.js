@@ -40,6 +40,8 @@ describe('game URL routes', () => {
       kata: '/tepuq/kata',
       lari: '/tepuq/lari',
       balon: '/tepuq/balon',
+      hitung: '/tepuq/hitung',
+      musik: '/tepuq/musik',
     });
   });
 
@@ -48,6 +50,8 @@ describe('game URL routes', () => {
     expect(routeFromPath('/tepuq/cari/')).toBe('cari');
     expect(routeFromPath('/tepuq/bebas')).toBe('bebas');
     expect(routeFromPath('/tepuq/balon')).toBe('balon');
+    expect(routeFromPath('/tepuq/hitung')).toBe('hitung');
+    expect(routeFromPath('/tepuq/musik/')).toBe('musik');
     expect(routeFromPath('/tepuq/target/')).toBe('target');
   });
 

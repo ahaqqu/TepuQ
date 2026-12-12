@@ -9,6 +9,8 @@ import { renderKataAdminTab } from '../kata-admin/index.js';
 import { renderCariAdminTab } from '../cari-admin/index.js';
 import { renderPasangAdminTab } from '../pasang-admin/index.js';
 import { renderBalonAdminTab } from '../balon-admin/index.js';
+import { renderHitungAdminTab } from '../hitung-admin/index.js';
+import { renderMusikAdminTab } from '../musik-admin/index.js';
 
 function renderAdminBuildInfo() {
   const footer = document.getElementById('adminFooter');
@@ -25,8 +27,9 @@ function renderAdminBuildInfo() {
 // shared word/photo library (object list + editor + sync + ZIP) and wires the
 // per-game tabs — "Pengaturan Game" (src/gambar-admin/), "Pengaturan Kata"
 // (src/kata-admin/), "Pengaturan TepuQ Cari" (src/cari-admin/),
-// "Pengaturan TariQ Pasang" (src/pasang-admin/) and "Pengaturan TepuQ Balon"
-// (src/balon-admin/) — into the editor panel.
+// "Pengaturan TariQ Pasang" (src/pasang-admin/), "Pengaturan TepuQ Balon"
+// (src/balon-admin/), "Pengaturan TepuQ Hitung" (src/hitung-admin/) and
+// "Pengaturan TepuQ Musik" (src/musik-admin/) — into the editor panel.
 export async function renderAdmin(objects, settings) {
   renderObjectList(objects, (id) => selectObject(id, objects));
   bindAdminTabs();
@@ -48,6 +51,10 @@ export async function renderAdmin(objects, settings) {
   await renderPasangAdminTab();
   // TepuQ Balon admin tab: settings only (it plays with the shared active objects).
   await renderBalonAdminTab();
+  // TepuQ Hitung admin tab: settings only (it counts the shared active objects).
+  await renderHitungAdminTab();
+  // TepuQ Musik admin tab: settings only (its bars are built in).
+  await renderMusikAdminTab();
 }
 
 export function reRenderAdmin() {
@@ -70,7 +77,8 @@ function bindAdminTabs() {
 }
 
 // Editor panel tabs: shared object editor, Gambar game settings, Kata settings,
-// TepuQ Cari settings, TariQ Pasang settings, TepuQ Balon settings.
+// TepuQ Cari settings, TariQ Pasang settings, TepuQ Balon settings,
+// TepuQ Hitung settings, TepuQ Musik settings.
 function bindEditorTabs() {
   document.querySelectorAll('#editorTabs .tab').forEach((t) => {
     t.addEventListener('click', () => {
@@ -82,6 +90,8 @@ function bindEditorTabs() {
       document.getElementById('editorTabCariSettings').classList.toggle('hidden', t.dataset.editortab !== 'cari-settings');
       document.getElementById('editorTabPasangSettings').classList.toggle('hidden', t.dataset.editortab !== 'pasang-settings');
       document.getElementById('editorTabBalonSettings').classList.toggle('hidden', t.dataset.editortab !== 'balon-settings');
+      document.getElementById('editorTabHitungSettings').classList.toggle('hidden', t.dataset.editortab !== 'hitung-settings');
+      document.getElementById('editorTabMusikSettings').classList.toggle('hidden', t.dataset.editortab !== 'musik-settings');
     });
   });
 }

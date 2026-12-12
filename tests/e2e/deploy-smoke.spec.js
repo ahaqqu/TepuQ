@@ -303,7 +303,8 @@ test.describe('Post-deploy smoke tests', () => {
 
     await Then('the Lari stage shows its start overlay and canvas', async () => {
       await expect(page.locator('#lariStage')).toBeVisible();
-      await expect(page.locator('#start-overlay')).toBeVisible();
+      // Only renders once the lazy Three.js chunk has booted; the 5s default is thin.
+      await expect(page.locator('#start-overlay')).toBeVisible({ timeout: 20000 });
       await expect(page.locator('#start-btn')).toBeVisible();
       await expect(page.locator('#game-canvas')).toBeVisible();
     });
@@ -341,6 +342,47 @@ test.describe('Post-deploy smoke tests', () => {
 
     await Then('the tap counts as a pop', async () => {
       await expect(page.locator('#balonStage')).toHaveAttribute('data-pops', '1');
+    });
+  });
+
+  test('TepuQ Hitung counts two copies into two slots and moves on to three', async ({ page }) => {
+    await Given('the game is opened on the deployed site', async () => {
+      await page.goto('/');
+      await expect(page.locator('#gamePicker')).toBeVisible();
+    });
+
+    await When('the user picks TepuQ Hitung and lifts a finger on each copy', async () => {
+      await page.locator('#btnGameHitung').click({ force: true });
+      await expect(page.locator('#hitungStage .hitung-tile')).toHaveCount(2);
+      // A copy is counted where the finger lifts.
+      for (let i = 0; i < 2; i += 1) {
+        const box = await page.locator('#hitungStage .hitung-tile:not(.hitung-tile--counted)').first().boundingBox();
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        await page.mouse.down();
+        await page.mouse.up();
+      }
+    });
+
+    await Then('both copies are counted and the next round shows three', async () => {
+      await expect(page.locator('#hitungStage .hitung-slot--filled')).toHaveCount(2);
+      await expect(page.locator('#hitungStage .hitung-tile')).toHaveCount(3, { timeout: 10000 });
+    });
+  });
+
+  test('TepuQ Musik shows its five bars and hands the turn to the child', async ({ page }) => {
+    await Given('the game is opened on the deployed site', async () => {
+      await page.goto('/');
+      await expect(page.locator('#gamePicker')).toBeVisible();
+    });
+
+    await When('the user picks TepuQ Musik', async () => {
+      await page.locator('#btnGameMusik').click({ force: true });
+      await expect(page.locator('#musikStage')).toBeVisible();
+    });
+
+    await Then('five bars are shown, and the tune plays until it is the child\'s turn', async () => {
+      await expect(page.locator('#musikStage .musik-bar')).toHaveCount(5);
+      await expect(page.locator('#musikStage')).toHaveAttribute('data-phase', 'echo', { timeout: 20000 });
     });
   });
 

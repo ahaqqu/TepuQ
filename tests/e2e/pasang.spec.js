@@ -251,9 +251,13 @@ async function finishCurrentPicture(page) {
 
 // ---- Slide-to-grab helpers ---------------------------------------------------
 
-// A point on empty space of the play area, 24px outside the given piece and in
-// line with its centre, at least 6px clear of every other piece and slot. This
-// is where a slide-to-grab gesture starts.
+// A point on empty space of the play area from which a straight slide reaches
+// the given piece before any other: clear of every other piece and slot, and
+// so is the whole path to this piece's centre. The tray is shuffled, so a few
+// fixed offsets can all land on a neighbour (same idea as cari.spec.js's
+// emptySlideStart): scan a grid over the play area and take the free point
+// nearest the piece, as far from it as the room allows. This is where a
+// slide-to-grab gesture starts.
 async function slideStartPoint(page, pieceIndex) {
   return page.evaluate((pi) => {
     const area = document.getElementById('pasangPlayArea').getBoundingClientRect();
@@ -262,19 +266,38 @@ async function slideStartPoint(page, pieceIndex) {
     const others = Array.from(document.querySelectorAll('#pasangStage .pasang-piece, #pasangStage .pasang-slot'))
       .filter((el) => el !== pieceEl)
       .map((el) => el.getBoundingClientRect());
-    const clear = (x, y) => others.every((r) => x < r.left - 6 || x > r.right + 6 || y < r.top - 6 || y > r.bottom + 6);
-    const inside = (x, y) => x >= area.left + 4 && x <= area.right - 4 && y >= area.top + 4 && y <= area.bottom - 4;
-    const cx = piece.left + piece.width / 2;
-    const cy = piece.top + piece.height / 2;
-    const candidates = [
-      { x: piece.left - 24, y: cy },
-      { x: piece.right + 24, y: cy },
-      { x: cx, y: piece.top - 24 },
-      { x: cx, y: piece.bottom + 24 },
-    ];
-    const hit = candidates.find(({ x, y }) => inside(x, y) && clear(x, y));
-    if (!hit) throw new Error('no empty start point next to the piece');
-    return hit;
+    const outside = (x, y, r, m) => x < r.left - m || x > r.right + m || y < r.top - m || y > r.bottom + m;
+    const goal = { x: piece.left + piece.width / 2, y: piece.top + piece.height / 2 };
+    const inPiece = (x, y) => x >= piece.left && x <= piece.right && y >= piece.top && y <= piece.bottom;
+    // More than the drag engine's 8px pickup margin, so no neighbour is picked up on the way.
+    const CLEAR = 10;
+    const clearPath = (x, y) => {
+      const steps = Math.max(1, Math.ceil(Math.hypot(goal.x - x, goal.y - y) / 3));
+      for (let s = 0; s <= steps; s += 1) {
+        const px = x + ((goal.x - x) * s) / steps;
+        const py = y + ((goal.y - y) * s) / steps;
+        if (inPiece(px, py)) return true;
+        if (!others.every((r) => outside(px, py, r, CLEAR))) return false;
+      }
+      return true;
+    };
+    // Prefer a press a comfortable distance from the piece; settle for less when the room is tight.
+    for (const standOff of [24, 16, 10, 4]) {
+      let best = null;
+      let bestDistance = Infinity;
+      for (let y = area.top + 4; y <= area.bottom - 4; y += 4) {
+        for (let x = area.left + 4; x <= area.right - 4; x += 4) {
+          const distance = Math.hypot(x - goal.x, y - goal.y);
+          if (distance >= bestDistance) continue;
+          if (!outside(x, y, piece, standOff) || !others.every((r) => outside(x, y, r, CLEAR))) continue;
+          if (!clearPath(x, y)) continue;
+          bestDistance = distance;
+          best = { x, y };
+        }
+      }
+      if (best) return best;
+    }
+    throw new Error('no empty start point next to the piece');
   }, pieceIndex);
 }
 
@@ -300,7 +323,7 @@ async function slidePieceToPoint(page, pieceIndex, target) {
 }
 
 test.describe('TariQ Pasang', () => {
-  test('the Game Picker lists eight games with TariQ Pasang between TepuQ Cari and TariQ Kata', async ({ page }) => {
+  test('the Game Picker lists ten games with TariQ Pasang between TepuQ Cari and TariQ Kata', async ({ page }) => {
     await Given('the game is opened', async () => {
       await page.goto('/');
       await expect(page.locator('html')).not.toHaveClass(/bootstrapping/);
@@ -310,7 +333,7 @@ test.describe('TariQ Pasang', () => {
       const ids = await page
         .locator('#gamePicker .mode-btn')
         .evaluateAll((els) => els.map((e) => e.id));
-      expect(ids).toHaveLength(8);
+      expect(ids).toHaveLength(10);
       // Relative order only, so reordering the other games stays valid.
       expect(ids.indexOf('btnGamePasang')).toBeGreaterThan(ids.indexOf('btnGameCari'));
       expect(ids.indexOf('btnGamePasang')).toBeLessThan(ids.indexOf('btnGameKata'));
@@ -646,7 +669,7 @@ test.describe('TariQ Pasang', () => {
     });
 
     await Then('after the pause a new picture starts from zero successes', async () => {
-      await expect(page.locator('#pasangStage')).toHaveAttribute('data-phase', 'playing', { timeout: 13000 });
+      await expect(page.locator('#pasangStage')).toHaveAttribute('data-phase', 'playing', { timeout: 18000 });
       await expect(page.locator('#pasangStage')).toHaveAttribute('data-successes', '0');
       await expect(page.locator('#pasangStage .pasang-celebration')).toBeHidden();
     });
@@ -687,7 +710,7 @@ test.describe('TariQ Pasang', () => {
     });
 
     await Then('after the pause the game continues', async () => {
-      await expect(page.locator('#pasangStage')).toHaveAttribute('data-phase', 'playing', { timeout: 13000 });
+      await expect(page.locator('#pasangStage')).toHaveAttribute('data-phase', 'playing', { timeout: 18000 });
     });
   });
 

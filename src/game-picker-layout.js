@@ -4,7 +4,12 @@
 // stylesheet formula can say "the largest square that fits". This works it
 // out instead: for every number of buttons per row, the biggest square that
 // fits both the width and the height; the arrangement with the largest
-// square wins.
+// square wins. Below PICKER_MIN_BUTTON the grid scrolls rather than
+// shrinking.
+
+// px — the smallest picker button a small finger can still tap. When the
+// buttons cannot all fit at this size, the grid scrolls instead of shrinking.
+export const PICKER_MIN_BUTTON = 60;
 
 //   count        number of visible buttons
 //   availWidth   inner width available to the button grid
@@ -14,9 +19,11 @@
 //   rowExtra     height every row needs in addition to the button itself
 //                (for example a bottom margin on the buttons)
 //   maxSize      the square is never bigger than this (the stylesheet default)
+//   minSize      the square is never smaller than this unless the width itself is narrower
 // Returns { size, perRow, rows }: the square size in px, how many buttons go
-// on a full row, and how many rows that makes.
-export function fitPickerButtonSize({ count, availWidth, availHeight, columnGap, rowGap, rowExtra, maxSize }) {
+// on a full row, and how many rows that makes. The result also carries
+// `overflows: true` when the buttons only fit by scrolling.
+export function fitPickerButtonSize({ count, availWidth, availHeight, columnGap, rowGap, rowExtra, maxSize, minSize = 1 }) {
   const n = Math.max(1, count);
   let best = null;
   let bestRagged = 0;
@@ -37,5 +44,12 @@ export function fitPickerButtonSize({ count, availWidth, availHeight, columnGap,
       bestRagged = ragged;
     }
   }
-  return best;
+  if (best.size >= minSize) return best;
+  // No arrangement reaches the floor: keep every button at least minSize and
+  // use the widest row that still fits the width, so the fewest rows have to
+  // scroll. The caller scrolls the grid when it sees `overflows`.
+  const floor = Math.max(1, Math.min(Math.floor(minSize), Math.floor(availWidth)));
+  let perRow = 1;
+  while (perRow < n && (perRow + 1) * floor + perRow * columnGap <= availWidth) perRow += 1;
+  return { size: floor, perRow, rows: Math.ceil(n / perRow), overflows: true };
 }

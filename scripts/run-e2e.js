@@ -1,7 +1,6 @@
 #!/usr/bin/env bun
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
-import { existsSync } from 'node:fs';
 import process from 'node:process';
 
 function findFreePort() {
@@ -69,13 +68,13 @@ async function main() {
 
   console.log(`[e2e] using port ${port}`);
 
-  if (!existsSync('dist')) {
-    console.log('[e2e] dist/ not found, running build first');
-    const buildCode = await runBuild();
-    if (buildCode !== 0) {
-      console.error('[e2e] build failed');
-      process.exit(buildCode);
-    }
+  // Always build first, so the tests run against the current source and never
+  // against a dist/ left over from an earlier build.
+  console.log('[e2e] building dist/ first');
+  const buildCode = await runBuild();
+  if (buildCode !== 0) {
+    console.error('[e2e] build failed');
+    process.exit(buildCode);
   }
 
   // Start the preview server ourselves so we hold the port and avoid races

@@ -6,7 +6,8 @@ const Then = test.step;
 
 const PICKER_IDS = [
   'btnGameBebas', 'btnGameTarget', 'btnGameCari', 'btnGamePasang',
-  'btnGameKata', 'btnGameLari', 'btnGameBalon', 'btnGameTembak',
+  'btnGameKata', 'btnGameLari', 'btnGameBalon', 'btnGameHitung', 'btnGameMusik',
+  'btnGameTembak',
 ];
 
 // Screens from a small phone to a desktop window.
@@ -36,7 +37,7 @@ async function expectPickerFits(page, width, height) {
     const r = el.getBoundingClientRect();
     return { id: el.id, x: r.left, y: r.top, right: r.right, bottom: r.bottom, w: r.width, h: r.height };
   }));
-  expect(boxes).toHaveLength(8);
+  expect(boxes).toHaveLength(10);
   for (const b of boxes) {
     expect(Math.abs(b.w - b.h), `${b.id} is as wide as it is tall`).toBeLessThan(0.01);
     expect(b.w, `${b.id} is big enough for a small finger`).toBeGreaterThanOrEqual(60);
@@ -71,6 +72,11 @@ async function expectPickerFits(page, width, height) {
   });
   expect(overlaps, 'nothing on the Game Picker overlaps').toEqual([]);
 
+  await expectFooterIsHittable(page);
+}
+
+// The login box and the Admin link must be reachable, whatever the buttons do.
+async function expectFooterIsHittable(page) {
   for (const selector of ['.admin-link', '#mainSyncUser', '#mainSyncPass']) {
     const hit = await page.locator(selector).evaluate((el) => {
       const r = el.getBoundingClientRect();
@@ -87,7 +93,7 @@ test.describe('Game Picker', () => {
       await openPicker(page);
     });
 
-    await Then('TepuQ Bebas and TepuQ Target are the first two of eight entries', async () => {
+    await Then('TepuQ Bebas and TepuQ Target are the first two of ten entries', async () => {
       const ids = await page.locator('#gamePicker .mode-btn').evaluateAll((els) => els.map((e) => e.id));
       expect(ids).toEqual(PICKER_IDS);
     });
@@ -116,10 +122,10 @@ test.describe('Game Picker', () => {
       await openPicker(page);
     });
 
-    await Then('only TepuQ Bebas is offered, next to the six other games', async () => {
+    await Then('only TepuQ Bebas is offered, next to the eight other games', async () => {
       await expect(page.locator('#btnGameBebas')).toBeVisible();
       await expect(page.locator('#btnGameTarget')).toHaveClass(/hidden/);
-      await expect(page.locator('#gamePicker .mode-btn:not(.hidden)')).toHaveCount(7);
+      await expect(page.locator('#gamePicker .mode-btn:not(.hidden)')).toHaveCount(9);
     });
 
     await Then('TepuQ Bebas starts straight away', async () => {
@@ -163,7 +169,7 @@ test.describe('Game Picker', () => {
   });
 
   for (const screen of SCREENS) {
-    test(`the eight buttons fit on a ${screen.width}x${screen.height} screen`, async ({ page }) => {
+    test(`the ten buttons fit on a ${screen.width}x${screen.height} screen`, async ({ page }) => {
       await Given(`the game is opened on a ${screen.width}x${screen.height} screen`, async () => {
         await page.setViewportSize(screen);
         await openPicker(page);
@@ -192,8 +198,54 @@ test.describe('Game Picker', () => {
         .not.toBe(uprightSize);
     });
 
-    await Then('the eight buttons fit the sideways screen', async () => {
+    await Then('the ten buttons fit the sideways screen', async () => {
       await expectPickerFits(page, 844, 390);
+    });
+  });
+
+  test('when the ten buttons cannot all fit, the grid scrolls instead of shrinking below a finger', async ({ page }) => {
+    await Given('the game is opened on a very short phone screen', async () => {
+      await page.setViewportSize({ width: 320, height: 420 });
+      await openPicker(page);
+    });
+
+    await Then('every button keeps at least 60px, and the grid scrolls', async () => {
+      await expect(page.locator('#gamePicker .mode-buttons')).toHaveClass(/mode-buttons--scroll/);
+      const grid = await page.locator('#gamePicker .mode-buttons').evaluate((el) => ({
+        scroll: el.scrollHeight, client: el.clientHeight,
+      }));
+      expect(grid.scroll).toBeGreaterThan(grid.client);
+      for (const id of PICKER_IDS) {
+        const box = await page.locator(`#${id}`).boundingBox();
+        expect(box.width, `${id} is big enough for a small finger`).toBeGreaterThanOrEqual(60);
+        // The pulse animation scales a button by up to 3%, so allow a hair.
+        expect(box.height, `${id} is as tall as it is wide`).toBeCloseTo(box.width, 0);
+      }
+    });
+
+    await Then('the part of the grid that waits below covers nothing', async () => {
+      await expectFooterIsHittable(page);
+    });
+
+    await When('the parent scrolls the grid down', async () => {
+      await page.mouse.move(160, 200);
+      await page.mouse.wheel(0, 400);
+      await expect
+        .poll(() => page.locator('#gamePicker .mode-buttons').evaluate((el) => el.scrollTop))
+        .toBeGreaterThan(0);
+    });
+
+    await Then('the last button is fully on screen and can be tapped', async () => {
+      const box = await page.locator('#btnGameTembak').boundingBox();
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height).toBeLessThanOrEqual(420);
+      const hit = await page.locator('#btnGameTembak').evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return !!at && (at === el || el.contains(at));
+      });
+      expect(hit, '#btnGameTembak can be hit at its centre').toBe(true);
+      await expectFooterIsHittable(page);
     });
   });
 });

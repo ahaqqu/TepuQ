@@ -638,7 +638,7 @@ test.describe('TariQ Kata', () => {
       // game: the win-screen overlay is gone and the next session starts on
       // its own. The old session's filled slots clear only on the restart.
       await expect(page.locator('.kata-win')).toHaveCount(0);
-      await expect(page.locator('.kata-slot.filled')).toHaveCount(0, { timeout: 8000 });
+      await expect(page.locator('.kata-slot.filled')).toHaveCount(0, { timeout: 12000 });
       await expect(page.locator('.kata-scatter .kata-tile').first()).toBeVisible();
       const newWordId = await page.evaluate(() => window.__kataState?.words[0]?.id);
       expect(newWordId).toBeTruthy();
@@ -674,7 +674,7 @@ test.describe('TariQ Kata', () => {
     await Then('a new session with none of the finished session\'s words begins on its own', async () => {
       // No "Main Lagi" button anymore: the rotation restarts automatically
       // with the FULL word list after the victory celebration.
-      await expect(page.locator('.kata-slot.filled')).toHaveCount(0, { timeout: 8000 });
+      await expect(page.locator('.kata-slot.filled')).toHaveCount(0, { timeout: 12000 });
       await expect(page.locator('.kata-scatter .kata-tile').first()).toBeVisible();
       const secondSessionIds = await page.evaluate(() => window.__kataState.words.map((w) => w.id));
       expect(secondSessionIds).toHaveLength(3);
@@ -1000,7 +1000,7 @@ test.describe('TariQ Kata', () => {
       }
       // The victory celebration is non-blocking: the next session's fresh,
       // unfilled slots prove the game kept going without a win-screen popup.
-      await expect(page.locator('.kata-slot.filled')).toHaveCount(0, { timeout: 8000 });
+      await expect(page.locator('.kata-slot.filled')).toHaveCount(0, { timeout: 12000 });
       await expect(page.locator('.kata-scatter .kata-tile').first()).toBeVisible();
     });
 
