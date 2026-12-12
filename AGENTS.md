@@ -147,7 +147,8 @@ TepuQ/
 ├── docs/
 │   ├── architecture.md     # architecture, tech stack, structure, sync mechanism
 │   ├── adr/                # Architecture Decision Records (0001-0018)
-│   └── assets-sources.md   # starter media provenance + licenses
+│   ├── assets-sources.md   # starter media provenance + licenses
+│   └── research/           # research notes behind new games (toddler-learning-games.md: findings, sources, five designs)
 ├── AGENTS.md               # this file
 ├── CONTEXT.md              # domain glossary (English)
 ├── package.json            # Bun scripts
