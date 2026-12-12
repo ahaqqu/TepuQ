@@ -13,7 +13,10 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
+  // The suite is heavy (WebGL, confetti, rising balloons). Playwright's default
+  // of half the cores starves long tests on a busy machine until they time out,
+  // so locally two workers run it; --workers=N overrides that.
+  workers: process.env.CI ? 1 : 2,
   reporter: 'list',
   use: {
     baseURL: E2E_BASE_URL,

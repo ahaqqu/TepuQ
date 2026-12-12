@@ -235,7 +235,7 @@ test.describe('TepuQ Gambar — Target mode', () => {
     await Then('a new card appears after the pause finishes', async () => {
       await expect.poll(
         async () => page.locator('.card-pop.target-card img').isVisible(),
-        { timeout: 13000 }
+        { timeout: 18000 }
       ).toBe(true);
     });
   });
@@ -329,7 +329,7 @@ test.describe('TepuQ Gambar — Target mode', () => {
     await Then('a new card appears and the congratulation TTS is personalized with the username', async () => {
       await expect.poll(
         async () => page.locator('.card-pop.target-card img').isVisible(),
-        { timeout: 13000 }
+        { timeout: 18000 }
       ).toBe(true);
       await expect.poll(
         () => page.evaluate(() => window.__spoken.some((t) => /Selamat anak.*kamu hebat/.test(t))),

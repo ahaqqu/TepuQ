@@ -15,8 +15,13 @@ async function resetAllData(page) {
   await page.locator('#editorTabs .tab[data-editortab="settings"]').click({ force: true });
   await expect(page.locator('#btnResetAll')).toBeVisible();
   page.once('dialog', (dialog) => dialog.accept());
-  await page.locator('#btnResetAll').click({ force: true });
-  await page.waitForURL('/?mode=admin');
+  // "Reset Semua" reloads the page once the database is reset. The URL does not
+  // change, so wait for that reload itself; waiting for the URL returns at once
+  // and the next step then races the app's own reload.
+  await Promise.all([
+    page.waitForEvent('load'),
+    page.locator('#btnResetAll').click({ force: true }),
+  ]);
   await expect(page.locator('#objectList .object-item')).toHaveCount(17);
   // Wait for bootstrap to finish so the admin UI is actually interactive.
   await expect(page.locator('html')).not.toHaveClass(/bootstrapping/);

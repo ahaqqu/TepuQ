@@ -42,13 +42,15 @@ function stubSpeech(fireOnEnd) {
   };
 }
 
+const BOOTED = { timeout: 20000 }; // Fresh contexts seed IndexedDB while other workers load
+
 // Open TepuQ Balon from the Game Picker. Does NOT wait for balloons, so the
 // empty-state test can reuse it.
 async function openBalon(page) {
   await page.goto('/');
   await page.evaluate(() => { sessionStorage.clear(); });
   await page.goto('/');
-  await expect(page.locator('html')).not.toHaveClass(/bootstrapping/);
+  await expect(page.locator('html')).not.toHaveClass(/bootstrapping/, BOOTED);
   await expect(page.locator('#gamePicker')).toBeVisible();
   await page.locator('#btnGameBalon').click({ force: true });
   await expect(page.locator('#balonStage')).toBeVisible();
@@ -77,28 +79,148 @@ async function tapBalloon(page, id) {
   }, id);
 }
 
-// Wait until the game is back to playing (the small celebration is over).
+// A balloon pops the moment a finger reaches it (touch-down, a slide over it,
+// or a balloon rising under a resting finger), and a pop never pauses the
+// game. See src/balon-game/renderer.js.
+
+// Wait until the game is playing (a normal pop never leaves this phase; only
+// the milestone celebration does).
 async function waitForPlaying(page, timeout = 6000) {
   await expect.poll(() => page.evaluate(() => window.__balonState?.phase), { timeout }).toBe('playing');
   await expect(page.locator('#balonStage')).toHaveAttribute('data-phase', 'playing');
 }
 
-// Wait until one balloon has drifted into the screen, so a real touch can
-// reach it. Returns the point to tap.
-async function balloonInViewPoint(page) {
-  await expect.poll(async () => {
-    const box = await page.locator('#balonStage .balon').first().boundingBox();
-    if (!box) return false;
-    return box.y > 0 && box.y + box.height < page.viewportSize().height;
-  }, { timeout: 20000 }).toBe(true);
-  const box = await page.locator('#balonStage .balon').first().boundingBox();
-  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+// A point on a balloon that is the only balloon under that point, so one
+// touch there pops exactly one. Balloons drift, so it is read at the last
+// moment. Null until such a balloon is fully on screen.
+async function pointOnOneBalloon(page) {
+  return page.evaluate(() => {
+    const h = window.innerHeight;
+    for (const el of document.querySelectorAll('#balonStage .balon')) {
+      const r = el.getBoundingClientRect();
+      const x = r.left + r.width / 2;
+      const y = r.top + r.height / 2;
+      if (r.top <= 0 || r.bottom >= h) continue;
+      const under = document.elementsFromPoint(x, y).filter((n) => n.classList.contains('balon'));
+      if (under.length === 1 && under[0] === el) return { x, y };
+    }
+    return null;
+  });
+}
+
+// How many balloons have popped so far (shown on the stage).
+async function popCount(page) {
+  return Number(await page.locator('#balonStage').getAttribute('data-pops'));
+}
+
+// The centre of the part of the nearest whole balloon that is on screen
+// (null when no whole balloon shows a reasonable patch). Balloons drift, so
+// this is read right before a pointer moves.
+function nearestBalloonTo(page, x, y) {
+  return page.evaluate(([px, py]) => {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    let best = null;
+    for (const el of document.querySelectorAll('#balonStage .balon:not(.balon--pop)')) {
+      const r = el.getBoundingClientRect();
+      const left = Math.max(r.left, 4);
+      const right = Math.min(r.right, w - 4);
+      const top = Math.max(r.top, 4);
+      const bottom = Math.min(r.bottom, h - 4);
+      if (right - left < 60 || bottom - top < 60) continue;
+      const c = { x: (left + right) / 2, y: (top + bottom) / 2 };
+      // The top-left corner is the parent's long-press exit (kiosk mode), not
+      // sky: aim below it.
+      if (c.x < 110 && c.y < 110) {
+        if (bottom < 150) continue;
+        c.y = 110 + (bottom - 110) / 2;
+      }
+      const d = Math.hypot(c.x - px, c.y - py);
+      if (!best || d < best.d) best = { x: c.x, y: c.y, d };
+    }
+    return best;
+  }, [x, y]);
+}
+
+// A finger (or the held mouse button) that is already on the screen slides to
+// the nearest balloon again and again, until `n` balloons have popped.
+// Balloons rise while the pointer moves, so it only ever covers half the
+// remaining distance per step and re-reads where the balloon is. Returns the
+// pop count.
+async function dragAcrossBalloons(page, moveTo, start, n) {
+  let pos = start;
+  for (let tries = 0; tries < 150 && (await popCount(page)) < n; tries += 1) {
+    let target = await nearestBalloonTo(page, pos.x, pos.y);
+    if (!target) {
+      // Nothing whole is on screen right now: balloons rise in from the
+      // bottom edge, and a replacement only starts 0.6 s after a pop.
+      await expect.poll(() => nearestBalloonTo(page, pos.x, pos.y), { timeout: 15000 }).not.toBeNull();
+      target = await nearestBalloonTo(page, pos.x, pos.y);
+    }
+    pos = { x: pos.x + (target.x - pos.x) / 2, y: pos.y + (target.y - pos.y) / 2 };
+    await moveTo(pos.x, pos.y);
+  }
+  return popCount(page);
+}
+
+// Wait until a balloon has risen far enough to be a clear touch target.
+async function waitForBalloonsInView(page) {
+  const { width, height } = page.viewportSize();
+  await expect.poll(() => nearestBalloonTo(page, width / 2, height / 2), { timeout: 20000 }).not.toBeNull();
+}
+
+// An empty patch of sky just above a rising balloon: empty now, and the
+// balloon rises into it within a few seconds. Null until a balloon is far
+// enough up for that patch to be on screen.
+async function skyAboveRisingBalloon(page) {
+  return page.evaluate(() => {
+    for (const el of document.querySelectorAll('#balonStage .balon')) {
+      const r = el.getBoundingClientRect();
+      const p = { x: r.left + r.width / 2, y: r.top - 180 };
+      if (r.top > 400 && document.elementFromPoint(p.x, p.y)?.classList.contains('balon-sky')) return p;
+    }
+    return null;
+  });
+}
+
+// True once a balloon has risen past a point (its bottom edge is above it,
+// and not so far above that it could be another, older balloon).
+function balloonPassed(page, point) {
+  return page.evaluate(({ x, y }) => [...document.querySelectorAll('#balonStage .balon')].some((el) => {
+    const r = el.getBoundingClientRect();
+    return r.left <= x && x <= r.right && r.bottom < y && r.bottom > y - 500;
+  }), point);
+}
+
+// An empty patch of sky low on the screen, where no balloon is right now.
+async function emptySkyPoint(page) {
+  return page.evaluate(() => {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    for (let y = h - 60; y > h / 2; y -= 12) {
+      for (let x = w / 2; x < w - 20; x += 12) {
+        if (document.elementFromPoint(x, y)?.classList.contains('balon-sky')) return { x, y };
+      }
+    }
+    return { x: 10, y: h / 2 };
+  });
+}
+
+// TepuQ Balon plays in kiosk mode (src/kiosk-mode.js): there is no menu
+// button, the parent holds the top-left corner down to leave.
+async function longPressCorner(page) {
+  const box = await page.locator('#backTrigger').boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  // The hold lasts 1.5 s; the Game Picker appearing is what proves it ended.
+  await expect(page.locator('#gamePicker')).toBeVisible({ timeout: 4000 });
+  await page.mouse.up();
 }
 
 // Change the "how many balloons float at once" parent setting.
 async function setBalonCount(page, n) {
   await page.goto('/?mode=admin');
-  await expect(page.locator('html')).not.toHaveClass(/bootstrapping/);
+  await expect(page.locator('html')).not.toHaveClass(/bootstrapping/, BOOTED);
   await page.locator('#editorTabs .tab[data-editortab="balon-settings"]').click({ force: true });
   await page.locator('#setBalonCount').selectOption(String(n));
   await page.locator('#btnSaveBalonSettings').click({ force: true });
@@ -108,7 +230,7 @@ async function setBalonCount(page, n) {
 // Change the "how fast balloons rise" parent setting.
 async function setBalonSpeed(page, speed) {
   await page.goto('/?mode=admin');
-  await expect(page.locator('html')).not.toHaveClass(/bootstrapping/);
+  await expect(page.locator('html')).not.toHaveClass(/bootstrapping/, BOOTED);
   await page.locator('#editorTabs .tab[data-editortab="balon-settings"]').click({ force: true });
   await page.locator('#setBalonSpeed').selectOption(speed);
   await page.locator('#btnSaveBalonSettings').click({ force: true });
@@ -118,7 +240,7 @@ async function setBalonSpeed(page, speed) {
 // Change the "celebrate every X-th pop" parent setting.
 async function setCelebrateEvery(page, n) {
   await page.goto('/?mode=admin');
-  await expect(page.locator('html')).not.toHaveClass(/bootstrapping/);
+  await expect(page.locator('html')).not.toHaveClass(/bootstrapping/, BOOTED);
   await page.locator('#editorTabs .tab[data-editortab="balon-settings"]').click({ force: true });
   await page.locator('#setBalonCelebrateEvery').fill(String(n));
   await page.locator('#btnSaveBalonSettings').click({ force: true });
@@ -164,7 +286,7 @@ async function mockLogin(page) {
 // Log in as Qila through the main-page sync form.
 async function loginAsQila(page) {
   await page.goto('/');
-  await expect(page.locator('html')).not.toHaveClass(/bootstrapping/);
+  await expect(page.locator('html')).not.toHaveClass(/bootstrapping/, BOOTED);
   await page.locator('#mainSyncUser').fill('Qila');
   await page.locator('#mainSyncPass').fill('rahasia');
   await page.locator('#mainSyncForm button[type="submit"]').click({ force: true });
@@ -175,7 +297,7 @@ test.describe('TepuQ Balon', () => {
   test('the Game Picker lists TepuQ Balon after TepuQ Lari and before TepuQ Tembak', async ({ page }) => {
     await Given('the game is opened', async () => {
       await page.goto('/');
-      await expect(page.locator('html')).not.toHaveClass(/bootstrapping/);
+      await expect(page.locator('html')).not.toHaveClass(/bootstrapping/, BOOTED);
     });
 
     await Then('TepuQ Balon sits after TepuQ Lari and before TepuQ Tembak', async () => {
@@ -242,8 +364,8 @@ test.describe('TepuQ Balon', () => {
       await tapBalloon(page, poppedId);
     });
 
-    await Then('the tap counts as a pop and the small celebration plays', async () => {
-      await expect(page.locator('#balonStage')).toHaveAttribute('data-phase', 'celebrating');
+    await Then('the tap counts as a pop and the small celebration plays without pausing the game', async () => {
+      await expect(page.locator('#balonStage')).toHaveAttribute('data-phase', 'playing');
       await expect(page.locator('#balonStage')).toHaveAttribute('data-pops', '1');
       await expect.poll(
         () => page.evaluate(() => window.__plays.some((p) => p.includes('success-chime.mp3'))),
@@ -370,19 +492,90 @@ test.describe('TepuQ Balon', () => {
     });
   });
 
-  test('the back button returns to the Game Picker', async ({ page }) => {
+  test('there is no menu button: the long-press corner clears the game and returns to the Game Picker at "/"', async ({ page }) => {
     await Given('TepuQ Balon is opened', async () => {
       await openBalon(page);
       await expect(page.locator('#balonStage .balon')).toHaveCount(5);
     });
 
-    await When('the child taps the back button', async () => {
-      await page.locator('#balonStage .balon-back-btn').click({ force: true });
+    await Then('the game shows no menu button', async () => {
+      await expect(page.locator('#balonStage button', { hasText: /Menu/ })).toHaveCount(0);
     });
 
-    await Then('the Game Picker is visible and the TepuQ Balon stage is hidden', async () => {
+    await When('the parent holds the top-left corner down', async () => {
+      await longPressCorner(page);
+    });
+
+    await Then('the Game Picker is visible, the stage is cleared and the URL is "/"', async () => {
       await expect(page.locator('#gamePicker')).toBeVisible();
       await expect(page.locator('#balonStage')).toHaveClass(/hidden/);
+      await expect(page.locator('#balonStage .balon')).toHaveCount(0);
+      expect(await page.evaluate(() => window.__balonState)).toBeNull();
+      await expect(page).toHaveURL(/\/$/);
+    });
+
+    await Then('TepuQ Balon starts again from the beginning', async () => {
+      await page.locator('#btnGameBalon').click({ force: true });
+      await expect(page.locator('#balonStage .balon')).toHaveCount(5);
+      expect(await page.evaluate(() => window.__balonState.pops)).toBe(0);
+    });
+  });
+
+  test('a pop never pauses the game, so the next balloon pops straight away', async ({ page }) => {
+    await Given('TepuQ Balon is opened', async () => {
+      await openBalon(page);
+      await expect(page.locator('#balonStage .balon')).toHaveCount(5);
+    });
+
+    await When('the child pops two balloons one after the other without waiting', async () => {
+      let ids = await balloonIds(page);
+      await tapBalloon(page, ids[0]);
+      ids = await balloonIds(page);
+      await tapBalloon(page, ids[0]);
+    });
+
+    await Then('both pops count and the game never left the playing phase', async () => {
+      await expect(page.locator('#balonStage')).toHaveAttribute('data-pops', '2');
+      await expect(page.locator('#balonStage')).toHaveAttribute('data-phase', 'playing');
+    });
+
+    await Then('two fresh balloons rise to fill the sky again', async () => {
+      await expect(page.locator('#balonStage .balon:not(.balon--pop)')).toHaveCount(5, { timeout: 5000 });
+      expect(await page.evaluate(() => window.__balonState.balloons.length)).toBe(5);
+    });
+  });
+
+  test('the mouse pops on the press itself, and sliding with the button held pops the next balloons', async ({ page }) => {
+    let pos = null;
+    let popped = 0;
+
+    await Given('TepuQ Balon is opened', async () => {
+      await openBalon(page);
+      await expect(page.locator('#balonStage .balon')).toHaveCount(5);
+      await waitForBalloonsInView(page);
+    });
+
+    await When('the pointer is pressed on a balloon and stays down', async () => {
+      await expect.poll(async () => (await pointOnOneBalloon(page)) !== null, { timeout: 20000 }).toBe(true);
+      pos = await pointOnOneBalloon(page);
+      await page.mouse.move(pos.x, pos.y);
+      await page.mouse.down();
+    });
+
+    await Then('a balloon pops on the press itself, before the button is released', async () => {
+      // At least one: a pointer that stays down also pops the next balloon
+      // that rises under it.
+      await expect.poll(() => popCount(page)).toBeGreaterThanOrEqual(1);
+    });
+
+    await When('the pointer slides on with the button held', async () => {
+      const moveTo = (x, y) => page.mouse.move(x, y, { steps: 3 });
+      popped = await dragAcrossBalloons(page, moveTo, pos, 3);
+      await page.mouse.up();
+    });
+
+    await Then('several balloons popped from one press', async () => {
+      expect(popped).toBeGreaterThanOrEqual(3);
     });
   });
 
@@ -418,7 +611,7 @@ test.describe('TepuQ Balon', () => {
 
     await When('the parent resets TepuQ Balon settings to the defaults', async () => {
       await page.goto('/?mode=admin');
-      await expect(page.locator('html')).not.toHaveClass(/bootstrapping/);
+      await expect(page.locator('html')).not.toHaveClass(/bootstrapping/, BOOTED);
       await page.locator('#editorTabs .tab[data-editortab="balon-settings"]').click({ force: true });
       await page.locator('#btnResetBalonSettings').click({ force: true });
       await expect(page.locator('text=Pengaturan TepuQ Balon direset')).toBeVisible();
@@ -458,10 +651,10 @@ test.describe('TepuQ Balon', () => {
     });
   });
 
-  test('with no active photo the game shows the empty state and the back button still works', async ({ page }) => {
+  test('with no active photo the game shows the empty state, the note keeps the keyboard free and the corner still works', async ({ page }) => {
     await Given('every object is switched off', async () => {
       await page.goto('/');
-      await expect(page.locator('html')).not.toHaveClass(/bootstrapping/);
+      await expect(page.locator('html')).not.toHaveClass(/bootstrapping/, BOOTED);
       await page.evaluate(() => new Promise((resolve, reject) => {
         const req = indexedDB.open('tepuq_db');
         req.onsuccess = () => {
@@ -488,12 +681,21 @@ test.describe('TepuQ Balon', () => {
       await expect(page.locator('#balonStage .balon')).toHaveCount(0);
     });
 
-    await When('the child taps the back button', async () => {
-      await page.locator('#balonStage .balon-back-btn').click({ force: true });
+    await When('the parent presses Tab on the note', async () => {
+      await page.keyboard.press('Tab');
+    });
+
+    await Then('the keyboard is not blocked while nothing is playing', async () => {
+      await expect(page.locator('#toast')).not.toHaveClass(/show/);
+    });
+
+    await When('the parent holds the top-left corner down', async () => {
+      await longPressCorner(page);
     });
 
     await Then('the Game Picker is visible again', async () => {
       await expect(page.locator('#gamePicker')).toBeVisible();
+      await expect(page.locator('#balonStage')).toHaveClass(/hidden/);
     });
   });
 });
@@ -512,12 +714,142 @@ test.describe('TepuQ Balon on a phone', () => {
     });
 
     await When('a balloon drifts into reach and the child touches it', async () => {
-      const point = await balloonInViewPoint(page);
-      await page.touchscreen.tap(point.x, point.y);
+      await expect.poll(async () => (await pointOnOneBalloon(page)) !== null, { timeout: 20000 }).toBe(true);
+      const { x, y } = await pointOnOneBalloon(page);
+      await page.touchscreen.tap(x, y);
     });
 
     await Then('the touch counts as a pop', async () => {
       await expect(page.locator('#balonStage')).toHaveAttribute('data-pops', '1');
+    });
+  });
+
+  // A real finger that stays down (page.touchscreen can only tap).
+  async function touchClient(page) {
+    return page.context().newCDPSession(page);
+  }
+
+  test('a balloon pops the moment a finger touches it, not when the finger lifts', async ({ page }) => {
+    let client = null;
+    let popped = 0;
+    let spot = null;
+
+    await Given('TepuQ Balon is opened on a phone-sized touchscreen', async () => {
+      await openBalon(page);
+      await expect(page.locator('#balonStage .balon')).toHaveCount(5);
+      client = await touchClient(page);
+    });
+
+    await When('a finger lands on a balloon and stays down', async () => {
+      await expect.poll(async () => (await pointOnOneBalloon(page)) !== null, { timeout: 20000 }).toBe(true);
+      spot = await pointOnOneBalloon(page);
+      await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [spot] });
+    });
+
+    await Then('a balloon pops while the finger is still down, and play goes on', async () => {
+      // At least one: a finger that stays down also pops the next balloon
+      // that rises under it.
+      await expect.poll(() => popCount(page)).toBeGreaterThanOrEqual(1);
+      await expect(page.locator('#balonStage')).toHaveAttribute('data-phase', 'playing');
+    });
+
+    await When('the finger lifts', async () => {
+      await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      popped = await popCount(page);
+    });
+
+    await Then('the lifted finger is forgotten: nothing else pops where it was', async () => {
+      await expect(page.locator('#balonStage')).toHaveAttribute('data-pops', String(popped));
+      await expect
+        .poll(() => page.evaluate(({ x, y }) => [...document.querySelectorAll('#balonStage .balon')].some((el) => {
+          const r = el.getBoundingClientRect();
+          return r.left <= x && x <= r.right && r.top <= y && y <= r.bottom;
+        }), spot), { timeout: 20000 })
+        .toBe(true); // another balloon is under the spot where the finger was
+      await expect(page.locator('#balonStage')).toHaveAttribute('data-pops', String(popped));
+    });
+  });
+
+  test('a finger that touched empty sky and lifted pops nothing when a balloon rises past that spot', async ({ page }) => {
+    let client = null;
+    let spot = null;
+
+    await Given('TepuQ Balon is opened on a phone-sized touchscreen', async () => {
+      await openBalon(page);
+      await expect(page.locator('#balonStage .balon')).toHaveCount(5);
+      client = await touchClient(page);
+    });
+
+    await When('the child briefly touches an empty patch of sky above a rising balloon', async () => {
+      await expect.poll(async () => (await skyAboveRisingBalloon(page)) !== null, { timeout: 20000 }).toBe(true);
+      spot = await skyAboveRisingBalloon(page);
+      await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [spot] });
+      await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    });
+
+    await Then('the balloon rises past that spot without popping', async () => {
+      await expect.poll(() => balloonPassed(page, spot), { timeout: 20000 }).toBe(true);
+      await expect(page.locator('#balonStage')).toHaveAttribute('data-pops', '0');
+    });
+  });
+
+  test('a finger that slides across the sky pops every balloon it reaches', async ({ page }) => {
+    let client = null;
+    let popped = 0;
+
+    await Given('TepuQ Balon is opened on a phone-sized touchscreen', async () => {
+      await openBalon(page);
+      await expect(page.locator('#balonStage .balon')).toHaveCount(5);
+      await waitForBalloonsInView(page);
+      client = await touchClient(page);
+    });
+
+    await When('the child touches an empty patch of sky and slides the finger over the balloons', async () => {
+      const start = await emptySkyPoint(page);
+      await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] });
+      const moveTo = (x, y) => client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
+      popped = await dragAcrossBalloons(page, moveTo, start, 3);
+      await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    });
+
+    await Then('at least three balloons popped from that one touch', async () => {
+      // The fifth pop would be the milestone (the default "celebrate every"),
+      // so the slide stops at three.
+      expect(popped).toBeGreaterThanOrEqual(3);
+      await expect(page.locator('#balonStage')).toHaveAttribute('data-pops', String(popped));
+    });
+  });
+
+  test('a finger that rests on the sky pops the next balloon that rises into it', async ({ page }) => {
+    let client = null;
+
+    await Given('TepuQ Balon is opened on a phone-sized touchscreen', async () => {
+      await openBalon(page);
+      await expect(page.locator('#balonStage .balon')).toHaveCount(5);
+      client = await touchClient(page);
+    });
+
+    await When('the child rests a finger just above a rising balloon', async () => {
+      // That patch of sky is empty now; the balloon reaches it in a moment.
+      const rest = await page.evaluate(() => {
+        for (const el of document.querySelectorAll('#balonStage .balon')) {
+          const r = el.getBoundingClientRect();
+          const p = { x: r.left + r.width / 2, y: r.top - 180 };
+          if (r.top > 400 && document.elementFromPoint(p.x, p.y)?.classList.contains('balon-sky')) return p;
+        }
+        return null;
+      });
+      expect(rest).not.toBeNull();
+      await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [rest] });
+    });
+
+    await Then('nothing pops at once', async () => {
+      await expect(page.locator('#balonStage')).toHaveAttribute('data-pops', '0');
+    });
+
+    await Then('the balloon pops by itself when it rises under the finger', async () => {
+      await expect(page.locator('#balonStage')).toHaveAttribute('data-pops', '1', { timeout: 15000 });
+      await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     });
   });
 });

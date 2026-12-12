@@ -232,9 +232,11 @@ html, body {
   100% { transform: scale(1) rotate(0deg); }
 }
 
-/* The long-press corner sits above the Game Picker (z-index 10), so it must
-   not take taps while nobody listens to it. TepuQ Gambar's input binding adds
-   .armed for the time it listens (input.js, bindBackTrigger). */
+/* The long-press corner that leaves a game in kiosk mode (src/kiosk-mode.js):
+   the only way out besides Escape, so no game in that mode draws a menu
+   button. It sits above the Game Picker (z-index 10), so it must not take
+   taps while no game listens: enterKioskMode() adds .armed for the time it
+   does. A game in kiosk mode keeps its stage below this z-index. */
 #backTrigger {
   position: absolute;
   top: 0;

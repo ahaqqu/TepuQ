@@ -1,8 +1,14 @@
 // TepuQ Balon game loop: wires game-state, renderer, and speech into the
-// balloon-pop flow (balloons drift up -> toddler taps one -> it pops with
-// confetti and the photo's name -> a replacement spawns, with a bigger
-// milestone every N pops). There is no wrong answer: every tap on a balloon
-// succeeds, and a balloon that drifts past the top edge is quietly replaced.
+// balloon-pop flow (balloons drift up -> a balloon pops the moment a finger
+// reaches it, with confetti and the photo's name -> a replacement spawns,
+// with a bigger milestone every N pops). There is no wrong answer: every
+// touch on a balloon succeeds — on touch-down, when a finger slides onto it,
+// and when it rises under a resting finger (src/balon-game/renderer.js). A
+// pop never pauses the game, so one drag pops several; a balloon that drifts
+// past the top edge is quietly replaced.
+// The game plays in kiosk mode (src/kiosk-mode.js), the same as TepuQ Bebas
+// and TepuQ Target: there is no menu button, only the long-press corner and
+// Escape, and it plays full screen.
 // Exposes initBalon()/destroyBalon() to the app router (src/game-picker.js),
 // mirroring src/cari-game/index.js.
 
@@ -13,8 +19,9 @@ import {
 import {
   initBalonRenderer, clearBalonStage, spawnBalloonElement, popBalloonElement,
   removeBalloonElement, setPhase, showMilestone, setMilestoneText, hideMilestone,
-  showEmptyState,
+  showEmptyState, clearBalloons as clearBalloonElements,
 } from './renderer.js';
+import { enterKioskMode, goKioskFullscreen, leaveKioskMode } from '../kiosk-mode.js';
 import {
   speakOrPlay, speak, stopSpeech, playSuccessChime, playVictoryChime,
 } from '../speech.js';
@@ -23,7 +30,6 @@ import { fetchCurrentUser } from '../sync-client.js';
 
 export const INVITE_TEXT = 'Pecahkan balonnya!'; // spoken once when the game starts
 export const RESPAWN_DELAY_MS = 600;      // a popped/escaped balloon is replaced after this
-export const NEXT_ROUND_MS = 2000;        // a pop shows its small celebration for this long
 export const NAME_AGAIN_MS = 600;         // the photo's name is said this long after the chime
 export const MILESTONE_SPEAK_MS = 1600;   // the congratulation starts this far into the milestone
 export const MILESTONE_PAUSE_MS = 10000;  // the milestone lasts this long, the same as TepuQ Cari's
@@ -69,7 +75,13 @@ export function initBalon(objects, settings, gambarSpeechSettings) {
   initBalonRenderer(document.getElementById('balonStage'), {
     onBalloonTap: handleBalloonTap,
     onBalloonEscaped: handleBalloonEscaped,
-    onBackToMenu: backToMenu,
+  });
+  // Kiosk mode: no menu button, so a small finger cannot leave by accident —
+  // only the long-press corner and Escape let the player out (the same as
+  // TepuQ Bebas and TepuQ Target). They work on the empty state below too.
+  enterKioskMode({
+    onBack: backToMenu,
+    isEmpty: () => !!document.querySelector('#balonStage .balon-empty'),
   });
 
   if (state.pool.length < MIN_BALLOONS) {
@@ -78,6 +90,10 @@ export function initBalon(objects, settings, gambarSpeechSettings) {
     showEmptyState();
     return;
   }
+
+  // Play full screen like TepuQ Bebas (same "Layar Penuh" setting), so the
+  // browser's address bar and tabs are out of a small finger's reach.
+  if (speechSettings.fullscreen !== false) goKioskFullscreen();
   startPlaying({ speakInvite: true });
 }
 
@@ -99,14 +115,6 @@ function startPlaying({ speakInvite = false } = {}) {
     index += 1;
   }
   if (speakInvite) speak(INVITE_TEXT, speechSettings);
-}
-
-// Keep the sky full once play resumes (a balloon was popped or drifted away).
-function resumePlaying() {
-  if (destroyed) return;
-  state.phase = 'playing';
-  setPhase('playing', state.pops);
-  topUpBalloons();
 }
 
 function topUpBalloons() {
@@ -155,14 +163,16 @@ function tapPoint(event, el) {
   return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
 }
 
-// Every pop that is not a milestone: quick confetti + chime, the photo's
-// name, then play resumes with a fresh balloon.
+// Every pop that is not the milestone: confetti from the touch and the chime
+// at once, the photo's name, and a replacement rises shortly after. Play is
+// never paused, so a finger can pop one balloon after another.
 function celebrateSmall(point, obj) {
-  setPhase('celebrating', state.pops);
+  // Play is not paused, so only the pop count on the stage changes.
+  setPhase('playing', state.pops);
   try { fireConfetti(point.x, point.y); } catch {}
   playSuccessChime();
   sayName(obj);
-  later(NEXT_ROUND_MS, resumePlaying);
+  later(RESPAWN_DELAY_MS, topUpBalloons);
 }
 
 // Say the popped photo's name (parent recording if there is one, otherwise
@@ -183,6 +193,11 @@ function celebrateMilestone(point, obj) {
   milestoneUser = null;
   setPhase('milestone', state.pops);
   clearBalloons(state);
+  // The sky is hidden for the celebration, so take its balloons off the
+  // screen too. Left there, the ones still rising would outlive the pause
+  // and float among the fresh ones, and a balloon that is no longer in the
+  // game's state cannot be popped.
+  clearBalloonElements();
   showMilestone('Kamu hebat!');
   try { fireConfetti(point.x, point.y); } catch {}
   // Two full-screen follow-up waves.
@@ -213,16 +228,21 @@ function celebrateMilestone(point, obj) {
 
 export function destroyBalon() {
   destroyed = true;
+  leaveKioskMode();
   clearTimers();
   stopSpeech();
   clearBalonStage();
   window.__balonState = null;
 }
 
-// Return to the Game Picker (called by the in-game back button). We dispatch a
-// custom event instead of importing showGamePicker directly, to avoid a
-// circular import (game-picker.js imports initBalon from this module).
+// Return to the Game Picker. Kiosk mode calls this from the long-press corner,
+// the Escape key and the "left full screen" watch, and two of them can land
+// for one exit (the corner leaves full screen first), so the `destroyed` flag
+// keeps it to one teardown and one event. We dispatch a custom event instead
+// of importing showGamePicker directly, to avoid a circular import
+// (game-picker.js imports initBalon from this module).
 function backToMenu() {
+  if (destroyed) return;
   destroyBalon();
   window.dispatchEvent(new CustomEvent('tepuq:balon-back-to-menu'));
 }

@@ -78,6 +78,8 @@ test.describe('Game URLs', () => {
       ['/tepuq/kata', '#kataStage', true],
       ['/tepuq/pasang', '#pasangStage', true],
       ['/tepuq/balon', '#balonStage', true],
+      ['/tepuq/hitung', '#hitungStage', true],
+      ['/tepuq/musik', '#musikStage', false], // a xylophone: no photos
       ['/tepuq/lari', '#lariStage', false], // 3D canvas, no <img> photos
     ];
 

@@ -1,9 +1,10 @@
 // Pure game state for TepuQ Balon (balloon pop): which objects can play,
-// how balloons spawn and rise, how taps pop them, and when the milestone
+// how balloons spawn and rise, how touches pop them, and when the milestone
 // celebration fires. Kept side-effect-free (no DOM) so it can be unit tested
 // directly; the game loop in index.js owns timers, speech and rendering.
-// There is no wrong answer here — every tap pops, so the only decision the
-// pure module makes about a tap is popped vs ignored (while celebrating).
+// There is no wrong answer here — every touch pops, so the only decision the
+// pure module makes about a touch is popped vs ignored (while the milestone
+// celebration plays).
 
 import { BALON_DEFAULT_SETTINGS } from '../config.js';
 
@@ -48,7 +49,7 @@ export function riseDurationMs(speed) {
 
 export function createBalonState(pool, settings) {
   return {
-    phase: 'loading', // 'loading' | 'playing' | 'celebrating' | 'milestone' | 'empty'
+    phase: 'loading', // 'loading' | 'playing' | 'milestone' | 'empty'
     pool,
     settings: {
       balloons: effectiveBalloonCount(settings, pool.length),
@@ -97,16 +98,17 @@ export function clearBalloons(state) {
   state.balloons = [];
 }
 
-// A tap on a balloon. Returns 'popped' or 'ignored' (while a celebration is
-// playing there is nothing to pop). Every celebrateEvery-th pop asks for the
-// milestone celebration instead of the small one.
+// A touch on a balloon. Returns 'popped' or 'ignored' (there is nothing to pop
+// while the milestone celebration plays). A pop never pauses the game, so the
+// next balloon can pop straight away and one drag pops several. Every
+// celebrateEvery-th pop asks for the milestone celebration.
 export function popBalloon(state, balloonId) {
   if (state.phase !== 'playing') return 'ignored';
   const balloon = state.balloons.find((b) => b.id === balloonId);
   if (!balloon) return 'ignored';
   state.balloons = state.balloons.filter((b) => b.id !== balloonId);
   state.pops += 1;
-  state.phase = state.pops >= state.settings.celebrateEvery ? 'milestone' : 'celebrating';
+  if (state.pops >= state.settings.celebrateEvery) state.phase = 'milestone';
   return 'popped';
 }
 
