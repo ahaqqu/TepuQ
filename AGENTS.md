@@ -12,7 +12,7 @@ TepuQ & TariQ is a fun and simple browser game for toddlers (15+ months) and the
 - **Some games are hard to leave on purpose (kiosk mode)** — TepuQ Bebas, TepuQ Target and TepuQ Balon play in kiosk mode (`src/kiosk-mode.js`, ADR 0018): there is no menu button, only the 1.5 s long-press corner and the Escape key let the player out, browser shortcut keys are blocked, closing or refreshing asks first, and the game plays full screen. Every game that has this mode uses that one module, so the experience is identical. Never copy or re-implement it: a game joins with `enterKioskMode()` / `goKioskFullscreen()` / `leaveKioskMode()` and one entry in `tests/e2e/kiosk-mode.spec.js`.
 - **Browser-first** — all data lives in the browser (IndexedDB). Cloud sync is optional and uses a minimal backend.
 - **Minimal changes** — only touch what is needed.
-- **Test after changing** — run unit and E2E tests before finishing.
+- **Test after changing, proportional to the change** — documentation-only changes need no test run. For code, run unit tests and the build, then run E2E last after the bulk of the implementation. Run only the E2E specs affected by the change unless the change is core or shared.
 
 ---
 
@@ -303,7 +303,7 @@ After any change, verify at least these default-setting flows:
 0. **Always end chat with sentence "Roger Sir TepuQ, this is the end."**
 
 1. **Make minimal changes.** Do not refactor unrelated code.
-2. **Run tests before finishing.** At minimum `bun run test:unit`, `bun run test:e2e`, and `bun run build` must all pass.
+2. **Run tests before finishing, proportional to the change.** Documentation-only changes need no test run. For code changes, run `bun run test:unit` and `bun run build`, and run E2E **last**, after the bulk of the implementation. Run only the E2E specs affected by the change (for example, `bunx playwright test tests/e2e/bebas.spec.js` for a TepuQ Bebas change, after building `dist/`). Run the full `bun run test:e2e` only when the change is core, shared/generic, or its blast radius is unclear. Do not run E2E for documentation-only changes.
 3. **Update this file (AGENTS.md)** if you change project structure, scripts, or deployment.
 4. **Do not commit, push, or create pull requests** unless explicitly asked.
 5. **Keep it fun and simple.** If a feature adds complexity, propose a simpler alternative.
