@@ -30,7 +30,7 @@
   margin: 0;
 }
 #gamePicker .mode-buttons { gap: 18px; }
-/* More buttons than fit at PICKER_MIN_BUTTON (twelve buttons on a 320x420
+/* More buttons than fit at PICKER_MIN_BUTTON (fourteen buttons on a 320x360
    screen): the grid keeps that size and scrolls inside the room it has
    (game-picker.js sets its max height), instead of shrinking below a small
    finger's reach. It starts at the top so nothing is clipped, and the page

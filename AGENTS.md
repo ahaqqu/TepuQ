@@ -36,17 +36,19 @@ TepuQ/
 ├── index.html              # Vite shell (Game Picker + Gambar + Cari + Pasang + Kata + Lari + Balon + Hitung + Musik + Taruh + Tubuh + Suara + Garis + Admin)
 ├── functions/              # Cloudflare Pages Functions
 │   └── api/                # /api/login, /api/logout, /api/me, /api/sync
-├── scripts/                # helper scripts (e.g. dynamic E2E port runner run-e2e.js)
+├── scripts/                # helper scripts (dynamic E2E port runner run-e2e.js; service worker generator build-sw.js + service-worker.template.js)
 ├── src/
 │   ├── main.js             # bootstrap (admin vs game; game -> Game Picker)
 │   ├── game-picker.js      # top-level Game Picker (Bebas / Target / Cari / Pasang / Kata / Lari / Balon / Hitung / Musik / Taruh / Tubuh / Suara / Garis / Tembak)
 │   ├── game-picker-layout.js # largest picker button that fits the free room (pure; never below PICKER_MIN_BUTTON)
 │   ├── kiosk-mode.js       # kiosk mode: hard to leave by accident — long-press corner, Escape, blocked keys, unload prompt, full screen (ADR 0018)
-│   ├── router.js           # game URL routes (/tepuq/<game>): deep links, refresh, back/forward (ADR 0013)
+│   ├── router.js           # game URL routes (/tepuq/<game>): deep links, refresh, back/forward, tab titles (ADR 0013)
+│   ├── family-mode.js      # public app vs the private /keluarga family entry; hides cloud sync publicly
 │   ├── config.js           # defaults + constants (Gambar + Cari + Pasang + Kata + Balon + Hitung + Musik + Taruh + Tubuh + Suara + Garis)
 │   ├── db.js               # IndexedDB (objects + settings + meta + kata_* / cari_settings / pasang_settings / balon_settings / hitung_settings / musik_settings / taruh_settings / tubuh_settings / suara_settings / garis_settings)
 │   ├── utils.js            # helpers
 │   ├── speech.js           # TTS + recorded audio (shared by all games)
+│   ├── pwa.js              # registers the generated service worker (production builds only)
 │   ├── gambar-game/        # TepuQ Gambar game logic modules (Gambar-only)
 │   │   ├── game-state.js   # round state (mode, timers, streak, pool)
 │   │   ├── mode-manager.js # TepuQ Gambar modes: initGame(state, mode), startMode, backToGamePicker
@@ -170,8 +172,16 @@ TepuQ/
 │   │   ├── style.css       # Tembak-only styles (scoped to its page)
 │   │   ├── src/            # assets / mechanics / powers / levels / environment
 │   │   └── vendor/         # vendored Three.js (MIT)
-│   └── manifest.json       # web app manifest
+│   └── manifest.json       # web app manifest (installable, screenshots, maskable icon)
 │   └── _redirects          # Cloudflare Pages redirect (/tepuq/tembak → /tembak/)
+│   └── _headers            # Cloudflare Pages headers (no-cache for sw.js + manifest.json)
+│   ├── orangtua/           # static parent guide (install, offline, admin, kiosk, share)
+│   ├── privasi/            # static privacy policy (Indonesian)
+│   ├── screenshots/        # manifest install screenshots (picker + Balon)
+│   ├── parent.css          # styles shared by the static parent pages
+│   ├── og-image.png        # 1200×630 social share card
+│   ├── robots.txt          # crawler rules; keeps /keluarga out of search
+│   └── sitemap.xml         # public pages only
 ├── tests/
 │   ├── unit/               # Vitest tests
 │   └── e2e/                # Playwright tests
@@ -199,7 +209,7 @@ TepuQ/
 ```bash
 bun install        # install dependencies
 bun run dev        # start Vite dev server at http://localhost:5173
-bun run build      # build static site to dist/
+bun run build      # build static site to dist/ and generate dist/sw.js (offline precache)
 bun run preview    # preview the build on port 4173
 bun run test:unit  # run Vitest unit tests
 bun run test:e2e   # build dist/, then run the Playwright E2E tests against it
@@ -219,6 +229,8 @@ bun run test:e2e --workers=4
 bunx wrangler pages dev dist
 ```
 
+**Public vs family.** `/` is the public app: no cloud login box and no Sinkron tab. Open `/keluarga` once to turn family mode on for that device. The flag persists, the Game Picker URL stays `/keluarga`, and the sync UI returns; the family URL is intentionally unlisted (never linked from the picker or parent pages, kept out of the sitemap and robots.txt).
+
 ---
 
 ## Manual Smoke Test Checklist
@@ -227,7 +239,7 @@ After any change, verify at least these default-setting flows:
 
 1. `bun run dev`
 2. Open `http://localhost:5173`
-3. See the **Game Picker** with fourteen buttons, ordered from easy to difficult (see the Game Picker bullet in "What Must Not Break") — TepuQ Bebas, TepuQ Balon, TepuQ Target, TepuQ Tubuh, TepuQ Cari, TepuQ Suara, TepuQ Hitung, TepuQ Musik, TariQ Garis, TariQ Taruh, TariQ Pasang, TariQ Kata, TepuQ Lari, and TepuQ Tembak — and no second menu. On a phone-sized viewport every button is on screen, square and at least 60 px, and none covers the Admin link or the login box (only on a screen too short for fourteen buttons does the grid scroll instead of shrinking). Clicking a game puts its URL in the address bar (e.g. `/tepuq/cari`); a game's back button returns to `/`; browser Back/Forward move between the picker and the game; opening a game URL directly (or refreshing it) starts that game; an unknown path shows the picker at `/` (ADR 0013).
+3. See the **Game Picker** with fourteen buttons, ordered from easy to difficult (see the Game Picker bullet in "What Must Not Break") — TepuQ Bebas, TepuQ Balon, TepuQ Target, TepuQ Tubuh, TepuQ Cari, TepuQ Suara, TepuQ Hitung, TepuQ Musik, TariQ Garis, TariQ Taruh, TariQ Pasang, TariQ Kata, TepuQ Lari, and TepuQ Tembak — and no second menu. On a phone-sized viewport every button is on screen, square and at least 60 px, and none covers the Admin link (only on a screen too short for fourteen buttons does the grid scroll instead of shrinking; the login box only exists in family mode). Clicking a game puts its URL in the address bar (e.g. `/tepuq/cari`); a game's back button returns to `/`; browser Back/Forward move between the picker and the game; opening a game URL directly (or refreshing it) starts that game; an unknown path shows the picker at `/` (ADR 0013).
 4. Click **TepuQ Bebas** → press any key → a card appears and audio speaks.
 5. Long-press the top-left corner (or press Escape) → return straight to the Game Picker → click **TepuQ Target** → tap the card → the next card appears → press Escape → the Game Picker again. In the admin "Pengaturan Game" tab untick TepuQ Target and save → the Game Picker has no TepuQ Target button; tick it again to restore both.
 6. Click **TariQ Kata** → a word appears with its shared photo, empty slots, and scattered letter tiles → drag a letter into its slot → it snaps and turns green → on a phone-sized viewport the letters are much bigger than the targets → touch empty space and slide onto a letter: it follows the finger and can be dropped into its slot.
@@ -245,9 +257,12 @@ After any change, verify at least these default-setting flows:
 18. Open `http://localhost:5173?mode=admin` → see the object list (shared library) with the Objek/Sinkron tabs and the Editor Objek / Pengaturan Game / Pengaturan Kata / Pengaturan TepuQ Cari / Pengaturan TariQ Pasang / Pengaturan TepuQ Balon / Pengaturan TepuQ Hitung / Pengaturan TepuQ Musik / Pengaturan TariQ Taruh / Pengaturan TepuQ Tubuh / Pengaturan TepuQ Suara / Pengaturan TariQ Garis editor tabs.
 19. Add a new object, save it, and see it in the list; with a single-word name it is also a Kata word (🔤 badge); multi-word names are Kata-excluded automatically.
 20. Export ZIP and confirm `config.json` only contains custom objects/recordings and carries the `kataEnabled` toggle per object. Import merges with defaults.
-21. Open admin, log in with the shared family credentials, push, then pull; custom objects, settings, and the kataEnabled toggles round-trip across Devices.
-22. Build passes: `bun run build`.
+21. Open `/keluarga?mode=admin`, log in on the Sinkron tab with the shared family credentials, push, then pull; custom objects, settings, and the kataEnabled toggles round-trip across Devices.
+22. Build passes: `bun run build` (it also prints the service worker's file count and cache version).
 23. Unit tests pass: `bun run test:unit`.
+24. PWA: `bun run build && bun run preview` → open the preview → DevTools → Application → Service Workers shows `sw.js` active and a `tepuq-…` cache → Network → Offline (or airplane mode) → reload: the Game Picker and a game URL (e.g. `/tepuq/cari`) still load → install with "Add to Home Screen" on a phone and launch it without a connection. The worker is never registered under `bun run dev`.
+25. Family URL: in a fresh browser `/` shows no login box and the admin has no Sinkron tab → open `/keluarga`: the ☁️ login box appears and the URL stays `/keluarga` → open the admin page from that browser: the Sinkron tab is there → open `/` again: it returns to `/keluarga`. The family URL is absent from the picker, `/orangtua/`, `/privasi/`, `robots.txt` and `sitemap.xml`.
+26. Parent pages and sharing: the admin header links open `/orangtua/` and `/privasi/`; the guide has Android and iPhone install steps and a working Bagikan/WhatsApp/copy-link row; `/privasi/` names Cloudflare Web Analytics; the shell has description/canonical/og:image metadata and `/og-image.png` is 1200×630.
 
 ---
 
@@ -255,7 +270,7 @@ After any change, verify at least these default-setting flows:
 
 - Default settings in `src/config.js` (Gambar + Cari + Pasang + Kata + Balon + Hitung + Musik + Taruh + Tubuh + Suara + Garis).
 - Starter objects list and seeding in `src/db.js`; each starter object's `kataEnabled` toggle.
-- Game Picker: all fourteen entries (TepuQ Bebas, TepuQ Balon, TepuQ Target, TepuQ Tubuh, TepuQ Cari, TepuQ Suara, TepuQ Hitung, TepuQ Musik, TariQ Garis, TariQ Taruh, TariQ Pasang, TariQ Kata, TepuQ Lari, TepuQ Tembak) must launch from the main page, with no second menu. The buttons are ordered from easy to difficult: games where every touch succeeds first (Bebas, Balon), then one targeted tap (Target) and the listen-and-find games (Tubuh, Cari, Suara, Hitung), then echoing a tune (Musik), sliding along a road (Garis) and the listen-and-drag games (Taruh, Pasang), then letters (Kata) and the real-time action games (Lari, Tembak) — anchored on `docs/research/toddler-learning-games.md` (body parts at 24 months, place words later, drag harder than tap, letters last). Keep new games in that order (the comment on `.mode-buttons` in `index.html`). The buttons are sized to the screen (`src/game-picker-layout.js`): every button must be square, at least 60 px (`PICKER_MIN_BUTTON`) and cover nothing else, from a 320x480 phone to a desktop window; only when they cannot all fit at that size (a 320x420 screen) does the grid scroll. Fourteen buttons need a tighter column gap to stay four per row on a screen up to 340 px wide (`@media (max-width: 340px)` in `kata.css`); a fifteenth button would scroll on a 320x480 phone, which needs its own decision.
+- Game Picker: all fourteen entries (TepuQ Bebas, TepuQ Balon, TepuQ Target, TepuQ Tubuh, TepuQ Cari, TepuQ Suara, TepuQ Hitung, TepuQ Musik, TariQ Garis, TariQ Taruh, TariQ Pasang, TariQ Kata, TepuQ Lari, TepuQ Tembak) must launch from the main page, with no second menu. The buttons are ordered from easy to difficult: games where every touch succeeds first (Bebas, Balon), then one targeted tap (Target) and the listen-and-find games (Tubuh, Cari, Suara, Hitung), then echoing a tune (Musik), sliding along a road (Garis) and the listen-and-drag games (Taruh, Pasang), then letters (Kata) and the real-time action games (Lari, Tembak) — anchored on `docs/research/toddler-learning-games.md` (body parts at 24 months, place words later, drag harder than tap, letters last). Keep new games in that order (the comment on `.mode-buttons` in `index.html`). The buttons are sized to the screen (`src/game-picker-layout.js`): every button must be square, at least 60 px (`PICKER_MIN_BUTTON`) and cover nothing else, from a 320x480 phone to a desktop window; only when they cannot all fit at that size (a 320x360 screen) does the grid scroll. Fourteen buttons need a tighter column gap to stay four per row on a screen up to 340 px wide (`@media (max-width: 340px)` in `kata.css`); a fifteenth button would scroll on a 320x480 phone, which needs its own decision.
 - TepuQ Gambar: Bebas and Target must both work, each from its own button on the Game Picker; a mode the parent switched off has no button; Escape and the long-press corner return to the Game Picker.
 - TariQ Kata: drag a letter into the correct slot snaps it; a letter dropped anywhere else stays where it was released and an encouraging sound plays; touching empty space and sliding onto a letter picks it up; on phones the letters stay big enough for a small finger; completing the session shows the win screen; each word shows its shared library photo.
 - TepuQ Cari: a name is spoken and tapping its photo starts the next round; a photo is chosen where the finger LIFTS (touching empty space and sliding onto the photo works) and only when it is the only finger touching the screen — with a second finger already down, nothing is selected; a wrong tap only dims that photo; every X-th correct tap (parent setting, default 5) shows the milestone celebration; with fewer than two active photos the empty state appears and the back button still works.
@@ -275,9 +290,11 @@ After any change, verify at least these default-setting flows:
 - Import/export of images and recorded audio (shared objects).
 - Key bindings (case-insensitive, Gambar).
 - No-border rule when an image is set (Gambar).
-- Optional cloud sync: login, push, pull, and logout. Push/pull carries custom objects + settings; `kataEnabled` rides on each object.
+- Optional cloud sync (family URL only): login, push, pull, and logout from the Sinkron tab. Push/pull carries custom objects + settings; `kataEnabled` rides on each object. The public app must not expose it.
 - Celebrations in every game: TepuQ Target (every 5th tap), TariQ Kata (end of session), TepuQ Cari (every X correct taps), TariQ Pasang (every X finished pictures), TepuQ Balon (every X pops), TepuQ Hitung (every X rounds), TepuQ Musik (every X tunes), TariQ Taruh (every X tidy rooms), TepuQ Tubuh (every X found parts), TepuQ Suara (every X found sounds), TariQ Garis (every X finished roads). Each must keep firing and keep naming the logged-in child.
 - Game URL routes (`src/router.js`, ADR 0013): each game's `/tepuq/<game>` URL starts that game (a deep link to a Gambar mode the parent switched off lands on the picker), a refresh keeps it, in-game backs return to `/` (in a kiosk-mode game the long-press corner and Escape are that back), browser Back/Forward sync, and unknown paths fold back to the picker. Starter photos and SFX stay root-absolute (`/assets/...`) so they load from every game URL.
+- PWA / offline (`scripts/build-sw.js`, `scripts/service-worker.template.js`, `src/pwa.js`): `bun run build` generates `dist/sw.js`, which precaches the whole built app (shell, hashed bundles, every game's media, Tembak, parent pages) under a content-hash cache name and deletes older `tepuq-*` caches on activate. Navigations are network-first with a cached fallback: `/tepuq/*`, `?mode=admin`, `/`, `/keluarga` and unknown paths get `/index.html`; `/tembak/`, `/tembak/how-to-play.html`, `/orangtua/` and `/privasi/` get their own cached files; `/tepuq/tembak` maps to `/tembak/` even offline. Same-origin assets are cache-first with `ignoreSearch` so the `?v=<DB_VERSION>` starter and Suara URLs hit the precache. The worker must never intercept or cache `/api/*` (sync needs the network and must fail honestly offline), and `skipWaiting()` must stay out so a new build cannot swap lazy chunks in the middle of a game — it activates when the app is fully closed and reopened. `bun run dev` registers no worker.
+- Public vs family (`src/family-mode.js`): `/` is the public app — no cloud login box, no Sinkron tab, and no `/api/*` call from the shell, admin, or celebrations. Cloud sync becomes visible only after opening the unlisted `/keluarga` URL once; the flag persists so an installed PWA (start_url `/`) stays in family mode, the picker URL is `/keluarga` on that device, and `/keluarga` must never be linked from the picker or parent pages, listed in `sitemap.xml`, or dropped from the `robots.txt` disallow. The public parent pages are `/orangtua/` and `/privasi/`, linked only from the admin; keep their install/privacy copy and the shell's description/canonical/OG metadata accurate.
 
 ---
 
@@ -362,6 +379,10 @@ For cloud sync, also set these repository secrets:
 The GitHub Action creates the `TEPUQ_SYNC` KV namespace automatically if it is missing and writes its ID into `wrangler.jsonc` before deploying. The deploy step strips JSONC comments before parsing `wrangler.jsonc` so inline comments do not break the workflow. No manual Wrangler setup is required.
 
 Wrangler is a pinned dev dependency (`wrangler` in `package.json`). Local data stays in the browser; the cloud deployment serves static files plus the optional sync API.
+
+### Web Analytics
+
+Cloudflare Web Analytics is a dashboard switch, not code: Workers & Pages → `tepuq` → **Metrics** → **Enable** under Web Analytics. Cloudflare injects the cookieless beacon on the next deployment; no token, no consent banner, and the privacy page already discloses it. Verify once with view-source on `https://tepuq.ahaqqu.com/` that `static.cloudflareinsights.com/beacon.min.js` is present. Installed PWAs pick the beacon up on their next service-worker update (the new build changes the precache).
 
 ### Custom domain
 

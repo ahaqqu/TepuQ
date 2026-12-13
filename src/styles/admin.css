@@ -62,6 +62,14 @@ body:not(.admin) #admin { display: none; }
   gap: 8px;
 }
 
+.admin-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
 .btn {
   border: none;
   border-radius: 8px;

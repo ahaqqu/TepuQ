@@ -56,12 +56,16 @@ TepuQ/
 │   ├── me.js                     # Session status for the sync UI
 │   └── sync.js                   # GET (pull) / POST (push) single KV payload per family
 ├── scripts/run-e2e.js            # Dynamic-port E2E runner
+├── scripts/build-sw.js           # Generates dist/sw.js: precache list + content-hash cache version
+├── scripts/service-worker.template.js # Offline service worker source, filled in at build time
 ├── src/
 │   ├── main.js                   # Bootstrap: admin vs game; seeds, speech init, boot storm
+│   ├── pwa.js                    # Registers the generated service worker in production builds
 │   ├── game-picker.js            # Top-level menu, ordered easy -> difficult; routes into Gambar (Bebas/Target), Balon, Tubuh, Cari, Suara, Hitung, Musik, Garis, Taruh, Pasang, Kata, Lari, or Tembak (ADR 0002, ADR 0011)
 │   ├── game-picker-layout.js     # Largest picker button that fits the free room, never below PICKER_MIN_BUTTON (pure; ADR 0014)
 │   ├── kiosk-mode.js             # Kiosk mode: hard to leave by accident — long-press corner, Escape, blocked keys, unload prompt, full screen (ADR 0018)
 │   ├── router.js                 # Game URL routes (/tepuq/<game>): deep links, refresh, back/forward (ADR 0013)
+│   ├── family-mode.js            # Public app vs the private /keluarga family entry; hides sync publicly
 │   ├── config.js                 # Defaults + constants (Gambar, Kata, Cari, Pasang, Balon, Hitung, Musik, Taruh, Tubuh, Suara, Garis); DB_VERSION (cache-busting)
 │   ├── db.js                     # IndexedDB: stores, seeding, Kata/Cari/Pasang/Balon/Hitung/Musik/Taruh/Tubuh/Suara/Garis adapters, migrations
 │   ├── utils.js                  # Shared helpers (toast, resize, blob utils)
@@ -180,7 +184,16 @@ TepuQ/
 │   └── styles/                   # base / gameplay / theme / admin / kata / cari / pasang / balon / play-kit / hitung / musik / taruh / tubuh / suara / garis CSS
 ├── public/
 │   ├── assets/                   # Bundled CC0 starter images (WebP) + SFX + TepuQ Suara's pack (cache-busted by DB_VERSION)
-│   └── tembak/                   # TepuQ Tembak standalone Three.js marble shooter (own HTML/JS/CSS + vendored Three.js)
+│   ├── tembak/                   # TepuQ Tembak standalone Three.js marble shooter (own HTML/JS/CSS + vendored Three.js)
+│   ├── orangtua/                 # Static parent guide (install, offline, admin, kiosk, share)
+│   ├── privasi/                  # Static privacy policy
+│   ├── screenshots/              # Manifest install screenshots (picker + Balon)
+│   ├── manifest.json             # Installable web app manifest (standalone display, screenshots, maskable icon)
+│   ├── parent.css                # Styles shared by the static parent pages
+│   ├── og-image.png              # 1200×630 social share card
+│   ├── robots.txt                # Crawler rules; keeps /keluarga out of search
+│   ├── sitemap.xml               # Public pages only
+│   └── _headers                  # Cloudflare Pages headers (no-cache for sw.js and manifest.json)
 ├── tests/
 │   ├── unit/                     # Vitest (logic, slots, sync, serializers, settings…)
 │   └── e2e/                      # Playwright (game, kata, cari, pasang, balon, hitung, musik, taruh, tubuh, suara, garis, kiosk mode, tembak, admin, sync, deploy smoke)
@@ -206,9 +219,11 @@ TepuQ/
 - **A play-kit game sets the `milestone` phase only when its celebration starts.** The play kit hides the play area while the stage's `data-phase` is `milestone`. A game that waits between the child's success and the big celebration (TepuQ Suara, TariQ Garis) keeps the stage on `celebrating` or `arrived` until then, or the screen goes blank for those seconds.
 - **Some games are hard to leave on purpose (kiosk mode).** TepuQ Bebas, TepuQ Target and TepuQ Balon play in kiosk mode, and `src/kiosk-mode.js` is its only implementation: there is no menu button — the 1.5 s long-press corner `#backTrigger` and the Escape key are the ways out — Tab, the F keys and Ctrl/Alt/Meta combinations are blocked with a toast, closing or refreshing the page asks first, and play goes full screen. A game joins it with `enterKioskMode()` / `goKioskFullscreen()` / `leaveKioskMode()` and one entry in `tests/e2e/kiosk-mode.spec.js`, which runs the same checks against every kiosk game (ADR 0018).
 - **TariQ Kata sizes phones separately.** On phones (shorter edge under 600 px) `src/kata-game/layout.js` computes letter, target and photo sizes together so the letters stay big enough for a small finger; tablets and desktops keep the original sizing. The shared drag engine (`drag-engine.js`) can pick up a tile from a slide that starts on empty space (`slideGrab`), used by both TariQ Kata and TariQ Pasang (ADR 0010).
-- **Browser-first.** Everything works offline with zero configuration. Cloud sync is an add-on, never a requirement.
+- **Browser-first, and offline after the first visit.** All game data lives in IndexedDB and every asset ships with the site, so nothing needs a server. `bun run build` generates `dist/sw.js` (`scripts/build-sw.js` + `scripts/service-worker.template.js`): it precaches the whole build under a content-hash cache name, serves navigations network-first with a cached fallback (`/tepuq/*` and the admin from the shell, `/tembak/` and the parent pages from their own files), matches versioned `?v=<DB_VERSION>` media with `ignoreSearch`, and never intercepts `/api/*`. A new build installs a new worker that activates when the app is next fully closed, so a running game is never reloaded mid-play.
+- **The public app has no cloud sync; the family keeps it behind `/keluarga`.** `src/family-mode.js` turns sync on only when the family opens the unlisted `/keluarga` URL once, then remembers it in `localStorage` so an installed PWA (whose manifest `start_url` is `/`) stays in family mode and canonicalises the picker URL to `/keluarga`. Public devices show no login box, no Sinkron admin tab, and the shell, admin and celebrations never call `/api/*`. This is a visibility switch, not a security boundary — the API still requires the family credentials.
+- **Parent-facing content is static and public.** `/orangtua/` (install/offline/admin/kiosk/share guide) and `/privasi/` (privacy policy) are hand-written HTML with `public/parent.css`, linked only from the admin so they are not in the child's way. The shell carries description/canonical/OG/Twitter/JSON-LD metadata, `public/og-image.png` is the 1200×630 share card, `robots.txt` disallows `/keluarga`, and `sitemap.xml` lists only the public pages. Cloudflare Web Analytics is enabled from the Pages dashboard (cookieless, aggregate, no consent banner) and disclosed on the privacy page.
 - **Starter media is cache-busted by `DB_VERSION`.** Starter images are served as plain URLs (`?v=<DB_VERSION>`); bumping the version in `src/config.js` invalidates stale caches for every browser on the next load.
-- **One flat menu.** TepuQ Bebas and TepuQ Target are buttons on the Game Picker next to the other games; there is no second menu level (ADR 0011). `src/game-picker-layout.js` finds the largest square button that fits the free room for every possible number per row (pure maths, unit-tested), never below `PICKER_MIN_BUTTON` (60 px); only when the buttons cannot all fit at that size (a 320x420 screen) does the grid scroll instead of shrinking (ADR 0014). `src/game-picker.js` measures the room, writes it to the CSS variable `--pick`, and repeats that on every resize.
+- **One flat menu.** TepuQ Bebas and TepuQ Target are buttons on the Game Picker next to the other games; there is no second menu level (ADR 0011). `src/game-picker-layout.js` finds the largest square button that fits the free room for every possible number per row (pure maths, unit-tested), never below `PICKER_MIN_BUTTON` (60 px); only when the buttons cannot all fit at that size (a 320x360 screen) does the grid scroll instead of shrinking (ADR 0014). `src/game-picker.js` measures the room, writes it to the CSS variable `--pick`, and repeats that on every resize.
 - **Every game has its own URL.** `/tepuq/<game>` (bebas, target, cari, pasang, kata, lari, balon, hitung, musik, taruh, tubuh, suara, garis) starts that game straight from the address bar, so a shared link, a bookmark, or a refresh keeps the child inside the game; the in-game back buttons (in a kiosk game: the long-press corner and Escape) return the URL to `/` and the browser back/forward buttons work too (ADR 0013). `src/router.js` keeps the address bar in step. TepuQ Tembak is a standalone page at `/tembak/` with `/tepuq/tembak` as a permanent alias (`public/_redirects`); Cloudflare Pages serves the shell's `index.html` for the `/tepuq/*` URLs (SPA fallback, no `404.html`), as do the Vite dev and preview servers.
 - **Mobile-safe input.** `src/gambar-game/input.js` only calls `preventDefault()` once the empty state is gone; the Escape and context-menu handlers are the exception (neither can activate the empty state's Admin link). The Game Picker and all native UI (forms, links, inputs) keep native click behavior. The long-press corner `#backTrigger` ignores touches unless a game is in kiosk mode (`src/kiosk-mode.js`) (see AGENTS.md "Tap / Click Must Work on Mobile").
 - **TepuQ Tembak is a standalone static page.** `public/tembak/` is a self-contained Three.js marble shooter (own canvas, HUD, audio, vendored Three.js). The Game Picker links to `/tembak/` as a real `<a>` so mobile taps navigate natively; the game's **‹ Menu** button returns to `/`. It does not use IndexedDB, speech, or the shared admin — keep that boundary.
@@ -296,6 +311,7 @@ Push to `main` triggers `.github/workflows/deploy.yml`:
 2. Wrangler provisions the `TEPUQ_SYNC` KV namespace if missing and writes its ID into `wrangler.jsonc`.
 3. Wrangler sets the three sync secrets on the Pages project.
 4. `wrangler pages deploy dist` publishes the build; the family-facing URL is **`https://tepuq.ahaqqu.com`** (the `tepuq.pages.dev` origin still exists as the underlying Pages host).
+5. One-time dashboard step, not automated: Workers & Pages → `tepuq` → **Metrics** → **Enable** Web Analytics. Cloudflare injects the cookieless beacon on the next deployment; there is no token or code change and no consent banner.
 
 Afterwards `.github/workflows/deploy-smoke.yml` runs Playwright smoke tests (Gambar + Cari + Pasang + Kata + Lari + Balon + Hitung + Musik + Taruh + Tubuh + Suara + Garis + Tembak) against `https://tepuq.ahaqqu.com` and opens a GitHub issue on failure.
 

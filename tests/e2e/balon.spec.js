@@ -285,7 +285,7 @@ async function mockLogin(page) {
 
 // Log in as Qila through the main-page sync form.
 async function loginAsQila(page) {
-  await page.goto('/');
+  await page.goto('/keluarga');
   await expect(page.locator('html')).not.toHaveClass(/bootstrapping/, BOOTED);
   await page.locator('#mainSyncUser').fill('Qila');
   await page.locator('#mainSyncPass').fill('rahasia');

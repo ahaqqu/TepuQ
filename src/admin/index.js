@@ -15,6 +15,7 @@ import { renderTaruhAdminTab } from '../taruh-admin/index.js';
 import { renderTubuhAdminTab } from '../tubuh-admin/index.js';
 import { renderSuaraAdminTab } from '../suara-admin/index.js';
 import { renderGarisAdminTab } from '../garis-admin/index.js';
+import { isFamilyMode } from '../family-mode.js';
 
 function renderAdminBuildInfo() {
   const footer = document.getElementById('adminFooter');
@@ -39,6 +40,11 @@ function renderAdminBuildInfo() {
 // (src/garis-admin/) — into the editor panel.
 export async function renderAdmin(objects, settings) {
   renderObjectList(objects, (id) => selectObject(id, objects));
+  // Cloud sync is a family-only feature: the public admin has no Sinkron tab
+  // and never calls /api/me.
+  if (!isFamilyMode()) {
+    document.querySelector('.panel-left .tab[data-tab="sync"]')?.remove();
+  }
   bindAdminTabs();
   bindEditorTabs();
   initEditor(objects, () => settings, () => renderObjectList(objects, (id) => selectObject(id, objects)));
@@ -46,8 +52,10 @@ export async function renderAdmin(objects, settings) {
   renderGambarAdminTab(settings, (newSettings) => {
     settings = newSettings;
   });
-  initSyncUI();
-  await refreshSyncUI();
+  if (isFamilyMode()) {
+    initSyncUI();
+    await refreshSyncUI();
+  }
   await renderBackupReminder();
   renderAdminBuildInfo();
   // Kata admin tab: settings only (words are the shared object library).

@@ -4,6 +4,12 @@ import { initSpeech } from './speech.js';
 import { initGamePicker, showGamePicker, launchRoute } from './game-picker.js';
 import { normalizeLoadedPath } from './router.js';
 import { loginAndPull, fetchCurrentUser } from './sync-client.js';
+import { registerServiceWorker } from './pwa.js';
+import { initFamilyMode } from './family-mode.js';
+
+// Public app vs the family's private entry (/keluarga). Resolved before the
+// first render so the sync box and the admin Sinkron tab stay hidden publicly.
+const FAMILY_MODE = initFamilyMode();
 
 function renderBuildInfo() {
   const el = document.getElementById('buildInfo');
@@ -83,15 +89,17 @@ async function bootstrap() {
       await renderAdmin(objects, settings);
     } else {
       document.body.classList.remove('admin');
-      bindMainSyncLogin();
-      await applyMainSyncState();
+      if (FAMILY_MODE) {
+        bindMainSyncLogin();
+        await applyMainSyncState();
+      }
       initGamePicker({ objects, settings });
       // The Game Picker is the top-level menu; start on it.
       showGamePicker();
       // Every game has its own URL (/tepuq/cari …), so a deep link or a
       // refresh on a game URL starts that game straight away. Any other path
-      // is the Game Picker, and normalizeLoadedPath folds its URL back to "/".
-      const routeGame = normalizeLoadedPath();
+      // is the Game Picker: "/" publicly, "/keluarga" in family mode.
+      const routeGame = normalizeLoadedPath(FAMILY_MODE ? '/keluarga' : '/');
       if (routeGame) await launchRoute(routeGame);
     }
   } finally {
@@ -106,3 +114,4 @@ window.addEventListener('tepuq:refresh-admin', async () => {
 });
 
 document.addEventListener('DOMContentLoaded', bootstrap);
+registerServiceWorker();

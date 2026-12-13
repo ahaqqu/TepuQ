@@ -21,6 +21,10 @@ export default defineConfig({
   use: {
     baseURL: E2E_BASE_URL,
     trace: 'on-first-retry',
+    // A production build registers the service worker, which precaches the
+    // whole app (~4 MiB) in every test context and competes with the game
+    // under test. Only tests/e2e/pwa.spec.js opts back in.
+    serviceWorkers: 'block',
   },
   projects: [
     {
