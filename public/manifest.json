@@ -1,25 +1,51 @@
 {
   "name": "TepuQ & TariQ",
   "short_name": "TepuQ & TariQ",
-  "description": "Permainan kartu foto dan suara untuk balita, plus susun huruf jadi kata. Ketuk atau tekan tombol untuk melihat foto, dan tarik huruf ke slot untuk mengeja kata dalam bahasa Indonesia.",
+  "description": "14 game sederhana untuk balita: tap foto, pecahkan balon, cari benda, hitung, main musik, dan belajar membaca. Tanpa iklan, bisa dimainkan offline.",
+  "id": "/",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#4A90D9",
   "theme_color": "#4A90D9",
   "orientation": "portrait-primary",
   "lang": "id",
+  "dir": "ltr",
+  "categories": ["education", "games"],
   "icons": [
     {
       "src": "/icons/icon-192x192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "/icons/icon-512x512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/screenshots/picker.jpg",
+      "sizes": "1081x1999",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Pilih game"
+    },
+    {
+      "src": "/screenshots/balon.jpg",
+      "sizes": "1081x1999",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "TepuQ Balon"
     }
   ]
 }

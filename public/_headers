@@ -1,0 +1,8 @@
+# Never let a stale copy of the service worker (or the manifest it is
+# discovered from) sit in a CDN or browser cache: the browser polls sw.js to
+# find new builds, and a cached copy would delay updates indefinitely.
+/sw.js
+  Cache-Control: no-cache
+
+/manifest.json
+  Cache-Control: no-cache

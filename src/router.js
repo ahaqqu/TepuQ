@@ -23,6 +23,30 @@ export const GAME_ROUTES = {
   garis: '/tepuq/garis',
 };
 
+// The label a game shows in the browser tab and in a shared link's title.
+const GAME_TITLES = {
+  bebas: 'TepuQ Bebas',
+  target: 'TepuQ Target',
+  cari: 'TepuQ Cari',
+  pasang: 'TariQ Pasang',
+  kata: 'TariQ Kata',
+  lari: 'TepuQ Lari',
+  balon: 'TepuQ Balon',
+  hitung: 'TepuQ Hitung',
+  musik: 'TepuQ Musik',
+  taruh: 'TariQ Taruh',
+  tubuh: 'TepuQ Tubuh',
+  suara: 'TepuQ Suara',
+  garis: 'TariQ Garis',
+};
+
+// Set the tab title for a game, or the app title for the picker (null).
+export function setPageTitle(game) {
+  if (typeof document === 'undefined') return;
+  const label = game && GAME_TITLES[game];
+  document.title = label ? `${label} · TepuQ & TariQ` : 'TepuQ & TariQ';
+}
+
 // The game a pathname points at ('bebas' … 'musik'), or null for the picker.
 // A trailing slash is tolerated ("/tepuq/cari/" → 'cari').
 export function routeFromPath(pathname) {
@@ -36,23 +60,27 @@ export function routeFromPath(pathname) {
 // URL updates for the flows the Game Picker drives. Each is a no-op when the
 // address bar already shows the target path (deep links, browser back/forward).
 export function pushGameRoute(game) {
+  setPageTitle(game);
   const path = GAME_ROUTES[game];
   if (!path || location.pathname === path) return;
   history.pushState({}, '', path);
 }
 
-export function pushPickerRoute() {
-  if (location.pathname !== '/') {
-    history.pushState({}, '', '/');
+// pickerPath is "/" for the public app and "/keluarga" in family mode.
+export function pushPickerRoute(pickerPath = '/') {
+  setPageTitle(null);
+  if (location.pathname !== pickerPath) {
+    history.pushState({}, '', pickerPath);
   }
 }
 
 // Canonicalize the URL the shell was loaded on and return its game, if any.
-// "/tepuq/cari/" becomes "/tepuq/cari"; an unknown path ("/foo") becomes "/"
-// (the Game Picker). replaceState, so no extra history entry is added.
-export function normalizeLoadedPath() {
+// "/tepuq/cari/" becomes "/tepuq/cari"; an unknown path ("/foo") becomes the
+// picker path — "/" publicly, "/keluarga" in family mode. replaceState, so no
+// extra history entry is added.
+export function normalizeLoadedPath(pickerPath = '/') {
   const game = routeFromPath(location.pathname);
-  const canonical = game ? GAME_ROUTES[game] : '/';
+  const canonical = game ? GAME_ROUTES[game] : pickerPath;
   if (location.pathname !== canonical) {
     history.replaceState({}, '', canonical);
   }

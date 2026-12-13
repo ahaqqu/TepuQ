@@ -12,7 +12,8 @@
 // PICKER_MIN_BUTTON: when they cannot all fit at that size, the button grid
 // scrolls instead (ADR 0014). See ADR 0002, ADR 0011, ADR 0013 and ADR 0014.
 
-import { pushGameRoute, pushPickerRoute, routeFromPath } from './router.js';
+import { pushGameRoute, pushPickerRoute, routeFromPath, setPageTitle } from './router.js';
+import { familyPickerPath } from './family-mode.js';
 import { initGame, destroyGame } from './gambar-game/mode-manager.js';
 import { bindGameInput, unbindGameInput } from './gambar-game/input.js';
 import { initKata, destroyKata } from './kata-game/index.js';
@@ -177,11 +178,12 @@ export function initGamePicker(appState) {
 // Leave a game for the Game Picker. The address bar goes back to "/" too, so a
 // refresh shows the menu instead of restarting the game the child just left.
 function backToMenu() {
-  pushPickerRoute();
+  pushPickerRoute(familyPickerPath());
   showGamePicker();
 }
 
 export function showGamePicker() {
+  setPageTitle(null);
   destroyCurrentGame();
   const picker = document.getElementById('gamePicker');
   const kataStage = document.getElementById('kataStage');
@@ -276,7 +278,7 @@ function fitPickerButtons() {
   // pulsing buttons are not clipped at its edge.
   const sidePad = fit.overflows ? SCROLL_SIDE_PAD * 2 : 0;
   buttons.style.maxWidth = `${fit.perRow * fit.size + (fit.perRow - 1) * columnGap + sidePad}px`;
-  // More buttons than fit at the minimum size (fourteen buttons on a 320x420
+  // More buttons than fit at the minimum size (fourteen buttons on a 320x360
   // screen): the grid keeps that size and scrolls inside the room it has,
   // instead of shrinking below a small finger's reach.
   buttons.style.maxHeight = fit.overflows ? `${Math.floor(availHeight)}px` : '';
@@ -490,7 +492,7 @@ export async function launchRoute(game) {
   if (game === 'bebas' || game === 'target') {
     const enabled = pickerSettings?.enabledModes || ['bebas', 'target'];
     if (!enabled.includes(game)) {
-      history.replaceState({}, '', '/');
+      history.replaceState({}, '', familyPickerPath());
       return;
     }
     await startGambar(state, game);

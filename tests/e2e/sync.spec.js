@@ -24,7 +24,7 @@ test.describe('Cloud sync main page login', () => {
   test('logs in and hides the form when the cloud has no data', async ({ page, context }) => {
     await Given('the game is opened and the sync API is mocked', async () => {
       await resetGameData(page);
-      await page.goto('/');
+      await page.goto('/keluarga');
       await expect(page.locator('html')).not.toHaveClass(/bootstrapping/);
 
       let loggedIn = false;

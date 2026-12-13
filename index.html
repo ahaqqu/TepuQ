@@ -4,7 +4,39 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#4A90D9">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="TepuQ">
   <title>TepuQ & TariQ</title>
+  <meta name="description" content="14 game balita tanpa iklan: tap foto, pecahkan balon, cari benda, hitung, main musik, dan belajar membaca. Bisa dipasang dan dimainkan offline.">
+  <link rel="canonical" href="https://tepuq.ahaqqu.com/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="TepuQ & TariQ">
+  <meta property="og:title" content="TepuQ & TariQ — 14 game balita, offline & tanpa iklan">
+  <meta property="og:description" content="Game sederhana untuk balita 15 bulan ke atas: tap foto, pecahkan balon, cari benda, hitung, main musik, dan belajar membaca. Tanpa iklan, tanpa akun, bisa dimainkan offline.">
+  <meta property="og:url" content="https://tepuq.ahaqqu.com/">
+  <meta property="og:image" content="https://tepuq.ahaqqu.com/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="id_ID">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="TepuQ & TariQ — 14 game balita">
+  <meta name="twitter:description" content="Game sederhana untuk balita: tap foto, pecahkan balon, cari benda, hitung, musik, dan membaca. Offline, tanpa iklan.">
+  <meta name="twitter:image" content="https://tepuq.ahaqqu.com/og-image.png">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "TepuQ & TariQ",
+    "url": "https://tepuq.ahaqqu.com/",
+    "applicationCategory": "GameApplication",
+    "operatingSystem": "Any",
+    "inLanguage": "id",
+    "isAccessibleForFree": true,
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "IDR" },
+    "description": "14 game sederhana untuk balita: tap foto, pecahkan balon, cari benda, hitung, main musik, dan belajar membaca. Bisa dipasang dan dimainkan offline."
+  }
+  </script>
   <link rel="icon" type="image/x-icon" href="/icons/favicon.ico">
   <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32x32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180x180.png">
@@ -173,7 +205,11 @@
     <div class="panel panel-left">
       <div class="admin-header">
         <h1 style="font-size:22px">TepuQ & TariQ Admin</h1>
-        <a class="btn primary play-link" href="/">▶️ Main</a>
+        <div class="admin-header__actions">
+          <a class="btn" href="/orangtua/" target="_blank" rel="noopener">📖 Panduan</a>
+          <a class="btn" href="/privasi/" target="_blank" rel="noopener">🔒 Privasi</a>
+          <a class="btn primary play-link" href="/">▶️ Main</a>
+        </div>
       </div>
 
       <!-- One shared admin: the object list below is the shared word/photo
@@ -204,6 +240,7 @@
         <div id="syncSection" class="sync-section">
           <h3>☁️ Sinkron Cloud</h3>
           <p class="field-desc">Login dengan username dan password keluarga untuk menyimpan data di cloud dan menggunakannya di perangkat lain.</p>
+          <p class="field-desc">🔒 Tab ini hanya muncul di URL keluarga (<code>/keluarga</code>), bukan di aplikasi publik.</p>
 
           <form id="syncLoginForm" class="sync-login">
             <div class="form-group">

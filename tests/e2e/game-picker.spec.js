@@ -79,9 +79,11 @@ async function expectPickerFits(page, width, height) {
   await expectFooterIsHittable(page);
 }
 
-// The login box and the Admin link must be reachable, whatever the buttons do.
+// The Admin link must be reachable whatever the buttons do. The login box is
+// family-only now, so it is checked on /keluarga in family-mode.spec.js.
 async function expectFooterIsHittable(page) {
   for (const selector of ['.admin-link', '#mainSyncUser', '#mainSyncPass']) {
+    if (!(await page.locator(selector).isVisible())) continue;
     const hit = await page.locator(selector).evaluate((el) => {
       const r = el.getBoundingClientRect();
       const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
@@ -209,7 +211,9 @@ test.describe('Game Picker', () => {
 
   test('when the fourteen buttons cannot all fit, the grid scrolls instead of shrinking below a finger', async ({ page }) => {
     await Given('the game is opened on a very short phone screen', async () => {
-      await page.setViewportSize({ width: 320, height: 420 });
+      // The public picker has no login box, so 320x420 now fits; 320x360 is
+      // the same width with too little height for four rows of fingers.
+      await page.setViewportSize({ width: 320, height: 360 });
       await openPicker(page);
     });
 

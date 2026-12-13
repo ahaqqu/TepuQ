@@ -295,7 +295,7 @@ test.describe('TepuQ Gambar — Target mode', () => {
     });
 
     await Given('a family user logs in on the main page', async () => {
-      await page.goto('/');
+      await page.goto('/keluarga');
       await expect(page.locator('html')).not.toHaveClass(/bootstrapping/);
       await page.locator('#mainSyncUser').fill('anak');
       await page.locator('#mainSyncPass').fill('rahasia');

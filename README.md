@@ -62,11 +62,22 @@ Buka di browser:
 - Export data ke ZIP (`tepuq-data.zip`) untuk backup.
 - Import ZIP untuk memindahkan data antar browser atau perangkat.
 
-## Sinkron Cloud (Opsional)
+## Sinkron Cloud (Opsional, URL Keluarga)
 
-Keluarga bisa login dengan username dan password bersama untuk menyimpan objek custom dan pengaturan ke cloud, lalu menggunakannya di perangkat lain. Sinkron ini opsional; semua data lokal tetap tersimpan di browser masing-masing.
+Aplikasi publik di `/` tidak menampilkan login atau tombol sinkron sama sekali. Keluarga bisa membuka URL khusus `/keluarga` sekali di tiap perangkat untuk mengaktifkan mode keluarga; setelah itu kotak login, tab **Sinkron** di admin, dan sapaan nama anak tersedia lagi. Login memakai username dan password bersama untuk menyimpan objek custom dan pengaturan ke cloud, lalu menggunakannya di perangkat lain. Sinkron ini opsional; semua data lokal tetap tersimpan di browser masing-masing.
 
 Sinkron cloud menggunakan Cloudflare Pages Functions + KV. Lihat `AGENTS.md` untuk detail konfigurasi secrets.
+
+## Halaman Orang Tua
+
+- `/orangtua/` — panduan memasang aplikasi di Android/iPhone, bermain offline, membuka admin, keluar dari mode kios, dan tombol berbagi.
+- `/privasi/` — kebijakan privasi: data di HP, tanpa iklan, statistik kunjungan tanpa cookie.
+
+Kedua halaman ini hanya ditautkan dari halaman admin, bukan dari menu game anak.
+
+## PWA / Offline
+
+`bun run build` menghasilkan `dist/sw.js`; aplikasi bisa dipasang dan dimainkan offline setelah dibuka sekali. Service worker tidak didaftarkan saat `bun run dev`.
 
 ## Teknologi
 

@@ -3,6 +3,7 @@
 // (admin-only UI) so the game shell does not pull admin code into its bundle.
 import { initDB, getAllObjects, putSettings, putMeta, getMeta } from './db.js';
 import { mergeImportedObjects } from './admin/merge-objects.js';
+import { isFamilyMode } from './family-mode.js';
 
 const API_BASE = '/api';
 const FETCH_TIMEOUT_MS = 20000;
@@ -13,8 +14,10 @@ export function fetchWithTimeout(url, options = {}, ms = FETCH_TIMEOUT_MS) {
   return fetch(url, { ...options, signal: controller.signal }).finally(() => clearTimeout(id));
 }
 
-// Returns true when a sync session exists.
+// Returns true when a sync session exists. The public app has no sync at all,
+// so it never touches /api/me.
 export async function checkLoginStatus() {
+  if (!isFamilyMode()) return false;
   try {
     const res = await fetch(`${API_BASE}/me`, { method: 'GET', credentials: 'same-origin' });
     return res.ok;
@@ -25,6 +28,7 @@ export async function checkLoginStatus() {
 
 // Returns the logged-in username, or null when not logged in.
 export async function fetchCurrentUser() {
+  if (!isFamilyMode()) return null;
   try {
     const res = await fetch(`${API_BASE}/me`, { method: 'GET', credentials: 'same-origin' });
     if (!res.ok) return null;
@@ -39,6 +43,9 @@ export async function fetchCurrentUser() {
 // Login with family credentials and pull cloud data immediately.
 // Used by the main page login form; returns { ok, pulled, error }.
 export async function loginAndPull(user, pass) {
+  if (!isFamilyMode()) {
+    return { ok: false, error: 'Sinkron hanya tersedia di mode keluarga' };
+  }
   const loginRes = await fetchWithTimeout(`${API_BASE}/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

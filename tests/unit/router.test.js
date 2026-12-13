@@ -5,6 +5,7 @@ import {
   pushGameRoute,
   pushPickerRoute,
   normalizeLoadedPath,
+  setPageTitle,
 } from '@/router.js';
 
 // Every game has its own URL (/tepuq/cari …) so a shared link or a refresh
@@ -108,5 +109,41 @@ describe('game URL routes', () => {
     goto('/tepuq/bukan-game');
     expect(normalizeLoadedPath()).toBeNull();
     expect(location.pathname).toBe('/');
+  });
+
+  it('keeps the family picker URL when it is the picker path', () => {
+    goto('/keluarga');
+    expect(normalizeLoadedPath('/keluarga')).toBeNull();
+    expect(location.pathname).toBe('/keluarga');
+
+    goto('/tidak-dikenal');
+    expect(normalizeLoadedPath('/keluarga')).toBeNull();
+    expect(location.pathname).toBe('/keluarga');
+  });
+
+  it('leaving a game returns to the family picker URL in family mode', () => {
+    goto('/tepuq/kata');
+    pushPickerRoute('/keluarga');
+    expect(location.pathname).toBe('/keluarga');
+
+    const pushes = countPushes();
+    try {
+      pushPickerRoute('/keluarga'); // already there
+      expect(pushes.total()).toBe(0);
+    } finally {
+      pushes.stop();
+    }
+  });
+
+  it('names the game in the tab title, and resets it for the picker', () => {
+    setPageTitle('cari');
+    expect(document.title).toBe('TepuQ Cari · TepuQ & TariQ');
+
+    goto('/tepuq/cari');
+    pushGameRoute('cari'); // no history push, but the title is already right
+    expect(document.title).toBe('TepuQ Cari · TepuQ & TariQ');
+
+    pushPickerRoute();
+    expect(document.title).toBe('TepuQ & TariQ');
   });
 });
