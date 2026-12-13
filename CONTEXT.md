@@ -3,10 +3,10 @@
 ## Core Concepts
 
 ### TepuQ & TariQ
-The household app shell that hosts nine games and a shared admin/sync layer. "TepuQ" means *tap* and "TariQ" means *drag*; together they are the product name. A player picks one game from the Game Picker, then plays that game.
+The household app shell that hosts eleven games and a shared admin/sync layer. "TepuQ" means *tap* and "TariQ" means *drag*; together they are the product name. A player picks one game from the Game Picker, then plays that game.
 
 ### Game Picker
-The top-level menu on the main page, and the only menu: it lists TepuQ Bebas, TepuQ Target, TepuQ Cari, TariQ Pasang, TariQ Kata, TepuQ Lari, TepuQ Balon, TepuQ Hitung, TepuQ Musik, and TepuQ Tembak as ten buttons. Choosing a button routes the player into that game or play mode; it is not a play-style. The buttons are sized to the screen so they always fit, and never shrink below a small finger's 60 px (`PICKER_MIN_BUTTON`) — on a screen too short for all ten, the grid scrolls instead (`src/game-picker-layout.js`, ADR 0011, ADR 0014).
+The top-level menu on the main page, and the only menu: it lists TepuQ Bebas, TepuQ Target, TepuQ Cari, TariQ Pasang, TariQ Kata, TepuQ Lari, TepuQ Balon, TepuQ Hitung, TepuQ Musik, TariQ Taruh, TepuQ Tubuh, and TepuQ Tembak as twelve buttons. Choosing a button routes the player into that game or play mode; it is not a play-style. The buttons are sized to the screen so they always fit, and never shrink below a small finger's 60 px (`PICKER_MIN_BUTTON`) — on a screen too short for all twelve, the grid scrolls instead (`src/game-picker-layout.js`, ADR 0011, ADR 0014).
 
 ### TepuQ Gambar
 The original TepuQ card game: shows photo cards and speaks Indonesian names when the child taps or presses keys. Has two play modes, Bebas and Target; each has its own button on the Game Picker (there is no sub-picker). Formerly called just "TepuQ."
@@ -24,16 +24,22 @@ The photo puzzle: a picture is cut into a few chunky pieces, a faded guide pictu
 The balloon-pop game: photo balloons drift slowly up a blue sky and the child pops one by touching it — confetti, the success chime, and the photo's name are spoken. "Balon" means *balloon*. There is no wrong answer: a balloon pops the moment a finger reaches it, and a balloon that drifts past the top edge is quietly replaced. It has no content of its own — it plays with the same pool as TepuQ Cari and TariQ Pasang — and lives in `src/balon-game/`. It is pure cause-and-effect play, the no-fail-state step beside TepuQ Cari, made for 2-year-olds. It plays in Kiosk Mode.
 
 ### TepuQ Hitung
-The counting game for 2–3-year-olds: a few copies of one photo stand under a row of numbered slots, and the child taps the copies one by one, hearing "Satu!", "Dua!", … then the total ("Dua bola! Hebat!"). "Hitung" means *count*. Rounds start at two copies and climb by one up to the parent's limit. A copy is counted where the finger LIFTS and only as the only finger on the screen (the TepuQ Cari rule), and there is no wrong answer. It has no content of its own — it counts the same pool as TepuQ Cari, TariQ Pasang and TepuQ Balon — and lives in `src/hitung-game/` on the shared play kit (`src/play-kit/`).
+The counting game for 2–3-year-olds: a few copies of one photo stand under a row of numbered slots, and the child taps the copies one by one, hearing "Satu!", "Dua!", … then the total ("Dua bola! Hebat!"). "Hitung" means *count*. Rounds start at two copies and climb by one up to the parent's limit. A copy is counted where the finger LIFTS and only as the only finger on the screen (the TepuQ Cari rule), and there is no wrong answer. It has no content of its own — it counts the same pool as TepuQ Cari, TariQ Pasang, TepuQ Balon and TariQ Taruh — and lives in `src/hitung-game/` on the shared play kit (`src/play-kit/`).
 
 ### TepuQ Musik
 The listening game for 2–3-year-olds: five rainbow xylophone bars play a short tune, then the child touches the same bars in order. "Musik" means *music*. A bar sounds on touch-down; a wrong bar is never punished — the tune simply plays again and the next bar to touch glows. Tunes start at two notes and can grow up to the parent's limit. It needs no photo at all and lives in `src/musik-game/` on the shared play kit (`src/play-kit/`).
+
+### TariQ Taruh
+The put-where-told game for 2–3-year-olds: a room shows a table, an open box and — from the fifth room — a chair, a photo from the shared Pool waits on a shelf, and the voice says where it goes ("Taruh bola di atas meja."); the child drags it there, it lands and stays, and the voice names what happened. "Taruh" means *put*. A photo released anywhere but the asked place glides back to the shelf silently and the command is said again — never wrong, never stuck. It has no content of its own — it moves the same Pool as TepuQ Cari, TariQ Pasang, TepuQ Balon and TepuQ Hitung — and lives in `src/taruh-game/` on the shared play kit (`src/play-kit/`).
+
+### TepuQ Tubuh
+The body-parts game for 2–3-year-olds: a big mascot (a brown bear drawn as one inline SVG) fills the stage and the voice asks "Mana hidung?"; the child lifts a finger on the nose and it honks — "Hidung! Hebat!". "Tubuh" means *body*. All ten parts are on the mascot from the start and react when touched, so every touch teaches; a lift on any other part only names it, then the question repeats. It needs no photo at all and lives in `src/tubuh-game/` on the shared play kit (`src/play-kit/`).
 
 ### Kiosk Mode
 The hard-to-leave way of playing ("mode anti-senggol"), for games where an accidental exit would spoil the fun: TepuQ Bebas, TepuQ Target and TepuQ Balon. A game in Kiosk Mode has no menu button — the only ways out are holding the top-left corner for 1.5 seconds and the Escape key — browser shortcut keys are blocked, closing or refreshing the page asks first, and the game plays full screen. One module (`src/kiosk-mode.js`) provides it, so every Kiosk Mode game feels the same.
 
 ### Celebration
-What a game does when the child succeeds, so the child feels encouraged and appreciated for playing. Every game celebrates. A small celebration follows each success; a milestone celebration is the bigger one that personally names the logged-in child, e.g. "Kamu hebat, Qila!" ("Kamu hebat!" when nobody is logged in). Milestones: TepuQ Target every 5th tap, TepuQ Cari every X correct taps, TariQ Pasang every X finished pictures, TepuQ Balon every X pops, TepuQ Hitung every X rounds, TepuQ Musik every X tunes, TariQ Kata at the end of a session.
+What a game does when the child succeeds, so the child feels encouraged and appreciated for playing. Every game celebrates. A small celebration follows each success; a milestone celebration is the bigger one that personally names the logged-in child, e.g. "Kamu hebat, Qila!" ("Kamu hebat!" when nobody is logged in). Milestones: TepuQ Target every 5th tap, TepuQ Cari every X correct taps, TariQ Pasang every X finished pictures, TepuQ Balon every X pops, TepuQ Hitung every X rounds, TepuQ Musik every X tunes, TariQ Taruh every X tidy rooms, TepuQ Tubuh every X found parts, TariQ Kata at the end of a session.
 
 ### TepuQ Lari
 The 3D endless runner: the child runs as a bunny down three lanes, collecting stars and named objects (kucing, susu, pisang…) while dodging or clearing obstacles. Two play styles on its start overlay: **Main Terus** (no game over) and **3 Hati**. Lives in `src/lari-game/`; uses Three.js and is lazy-loaded from the Game Picker. No IndexedDB stores — Lari is self-contained. Everything Lari says and shows is in Indonesian; the lines and the voice choice live in `src/lari-game/voice.js`.
@@ -42,7 +48,7 @@ The 3D endless runner: the child runs as a bunny down three lanes, collecting st
 The marble shooter: a toy-diorama Zuma-like game where the player aims a tarsius guardian, fires colored seed-shots, and matches 3+ marbles to pop them before they reach the Skull Cave. Lives as a standalone Three.js page at `public/tembak/` (own HTML/CSS/JS, vendored Three.js) and is launched from the Game Picker. "Tembak" means *shoot*.
 
 ### Play Mode
-A variant *within* a game. TepuQ Gambar has Bebas and Target; each is a button on the Game Picker, so to the player it looks like a game of its own. TariQ Kata currently has one play mode (spell the word), TepuQ Cari has one (find the photo), TariQ Pasang has one (assemble the picture), TepuQ Balon has one (pop the balloon), TepuQ Hitung has one (count the copies), and TepuQ Musik has one (echo the tune); the concept exists so future Kata variants can hang off the same Game → Play Mode structure.
+A variant *within* a game. TepuQ Gambar has Bebas and Target; each is a button on the Game Picker, so to the player it looks like a game of its own. TariQ Kata currently has one play mode (spell the word), TepuQ Cari has one (find the photo), TariQ Pasang has one (assemble the picture), TepuQ Balon has one (pop the balloon), TepuQ Hitung has one (count the copies), TepuQ Musik has one (echo the tune), TariQ Taruh has one (put the photo), and TepuQ Tubuh has one (find the body part); the concept exists so future Kata variants can hang off the same Game → Play Mode structure.
 
 ### Family
 A single household that uses TepuQ together. A Family is the unit of identity for cloud sync: all devices logged in with the same credentials share the same Family data. There is no per-person identity inside a Family.
@@ -91,7 +97,7 @@ A Word created or edited by a parent through the shared object editor (the "Akti
 A draggable letter shown scattered below the Slots. For MVP, only the Word's correct letters appear (no distractor tiles). A Tile is matched to a Slot by letter **and** the next unfilled position, so duplicate letters in a Word (e.g. "mama") each snap into their own Slot. On phones the letters are sized independently of the target slots so they stay big enough for a small finger.
 
 ### Slide-to-grab
-A drag that starts on empty space: the finger slides onto a tile or piece and picks up the first unplaced one it touches, which then follows the finger. Opt-in in the shared drag engine; used by TariQ Kata and TariQ Pasang.
+A drag that starts on empty space: the finger slides onto a tile or piece and picks up the first unplaced one it touches, which then follows the finger. Opt-in in the shared drag engine; used by TariQ Kata, TariQ Pasang and TariQ Taruh.
 
 ### Slot
 An outlined empty position at the top of the Kata screen, one per letter of the Word, in order. A Tile snaps into a Slot when the Tile's center is within the snap distance of the Slot's center and the letters match. Filled Slots turn solid green.
@@ -157,7 +163,38 @@ The short sequence of Bars the xylophone plays for the child to echo. Tunes star
 ### Echo
 The child's turn: touching the same Bars in order. A finished Echo solves the Tune. A wrong Bar is never punished: the voice says "Dengar lagi, ya!", the Tune plays again, and the next Bar to touch glows.
 
+## TariQ Taruh Concepts
+
+### Command
+The spoken instruction of a round: "Taruh <foto> <place word> <furniture>." (e.g. "Taruh bola di atas meja."). The speaker button and a plain tap on the Shelf Photo repeat the Command; after 8 seconds without progress the asked place pulses and the Command is said again.
+
+### Place Word
+The place in a Command: di atas (on top), di dalam (inside) or di bawah (under) — the words the Indonesian standard for 2–3-year-olds (STPPA) and the KPSP 36-month check expect a child to understand.
+
+### Room
+One scene in TariQ Taruh: a table, an open box and — when the parent allows three places — a chair. Rooms 1–4 use only the table and the box; the chair joins from the fifth Room. Every place is asked for twice per Room.
+
+### Tidy Room
+A Room with every photo put where it was asked for: the Room dances ("Rapi sekali!") and the next Room starts. Every celebrateEvery-th Tidy Room (default 3, parent setting "Rayakan Setiap") is a Milestone. The TariQ Taruh settings live in the `taruh_settings` store.
+
+### Shelf Photo
+The photo from the shared Pool that waits on the Room's shelf. It lands only on the place that was asked for; released anywhere else it glides back to the shelf silently and the Command is said again. The drag goes through the shared drag engine with Slide-to-grab, and the whole furniture column counts as the target.
+
+### Tempat
+The parent setting for how many places a Room offers: 2 (meja & kotak) or 3 (+ kursi).
+
+## TepuQ Tubuh Concepts
+
+### Mascot
+The one big character on the TepuQ Tubuh stage: a brown bear drawn as a single inline SVG (no image files). Its ten Body Parts each react when touched — eyes blink, ears wiggle, hands wave, feet kick, the belly jiggles — each with its own little WebAudio motif (no sound files).
+
+### Body Part
+One of the ten parts on the Mascot (mata, hidung, mulut, telinga, tangan, kaki, rambut, perut, lutut, pipi) and the thing the child finds. A Part is found where the finger LIFTS and only as the only finger on the screen (the TepuQ Cari rule); a lift on any other Part only makes it react and names it ("Telinga."), then the question repeats — never a punishment. After two such lifts or 8 seconds without progress the asked Part pulses and the question is said again. Each Part has an invisible, larger hit shape (about 75–125 px on a phone); where neighbouring hit shapes overlap, the part whose centre is nearest wins.
+
+### Jumlah Bagian
+The parent setting for the most parts the questions ask for: 5, 8 or 10 (default 10, so the questions grow by themselves — they start at five parts and three more join after every six parts found). The TepuQ Tubuh settings live in the `tubuh_settings` store.
+
 ## Deployment
 
 ### Pages Project
-The single Cloudflare Pages project (`tepuq`) that serves the whole TepuQ & TariQ shell — TepuQ Gambar, TepuQ Cari, TariQ Pasang, TariQ Kata, TepuQ Lari, TepuQ Balon, TepuQ Hitung, TepuQ Musik, and TepuQ Tembak — from one build. The project URL is the family-facing custom domain **`https://tepuq.ahaqqu.com`**; `https://tepuq.pages.dev` is the underlying Pages origin. There is one deploy per push to `main`; all games ship together.
+The single Cloudflare Pages project (`tepuq`) that serves the whole TepuQ & TariQ shell — TepuQ Gambar, TepuQ Cari, TariQ Pasang, TariQ Kata, TepuQ Lari, TepuQ Balon, TepuQ Hitung, TepuQ Musik, TariQ Taruh, TepuQ Tubuh, and TepuQ Tembak — from one build. The project URL is the family-facing custom domain **`https://tepuq.ahaqqu.com`**; `https://tepuq.pages.dev` is the underlying Pages origin. There is one deploy per push to `main`; all games ship together.

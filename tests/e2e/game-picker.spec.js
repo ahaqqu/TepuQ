@@ -7,7 +7,7 @@ const Then = test.step;
 const PICKER_IDS = [
   'btnGameBebas', 'btnGameTarget', 'btnGameCari', 'btnGamePasang',
   'btnGameKata', 'btnGameLari', 'btnGameBalon', 'btnGameHitung', 'btnGameMusik',
-  'btnGameTembak',
+  'btnGameTaruh', 'btnGameTubuh', 'btnGameTembak',
 ];
 
 // Screens from a small phone to a desktop window.
@@ -37,7 +37,7 @@ async function expectPickerFits(page, width, height) {
     const r = el.getBoundingClientRect();
     return { id: el.id, x: r.left, y: r.top, right: r.right, bottom: r.bottom, w: r.width, h: r.height };
   }));
-  expect(boxes).toHaveLength(10);
+  expect(boxes).toHaveLength(12);
   for (const b of boxes) {
     expect(Math.abs(b.w - b.h), `${b.id} is as wide as it is tall`).toBeLessThan(0.01);
     expect(b.w, `${b.id} is big enough for a small finger`).toBeGreaterThanOrEqual(60);
@@ -93,7 +93,7 @@ test.describe('Game Picker', () => {
       await openPicker(page);
     });
 
-    await Then('TepuQ Bebas and TepuQ Target are the first two of ten entries', async () => {
+    await Then('TepuQ Bebas and TepuQ Target are the first two of twelve entries', async () => {
       const ids = await page.locator('#gamePicker .mode-btn').evaluateAll((els) => els.map((e) => e.id));
       expect(ids).toEqual(PICKER_IDS);
     });
@@ -122,10 +122,10 @@ test.describe('Game Picker', () => {
       await openPicker(page);
     });
 
-    await Then('only TepuQ Bebas is offered, next to the eight other games', async () => {
+    await Then('only TepuQ Bebas is offered, next to the ten other games', async () => {
       await expect(page.locator('#btnGameBebas')).toBeVisible();
       await expect(page.locator('#btnGameTarget')).toHaveClass(/hidden/);
-      await expect(page.locator('#gamePicker .mode-btn:not(.hidden)')).toHaveCount(9);
+      await expect(page.locator('#gamePicker .mode-btn:not(.hidden)')).toHaveCount(11);
     });
 
     await Then('TepuQ Bebas starts straight away', async () => {
@@ -169,7 +169,7 @@ test.describe('Game Picker', () => {
   });
 
   for (const screen of SCREENS) {
-    test(`the ten buttons fit on a ${screen.width}x${screen.height} screen`, async ({ page }) => {
+    test(`the twelve buttons fit on a ${screen.width}x${screen.height} screen`, async ({ page }) => {
       await Given(`the game is opened on a ${screen.width}x${screen.height} screen`, async () => {
         await page.setViewportSize(screen);
         await openPicker(page);
@@ -198,12 +198,12 @@ test.describe('Game Picker', () => {
         .not.toBe(uprightSize);
     });
 
-    await Then('the ten buttons fit the sideways screen', async () => {
+    await Then('the twelve buttons fit the sideways screen', async () => {
       await expectPickerFits(page, 844, 390);
     });
   });
 
-  test('when the ten buttons cannot all fit, the grid scrolls instead of shrinking below a finger', async ({ page }) => {
+  test('when the twelve buttons cannot all fit, the grid scrolls instead of shrinking below a finger', async ({ page }) => {
     await Given('the game is opened on a very short phone screen', async () => {
       await page.setViewportSize({ width: 320, height: 420 });
       await openPicker(page);

@@ -386,6 +386,67 @@ test.describe('Post-deploy smoke tests', () => {
     });
   });
 
+  test('TepuQ Tubuh shows its mascot and a lift on the asked part finds it', async ({ page }) => {
+    await Given('the game is opened on the deployed site', async () => {
+      await page.goto('/');
+      await expect(page.locator('#gamePicker')).toBeVisible();
+    });
+
+    await When('the user picks TepuQ Tubuh', async () => {
+      await page.locator('#btnGameTubuh').click({ force: true });
+      await expect(page.locator('#tubuhStage')).toBeVisible();
+    });
+
+    await Then('the mascot shows its body parts and asks for one', async () => {
+      await expect(page.locator('#tubuhStage .tb-part').first()).toBeVisible();
+      await expect.poll(() => page.evaluate(() => window.__tubuhState?.phase), { timeout: 20000 }).toBe('playing');
+    });
+
+    await When('the child lifts a finger on the asked part', async () => {
+      const asked = await page.evaluate(() => window.__tubuhState.asked);
+      const hit = await page.locator(`#tubuhStage .tb-part[data-part="${asked}"] .tb-hit`).first().boundingBox();
+      await page.mouse.move(hit.x + hit.width / 2, hit.y + hit.height / 2);
+      await page.mouse.down();
+      await page.mouse.up();
+    });
+
+    await Then('the lift counts as a find', async () => {
+      await expect.poll(() => page.evaluate(() => window.__tubuhState.finds), { timeout: 20000 }).toBe(1);
+    });
+  });
+
+  test('TariQ Taruh shows its room and a photo lands where it is told', async ({ page }) => {
+    let asked = null;
+
+    await Given('the game is opened on the deployed site', async () => {
+      await page.goto('/');
+      await expect(page.locator('#gamePicker')).toBeVisible();
+    });
+
+    await When('the user picks TariQ Taruh', async () => {
+      await page.locator('#btnGameTaruh').click({ force: true });
+      await expect(page.locator('#taruhStage .taruh-tile').first()).toBeVisible();
+    });
+
+    await Then('the room asks for a place', async () => {
+      await expect.poll(() => page.evaluate(() => window.__taruhState?.phase), { timeout: 20000 }).toBe('playing');
+      asked = await page.evaluate(() => window.__taruhState.placeId);
+    });
+
+    await When('the child drags the waiting photo to the asked place', async () => {
+      const tile = await page.locator('#taruhStage .taruh-tile:not(.taruh-tile--placed)').first().boundingBox();
+      const place = await page.locator(`#taruhStage .taruh-place[data-place="${asked}"]`).boundingBox();
+      await page.mouse.move(tile.x + tile.width / 2, tile.y + tile.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(place.x + place.width / 2, place.y + place.height / 2, { steps: 8 });
+      await page.mouse.up();
+    });
+
+    await Then('the photo sits on the asked place', async () => {
+      await expect(page.locator(`#taruhStage .taruh-tile--placed[data-place="${asked}"]`)).toBeVisible();
+    });
+  });
+
   // TepuQ Tembak has no automated test: the vendored Three.js page loads in
   // 21-25s and kept timing out locally (removed along with tembak.spec.js).
   // Verify it by hand per the AGENTS.md smoke checklist (step 11).

@@ -10,7 +10,8 @@ export const DB_NAME = 'tepuq_db';
 // v10 adds the TariQ Pasang settings store (pasang_settings).
 // v11 adds the TepuQ Balon settings store (balon_settings).
 // v12 adds the TepuQ Hitung and TepuQ Musik settings stores (hitung_settings, musik_settings).
-export const DB_VERSION = 12;
+// v13 adds the TariQ Taruh and TepuQ Tubuh settings stores (taruh_settings, tubuh_settings).
+export const DB_VERSION = 13;
 
 export const DEFAULT_SETTINGS = {
   backgroundStyle: 'combined',
@@ -164,4 +165,37 @@ export const MUSIK_DB_STORES = {
 export const MUSIK_DEFAULT_SETTINGS = {
   maxNotes: 2,         // longest tune the child echoes: 2, 3 or 4 notes
   celebrateEvery: 3,   // solved tunes between milestone celebrations (2-10)
+};
+
+// ---- TariQ Taruh (drag and place) defaults -----------------------------------
+// TariQ Taruh has NO content of its own: it plays with the objects already
+// switched on for TepuQ Gambar (`active`), so there is no per-object TariQ
+// Taruh toggle. Its runtime knobs live in the taruh_settings store; the TTS
+// rate/pitch/volume are NOT here — TariQ Taruh reuses Gambar's shared speech
+// settings via src/speech.js. See ADR 0019.
+
+export const TARUH_DB_STORES = {
+  settings: 'taruh_settings',
+};
+
+export const TARUH_DEFAULT_SETTINGS = {
+  places: 3,           // places the child puts things: 2 (meja & kotak) or 3 (+ kursi)
+  celebrateEvery: 3,   // tidy rooms between milestone celebrations (2-10)
+};
+
+// ---- TepuQ Tubuh (find body parts) defaults -----------------------------------
+// TepuQ Tubuh needs no content at all: the body parts are built in. Its runtime
+// knobs live in the tubuh_settings store; the TTS rate/pitch/volume are NOT
+// here — TepuQ Tubuh reuses Gambar's shared speech settings via src/speech.js.
+// See ADR 0020.
+
+export const TUBUH_DB_STORES = {
+  settings: 'tubuh_settings',
+};
+
+export const TUBUH_DEFAULT_SETTINGS = {
+  // The most body parts the child is asked for: 5, 8 or 10. The default is the
+  // largest, so the questions grow by themselves (5 -> 8 -> 10 parts).
+  parts: 10,
+  celebrateEvery: 5,   // found parts between milestone celebrations (2-10)
 };

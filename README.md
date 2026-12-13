@@ -2,7 +2,7 @@
 
 TepuQ & TariQ adalah permainan browser sederhana untuk anak 15 bulan ke atas yang belajar mengenal objek, suara, kata, dan koordinasi tangan–penglihatan. "TepuQ" berarti *tap* (ketuk) dan "TariQ" berarti *drag* (tarik).
 
-Halaman utama menampilkan **Game Picker** — satu menu langsung dengan sepuluh tombol, tanpa menu bertingkat. TepuQ Bebas dan TepuQ Target adalah dua mode bermain dari TepuQ Gambar:
+Halaman utama menampilkan **Game Picker** — satu menu langsung dengan dua belas tombol, tanpa menu bertingkat. TepuQ Bebas dan TepuQ Target adalah dua mode bermain dari TepuQ Gambar:
 
 - **TepuQ Bebas** — anak menekan tombol keyboard atau mengetuk layar mana saja. Kartu foto muncul dengan suara.
 - **TepuQ Target** — anak harus mengetuk kartu fotonya untuk melanjutkan ke objek berikutnya.
@@ -13,6 +13,8 @@ Halaman utama menampilkan **Game Picker** — satu menu langsung dengan sepuluh 
 - **TepuQ Lari** — permainan lari 3D: anak berlari sebagai kelinci, mengumpulkan bintang dan benda (kucing, susu, pisang…), serta menghindari rintangan. Bisa dimainkan terus-menerus atau dengan 3 hati. Semua suara dan tulisan di game ini berbahasa Indonesia.
 - **TepuQ Hitung** — permainan menghitung untuk anak 2–3 tahun: beberapa salinan satu foto berdiri di bawah slot bernomor, dan anak mengetuk salinannya satu per satu sambil mendengar "Satu!", "Dua!", lalu totalnya: "Dua bola! Hebat!". Ronde dimulai dari 2 dan bertambah satu sampai batas yang diatur orang tua. Foto dihitung di tempat jari diangkat, jadi menyentuh tempat kosong lalu menggeser jari ke fotonya juga berhasil. Setiap 5 ronde, perayaan besar memuji anak dengan namanya.
 - **TepuQ Musik** — permainan gambang (xylophone) untuk anak 2–3 tahun: lima bilah warna-warni memainkan lagu pendek, lalu anak meniru bilahnya secara berurutan. Menyentuh bilah mana pun langsung berbunyi, dan bilah yang salah tidak dihukum — lagunya dimainkan lagi dan bilah berikutnya menyala. Lagu dimulai dari 2 nada dan bertambah panjang sampai batas yang diatur orang tua. Setiap 3 lagu, perayaan besar memuji anak dengan namanya.
+- **TariQ Taruh** — permainan menaruh untuk anak 2–3 tahun: sebuah ruangan berisi meja, kotak terbuka, dan (mulai ruangan kelima) kursi; foto dari pustaka keluarga menunggu di rak, dan suara berkata di mana ia harus ditaruh ("Taruh bola di atas meja."). Anak menyeret fotonya ke sana: fotonya menempel dan suara menjelaskan apa yang terjadi ("<Foto> di atas meja! Hebat!"). Foto yang dijatuhkan di tempat lain meluncur kembali ke rak tanpa suara dan perintahnya diucapkan lagi — tidak pernah salah. Setiap tempat diminta dua kali per ruangan, dan ruangan yang rapi menari ("Rapi sekali!") lalu ruangan berikutnya dimulai. Setiap 3 ruangan rapi, perayaan besar memuji anak dengan namanya.
+- **TepuQ Tubuh** — permainan bagian tubuh untuk anak 2–3 tahun: seekor beruang besar (maskot SVG) mengisi layar dan suara bertanya "Mana hidung?". Anak mengangkat jari di hidungnya: bunyi "honk", "Hidung! Hebat!", lalu pertanyaan berikutnya. Semua sepuluh bagian tubuh ada di maskot sejak awal dan bereaksi saat disentuh, jadi setiap sentuhan mengajar; menyentuh bagian lain hanya membuat bagian itu bereaksi dan menyebut namanya, lalu pertanyaannya diulang. Pertanyaan dimulai dari lima bagian dan bertambah sendiri sampai batas yang diatur orang tua. Setiap 5 bagian ditemukan, perayaan besar memuji anak dengan namanya.
 - **TepuQ Tembak** — permainan marble shooter 3D: bidik penjaga tarsius, tembak bola berwarna, cocokkan 3+ untuk meledak, dan jaga agar marbles tidak sampai ke Skull Cave. Berjalan di halaman tersendiri (`/tembak/`).
 
 Tiga game — **TepuQ Bebas**, **TepuQ Target**, dan **TepuQ Balon** — dimainkan dalam *mode kiosk* supaya anak tidak sengaja keluar dari permainan: tidak ada tombol menu, tombol pintas browser diblokir, dan menutup atau me-refresh halaman menanyakan dulu. Untuk kembali ke Game Picker, **tahan pojok kiri atas selama 1,5 detik** atau tekan **Escape** (tekan **M** untuk melihat petunjuknya). Ketiga game memakai kode yang sama, jadi cara keluarnya persis sama.
@@ -43,7 +45,7 @@ Buka di browser:
 - Atur kecepatan, pitch, dan volume suara TTS Bahasa Indonesia.
 - Atur tombol cepat (key binding) untuk objek tertentu.
 - Atur mode yang tersedia dan mode layar penuh.
-- Atur toggle "Aktif di TepuQ Gambar, TepuQ Cari, TariQ Pasang, TepuQ Balon & TepuQ Hitung" per objek untuk memilih foto mana yang dipakai di TepuQ Gambar, TepuQ Cari, TariQ Pasang, TepuQ Balon, dan TepuQ Hitung.
+- Atur toggle "Aktif di TepuQ Gambar, TepuQ Cari, TariQ Pasang, TepuQ Balon, TepuQ Hitung & TariQ Taruh" per objek untuk memilih foto mana yang dipakai di TepuQ Gambar, TepuQ Cari, TariQ Pasang, TepuQ Balon, TepuQ Hitung, dan TariQ Taruh.
 - Atur toggle "Aktif di TariQ Kata" per objek untuk memilih objek mana yang menjadi kata di TariQ Kata.
 - Atur pengaturan TariQ Kata: ukuran huruf/kotak, jarak snap, dan panjang sesi.
 - Atur pengaturan TepuQ Cari: jumlah foto per ronde (2–4) dan setiap berapa ketukan benar perayaan besar dimainkan.
@@ -51,6 +53,8 @@ Buka di browser:
 - Atur pengaturan TepuQ Balon: jumlah balon di layar (1–5), kecepatan balon, dan setiap berapa balon pecah perayaan besar dimainkan.
 - Atur pengaturan TepuQ Hitung: hitung sampai (3 atau 5) dan setiap berapa ronde perayaan besar dimainkan.
 - Atur pengaturan TepuQ Musik: nada terbanyak per lagu (2–4) dan setiap berapa lagu perayaan besar dimainkan.
+- Atur pengaturan TariQ Taruh: jumlah tempat (2 atau 3) dan setiap berapa ruangan rapi perayaan besar dimainkan.
+- Atur pengaturan TepuQ Tubuh: jumlah bagian (5, 8, atau 10) dan setiap berapa bagian ditemukan perayaan besar dimainkan.
 - Export data ke ZIP (`tepuq-data.zip`) untuk backup.
 - Import ZIP untuk memindahkan data antar browser atau perangkat.
 
@@ -68,7 +72,7 @@ Sinkron cloud menggunakan Cloudflare Pages Functions + KV. Lihat `AGENTS.md` unt
 - IndexedDB untuk penyimpanan lokal browser.
 - JSZip dan FileSaver untuk export/import.
 - Web Speech API untuk suara Bahasa Indonesia (`id-ID`).
-- Web Audio API untuk nada TepuQ Hitung dan TepuQ Musik.
+- Web Audio API untuk nada TepuQ Hitung, TepuQ Musik, dan TepuQ Tubuh.
 - MediaRecorder untuk merekam suara.
 - Cloudflare Pages Functions + KV untuk sinkron cloud opsional.
 

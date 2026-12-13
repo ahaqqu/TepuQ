@@ -11,6 +11,8 @@ import { renderPasangAdminTab } from '../pasang-admin/index.js';
 import { renderBalonAdminTab } from '../balon-admin/index.js';
 import { renderHitungAdminTab } from '../hitung-admin/index.js';
 import { renderMusikAdminTab } from '../musik-admin/index.js';
+import { renderTaruhAdminTab } from '../taruh-admin/index.js';
+import { renderTubuhAdminTab } from '../tubuh-admin/index.js';
 
 function renderAdminBuildInfo() {
   const footer = document.getElementById('adminFooter');
@@ -28,8 +30,10 @@ function renderAdminBuildInfo() {
 // per-game tabs — "Pengaturan Game" (src/gambar-admin/), "Pengaturan Kata"
 // (src/kata-admin/), "Pengaturan TepuQ Cari" (src/cari-admin/),
 // "Pengaturan TariQ Pasang" (src/pasang-admin/), "Pengaturan TepuQ Balon"
-// (src/balon-admin/), "Pengaturan TepuQ Hitung" (src/hitung-admin/) and
-// "Pengaturan TepuQ Musik" (src/musik-admin/) — into the editor panel.
+// (src/balon-admin/), "Pengaturan TepuQ Hitung" (src/hitung-admin/),
+// "Pengaturan TepuQ Musik" (src/musik-admin/), "Pengaturan TariQ Taruh"
+// (src/taruh-admin/) and "Pengaturan TepuQ Tubuh" (src/tubuh-admin/) — into
+// the editor panel.
 export async function renderAdmin(objects, settings) {
   renderObjectList(objects, (id) => selectObject(id, objects));
   bindAdminTabs();
@@ -55,6 +59,10 @@ export async function renderAdmin(objects, settings) {
   await renderHitungAdminTab();
   // TepuQ Musik admin tab: settings only (its bars are built in).
   await renderMusikAdminTab();
+  // TariQ Taruh admin tab: settings only (it plays with the shared active objects).
+  await renderTaruhAdminTab();
+  // TepuQ Tubuh admin tab: settings only (its body parts are built in).
+  await renderTubuhAdminTab();
 }
 
 export function reRenderAdmin() {
@@ -78,7 +86,8 @@ function bindAdminTabs() {
 
 // Editor panel tabs: shared object editor, Gambar game settings, Kata settings,
 // TepuQ Cari settings, TariQ Pasang settings, TepuQ Balon settings,
-// TepuQ Hitung settings, TepuQ Musik settings.
+// TepuQ Hitung settings, TepuQ Musik settings, TariQ Taruh settings,
+// TepuQ Tubuh settings.
 function bindEditorTabs() {
   document.querySelectorAll('#editorTabs .tab').forEach((t) => {
     t.addEventListener('click', () => {
@@ -92,6 +101,8 @@ function bindEditorTabs() {
       document.getElementById('editorTabBalonSettings').classList.toggle('hidden', t.dataset.editortab !== 'balon-settings');
       document.getElementById('editorTabHitungSettings').classList.toggle('hidden', t.dataset.editortab !== 'hitung-settings');
       document.getElementById('editorTabMusikSettings').classList.toggle('hidden', t.dataset.editortab !== 'musik-settings');
+      document.getElementById('editorTabTaruhSettings').classList.toggle('hidden', t.dataset.editortab !== 'taruh-settings');
+      document.getElementById('editorTabTubuhSettings').classList.toggle('hidden', t.dataset.editortab !== 'tubuh-settings');
     });
   });
 }
