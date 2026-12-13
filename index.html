@@ -76,6 +76,16 @@
           <span>TepuQ Musik</span>
           <small>Dengar nadanya, ikuti!</small>
         </button>
+        <button class="mode-btn" id="btnGameTaruh" aria-label="TariQ Taruh">
+          <span class="mode-icon">📦</span>
+          <span>TariQ Taruh</span>
+          <small>Taruh di atas, di dalam, di bawah</small>
+        </button>
+        <button class="mode-btn" id="btnGameTubuh" aria-label="TepuQ Tubuh">
+          <span class="mode-icon">🧒</span>
+          <span>TepuQ Tubuh</span>
+          <small>Mana mata? Mana hidung?</small>
+        </button>
         <a class="mode-btn" id="btnGameTembak" href="/tembak/" aria-label="TepuQ Tembak">
           <span class="mode-icon">🎯</span>
           <span>TepuQ Tembak</span>
@@ -121,6 +131,12 @@
 
     <!-- MUSIK GAME STAGE: TepuQ Musik (xylophone echo) renders here -->
     <div id="musikStage" class="hidden"></div>
+
+    <!-- TARUH GAME STAGE: TariQ Taruh (drag and place) renders here -->
+    <div id="taruhStage" class="hidden"></div>
+
+    <!-- TUBUH GAME STAGE: TepuQ Tubuh (find body parts) renders here -->
+    <div id="tubuhStage" class="hidden"></div>
     <canvas id="confetti" class="confetti" aria-hidden="true"></canvas>
 
     <div id="emptyState" class="hidden">
@@ -216,6 +232,8 @@
         <div class="tab" data-editortab="balon-settings">Pengaturan TepuQ Balon</div>
         <div class="tab" data-editortab="hitung-settings">Pengaturan TepuQ Hitung</div>
         <div class="tab" data-editortab="musik-settings">Pengaturan TepuQ Musik</div>
+        <div class="tab" data-editortab="taruh-settings">Pengaturan TariQ Taruh</div>
+        <div class="tab" data-editortab="tubuh-settings">Pengaturan TepuQ Tubuh</div>
       </div>
 
       <div id="editorTabEditor" class="editor-pane">
@@ -285,7 +303,7 @@
 
           <div class="form-group toggle-row">
             <input type="checkbox" id="inpActive" checked>
-            <label for="inpActive" style="margin:0">Aktif di TepuQ Gambar, TepuQ Cari, TariQ Pasang, TepuQ Balon &amp; TepuQ Hitung</label>
+            <label for="inpActive" style="margin:0">Aktif di TepuQ Gambar, TepuQ Cari, TariQ Pasang, TepuQ Balon, TepuQ Hitung &amp; TariQ Taruh</label>
           </div>
 
           <div class="form-group toggle-row">
@@ -602,6 +620,52 @@
         <div style="margin-top:18px">
           <button class="btn success" id="btnSaveMusikSettings">Simpan Pengaturan</button>
           <button class="btn secondary" id="btnResetMusikSettings">Reset Default</button>
+        </div>
+      </div>
+      <div id="editorTabTaruhSettings" class="editor-pane hidden">
+        <h2>Pengaturan TariQ Taruh</h2>
+        <div class="settings-grid" id="taruhSettingsForm">
+          <div class="form-group">
+            <label for="setTaruhPlaces">Tempat</label>
+            <span class="field-desc">Banyaknya tempat anak menaruh benda. Semakin sedikit tempat, semakin mudah untuk anak yang lebih muda.</span>
+            <select id="setTaruhPlaces">
+              <option value="2">Meja &amp; kotak</option>
+              <option value="3">Meja, kotak &amp; kursi</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="setTaruhCelebrateEvery">Rayakan Setiap (ruangan rapi)</label>
+            <span class="field-desc">Setiap berapa ruangan rapi perayaan besar ("Kamu hebat!") dimainkan.</span>
+            <input type="number" id="setTaruhCelebrateEvery" min="2" max="10" step="1" value="3">
+          </div>
+        </div>
+        <p class="field-desc" style="margin-top:12px">Tips: mainkan juga tanpa layar — minta anak menaruh mainan di atas meja, di dalam kotak, atau di bawah kursi.</p>
+        <div style="margin-top:18px">
+          <button class="btn success" id="btnSaveTaruhSettings">Simpan Pengaturan</button>
+          <button class="btn secondary" id="btnResetTaruhSettings">Reset Default</button>
+        </div>
+      </div>
+      <div id="editorTabTubuhSettings" class="editor-pane hidden">
+        <h2>Pengaturan TepuQ Tubuh</h2>
+        <div class="settings-grid" id="tubuhSettingsForm">
+          <div class="form-group">
+            <label for="setTubuhParts">Jumlah bagian</label>
+            <span class="field-desc">Banyaknya bagian tubuh yang ditanyakan paling banyak. Pertanyaan bertambah dengan sendirinya seiring anak menemukan bagian tubuh. Pilih yang lebih sedikit untuk anak yang lebih muda.</span>
+            <select id="setTubuhParts">
+              <option value="5">Paling banyak 5 bagian (mata, hidung, mulut, telinga, tangan)</option>
+              <option value="8">Paling banyak 8 bagian (+ kaki, rambut, perut)</option>
+              <option value="10">Paling banyak 10 bagian (+ lutut, pipi)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="setTubuhCelebrateEvery">Rayakan Setiap (bagian ditemukan)</label>
+            <span class="field-desc">Setiap berapa bagian ditemukan perayaan besar ("Kamu hebat!") dimainkan.</span>
+            <input type="number" id="setTubuhCelebrateEvery" min="2" max="10" step="1" value="5">
+          </div>
+        </div>
+        <div style="margin-top:18px">
+          <button class="btn success" id="btnSaveTubuhSettings">Simpan Pengaturan</button>
+          <button class="btn secondary" id="btnResetTubuhSettings">Reset Default</button>
         </div>
       </div>
       </div><!-- /editorGambar -->

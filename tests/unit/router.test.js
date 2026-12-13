@@ -42,6 +42,8 @@ describe('game URL routes', () => {
       balon: '/tepuq/balon',
       hitung: '/tepuq/hitung',
       musik: '/tepuq/musik',
+      taruh: '/tepuq/taruh',
+      tubuh: '/tepuq/tubuh',
     });
   });
 
@@ -52,6 +54,8 @@ describe('game URL routes', () => {
     expect(routeFromPath('/tepuq/balon')).toBe('balon');
     expect(routeFromPath('/tepuq/hitung')).toBe('hitung');
     expect(routeFromPath('/tepuq/musik/')).toBe('musik');
+    expect(routeFromPath('/tepuq/taruh')).toBe('taruh');
+    expect(routeFromPath('/tepuq/tubuh/')).toBe('tubuh');
     expect(routeFromPath('/tepuq/target/')).toBe('target');
   });
 

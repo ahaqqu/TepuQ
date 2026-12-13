@@ -7,6 +7,7 @@ import {
 import { CARI_DB_STORES, CARI_DEFAULT_SETTINGS, PASANG_DB_STORES, PASANG_DEFAULT_SETTINGS } from './config.js';
 import { BALON_DB_STORES, BALON_DEFAULT_SETTINGS } from './config.js';
 import { HITUNG_DB_STORES, HITUNG_DEFAULT_SETTINGS, MUSIK_DB_STORES, MUSIK_DEFAULT_SETTINGS } from './config.js';
+import { TARUH_DB_STORES, TARUH_DEFAULT_SETTINGS, TUBUH_DB_STORES, TUBUH_DEFAULT_SETTINGS } from './config.js';
 
 let db = null;
 
@@ -66,6 +67,14 @@ export async function initDB() {
       // TepuQ Musik settings store (added in DB_VERSION 12). See ADR 0016.
       if (!d.objectStoreNames.contains(MUSIK_DB_STORES.settings)) {
         d.createObjectStore(MUSIK_DB_STORES.settings, { keyPath: 'key' });
+      }
+      // TariQ Taruh settings store (added in DB_VERSION 13). See ADR 0019.
+      if (!d.objectStoreNames.contains(TARUH_DB_STORES.settings)) {
+        d.createObjectStore(TARUH_DB_STORES.settings, { keyPath: 'key' });
+      }
+      // TepuQ Tubuh settings store (added in DB_VERSION 13). See ADR 0020.
+      if (!d.objectStoreNames.contains(TUBUH_DB_STORES.settings)) {
+        d.createObjectStore(TUBUH_DB_STORES.settings, { keyPath: 'key' });
       }
       // v7 migration: existing objects gain the Kata toggle (true unless the
       // name is multi-word and therefore not spellable).
@@ -664,4 +673,91 @@ async function reconcileMusikSettings(stored) {
     return fresh;
   }
   return { ...MUSIK_DEFAULT_SETTINGS, ...stored };
+}
+
+// ---- TariQ Taruh data access ---------------------------------------------
+// TariQ Taruh owns one store (taruh_settings) inside the shared tepuq_db. It
+// plays with the objects switched on for TepuQ Gambar (`active`), so its
+// content pool is NOT a separate store: it reads the shared `objects` store.
+// Settings stay per-Device like Kata's (not part of the sync payload).
+
+export function getTaruhSettings() {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([TARUH_DB_STORES.settings], 'readonly');
+    const req = tx.objectStore(TARUH_DB_STORES.settings).get('taruh_settings');
+    req.onsuccess = () => {
+      const s = req.result || {};
+      delete s.key;
+      resolve(s);
+    };
+    req.onerror = () => reject(req.error);
+  });
+}
+
+export function putTaruhSettings(s) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([TARUH_DB_STORES.settings], 'readwrite');
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.objectStore(TARUH_DB_STORES.settings).put({ key: 'taruh_settings', ...s });
+  });
+}
+
+// Load TariQ Taruh settings for the game/admin, mirroring loadBalonSettings().
+export async function loadTaruhSettings() {
+  return reconcileTaruhSettings(await getTaruhSettings());
+}
+
+// Same default-vs-user reconciliation pattern as Gambar's reconcileSettings:
+// until the parent saves TariQ Taruh settings explicitly, keep them on the defaults.
+async function reconcileTaruhSettings(stored) {
+  if (stored._source !== 'user') {
+    const fresh = { ...TARUH_DEFAULT_SETTINGS, _source: 'default' };
+    await putTaruhSettings(fresh);
+    return fresh;
+  }
+  return { ...TARUH_DEFAULT_SETTINGS, ...stored };
+}
+
+// ---- TepuQ Tubuh data access ---------------------------------------------
+// TepuQ Tubuh owns one store (tubuh_settings) inside the shared tepuq_db. It
+// needs NO content store at all: its body parts are built in.
+// Settings stay per-Device like Kata's (not part of the sync payload).
+
+export function getTubuhSettings() {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([TUBUH_DB_STORES.settings], 'readonly');
+    const req = tx.objectStore(TUBUH_DB_STORES.settings).get('tubuh_settings');
+    req.onsuccess = () => {
+      const s = req.result || {};
+      delete s.key;
+      resolve(s);
+    };
+    req.onerror = () => reject(req.error);
+  });
+}
+
+export function putTubuhSettings(s) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([TUBUH_DB_STORES.settings], 'readwrite');
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.objectStore(TUBUH_DB_STORES.settings).put({ key: 'tubuh_settings', ...s });
+  });
+}
+
+// Load TepuQ Tubuh settings for the game/admin, mirroring loadBalonSettings().
+export async function loadTubuhSettings() {
+  return reconcileTubuhSettings(await getTubuhSettings());
+}
+
+// Same default-vs-user reconciliation pattern as Gambar's reconcileSettings:
+// until the parent saves TepuQ Tubuh settings explicitly, keep them on the defaults.
+async function reconcileTubuhSettings(stored) {
+  if (stored._source !== 'user') {
+    const fresh = { ...TUBUH_DEFAULT_SETTINGS, _source: 'default' };
+    await putTubuhSettings(fresh);
+    return fresh;
+  }
+  return { ...TUBUH_DEFAULT_SETTINGS, ...stored };
 }

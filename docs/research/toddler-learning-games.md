@@ -7,8 +7,9 @@ It answers three questions: what Indonesia expects a 2–3-year-old to be
 learning, how children that age actually touch a screen, and which game ideas
 follow from that. Five designs come out of it.
 
-**Status:** TariQ Taruh and TepuQ Tubuh are being built (ADR 0019, ADR 0020).
-TariQ Bentuk, TepuQ Suara and TariQ Garis are proposals.
+**Status:** TariQ Taruh and TepuQ Tubuh are built (ADR 0019, ADR 0020; see §7.1
+and §7.2 for how they ended up). TariQ Bentuk, TepuQ Suara and TariQ Garis are
+proposals.
 
 ## 1. What Indonesia expects at 24–36 months
 
@@ -167,12 +168,16 @@ children.
 - **Misses:** a tap on another part makes it react and names it ("Telinga."),
   then the question repeats. A tap on empty space does nothing. After two
   misses or 8 seconds the asked part pulses.
-- **Grows:** 5 parts (mata, hidung, mulut, telinga, tangan), then 8 (+ kaki,
-  rambut, perut), then 10 (+ lutut, pipi).
-- **Parent settings:** jumlah bagian (5, 8 or 10) and rayakan setiap (2–10,
+- **Grows:** all ten parts are on the mascot from the start and react when
+  touched, so every touch teaches. The questions start with 5 parts (mata,
+  hidung, mulut, telinga, tangan), then 8 (+ kaki, rambut, perut), then 10
+  (+ lutut, pipi).
+- **Parent settings:** jumlah bagian (the most parts asked for: 5, 8 or 10;
+  default 10, so the questions grow by themselves) and rayakan setiap (2–10,
   default 5).
-- **Build:** one inline SVG with invisible hit circles of at least 80 px; no
-  photos, so never empty.
+- **Build:** one inline SVG. Each part has an invisible hit shape of about
+  75–125 px on a phone, and where two overlap the nearer part wins; no photos,
+  so never empty.
 
 ### 7.3 TariQ Bentuk (bentuk = shape)
 

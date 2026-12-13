@@ -1,0 +1,243 @@
+/* TariQ Taruh styles: put it where you are told. A room with three pieces of
+   furniture (the drop places) stands on a floor; below it a shelf holds the
+   photo to drag. Photos look exactly as in the other games (no border, no
+   frame — just the image). The stage furniture (back and replay buttons,
+   celebration, empty state) comes from src/styles/play-kit.css. */
+
+#taruhStage {
+  /* A wall above, a floor below: the furniture stands on the line at 60%. */
+  --pk-bg: linear-gradient(180deg, #e4f5ff 0%, #f3fbff 60%, #fde6c4 60%, #f6d5a4 100%);
+  /* Room for the back and replay buttons above the room. */
+  --taruh-top: calc(3vmin + 60px);
+  --taruh-tile: clamp(88px, 27vmin, 150px);
+  --taruh-placed: 0.62; /* a photo is this share of the tile once it sits somewhere */
+  --taruh-wood: #cf8f55;
+  --taruh-wood-dark: #a86b3a;
+  --taruh-card: #e0a267;
+  --taruh-card-dark: #b97b3f;
+  --taruh-chair: #79b0e0;
+  --taruh-chair-dark: #4f86bd;
+}
+
+/* ---- The room: the furniture side by side, standing on the floor --------- */
+.taruh-room {
+  position: absolute;
+  top: var(--taruh-top);
+  left: 0;
+  right: 0;
+  max-width: 760px; /* centred with `margin: 0 auto`, not a transform */
+  margin: 0 auto;
+  height: calc(60% - var(--taruh-top));
+  padding: 0 3vw;
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-end;
+  gap: 2%;
+}
+
+.taruh-place {
+  position: relative;
+  height: 100%;
+}
+.taruh-place--atas { flex: 50; }
+.taruh-place--dalam { flex: 24; }
+.taruh-place--bawah { flex: 26; }
+
+.taruh-furniture,
+.taruh-furniture i,
+.taruh-glow,
+.taruh-spot {
+  position: absolute;
+  display: block;
+}
+.taruh-furniture {
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+.taruh-spot {
+  width: 0;
+  height: 0;
+}
+
+/* Table */
+.taruh-place--atas .taruh-furniture { height: 62%; }
+.taruh-table__top {
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 22%;
+  border-radius: 10px;
+  background: var(--taruh-wood);
+  box-shadow: 0 5px 0 var(--taruh-wood-dark);
+}
+.taruh-table__leg {
+  top: 22%;
+  bottom: 0;
+  width: 13%;
+  border-radius: 0 0 6px 6px;
+  background: var(--taruh-wood-dark);
+}
+.taruh-table__leg--l { left: 9%; }
+.taruh-table__leg--r { right: 9%; }
+/* The first photo stands on the table top (the second lands to its left). */
+.taruh-place--atas .taruh-spot {
+  left: 64%;
+  top: calc(38% - var(--taruh-tile) * 0.27);
+}
+
+/* Box. The front panel sits above a placed photo (z-index 3, still under a
+   photo being dragged), so the photo looks like it is inside. */
+.taruh-place--dalam .taruh-furniture { height: 48%; }
+.taruh-box__back {
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 30%;
+  border-radius: 8px 8px 0 0;
+  background: var(--taruh-card-dark);
+}
+.taruh-box__front {
+  left: 0;
+  right: 0;
+  top: 26%;
+  bottom: 0;
+  border-radius: 0 0 8px 8px;
+  background: var(--taruh-card);
+  box-shadow: inset 0 6px 0 var(--taruh-card-dark);
+  z-index: 3;
+}
+.taruh-place--dalam .taruh-spot {
+  left: 50%;
+  top: 59%;
+}
+
+/* Chair. The seat and the legs sit above a placed photo, so the photo looks
+   like it is under the seat. */
+.taruh-place--bawah .taruh-furniture { height: 62%; }
+.taruh-chair__back {
+  left: 12%;
+  right: 12%;
+  top: 0;
+  height: 48%;
+  border-radius: 12px 12px 0 0;
+  background: var(--taruh-chair);
+}
+.taruh-chair__seat {
+  left: 0;
+  right: 0;
+  top: 44%;
+  height: 16%;
+  border-radius: 8px;
+  background: var(--taruh-chair);
+  box-shadow: 0 4px 0 var(--taruh-chair-dark);
+  z-index: 3;
+}
+.taruh-chair__leg {
+  top: 60%;
+  bottom: 0;
+  width: 12%;
+  border-radius: 0 0 5px 5px;
+  background: var(--taruh-chair-dark);
+  z-index: 3;
+}
+.taruh-chair__leg--l { left: 10%; }
+.taruh-chair__leg--r { right: 10%; }
+.taruh-place--bawah .taruh-spot {
+  left: 58%;
+  top: calc(100% - var(--taruh-tile) * 0.31);
+}
+
+/* Hint: the place that was asked for glows. It sits behind the furniture and
+   never moves the furniture itself (a transform on a parent would put a photo
+   in the box in front of the box front). */
+.taruh-glow {
+  left: -8%;
+  right: -8%;
+  top: 6%;
+  bottom: -2%;
+  border-radius: 20px;
+  background: radial-gradient(closest-side, rgba(255, 224, 102, 0.85), rgba(255, 224, 102, 0));
+  opacity: 0;
+  pointer-events: none;
+}
+.taruh-place--hint .taruh-glow {
+  animation: taruhGlow 1s ease-in-out 2;
+}
+
+/* ---- The shelf and the photo --------------------------------------------- */
+.taruh-shelf {
+  position: absolute;
+  left: 50%;
+  bottom: 5%;
+  width: min(62vw, 360px);
+  height: 14px;
+  margin-left: calc(min(62vw, 360px) / -2);
+  border-radius: 10px;
+  background: var(--taruh-wood);
+  box-shadow: 0 5px 0 var(--taruh-wood-dark);
+}
+
+.taruh-tile {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--taruh-tile);
+  height: var(--taruh-tile);
+  cursor: grab;
+  touch-action: none;
+  animation: taruhPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.taruh-tile.dragging { cursor: grabbing; }
+
+.taruh-tile__img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 16px;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+/* A drop that did not count glides back (the class is removed after 250 ms). */
+.taruh-tile--returning {
+  transition: left 0.25s ease, top 0.25s ease;
+}
+
+/* A photo that sits somewhere: smaller, out of the way, and no longer
+   draggable. */
+.taruh-tile--placed {
+  transform: scale(var(--taruh-placed));
+  pointer-events: none;
+  cursor: default;
+  animation: taruhLand 0.4s ease-out;
+}
+.taruh-tile--placed[data-slot="1"] { rotate: 8deg; }
+
+/* The room is tidy: the furniture and every photo hop. Only the leaves of the
+   furniture hop (see the hint above). */
+.taruh-room--dance .taruh-furniture i,
+.taruh-room--dance ~ .taruh-tile--placed {
+  animation: taruhHop 0.4s ease-in-out 4;
+}
+
+@keyframes taruhPop {
+  from { transform: scale(0.4); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes taruhLand {
+  0% { transform: scale(1.1); }
+  60% { transform: scale(0.56); }
+  100% { transform: scale(var(--taruh-placed)); }
+}
+
+@keyframes taruhGlow {
+  0%, 100% { opacity: 0; transform: scale(0.92); }
+  50% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes taruhHop {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -12px; }
+}
