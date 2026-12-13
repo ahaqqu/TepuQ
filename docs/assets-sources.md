@@ -42,7 +42,43 @@ All clips were re-encoded from the original WAV/MP3 downloads to mono MP3 with l
 
 ### TTS and recordings
 
-Besides the game sound effects above, there are no other bundled default audio clips. The app uses browser Text-to-Speech (TTS) with a cheerful pitch and rate so the object name is spoken clearly. Parents can record their own voice for each object in admin mode; those recordings are stored in IndexedDB and exported/imported with the object ZIP.
+Besides the game sound effects above and TepuQ Suara's sound pack below, there are no other bundled default audio clips. The app uses browser Text-to-Speech (TTS) with a cheerful pitch and rate so the object name is spoken clearly. Parents can record their own voice for each object in admin mode; those recordings are stored in IndexedDB and exported/imported with the object ZIP.
+
+## TepuQ Suara pack (`public/assets/suara/`)
+
+TepuQ Suara (ADR 0021) is a listen-and-find game, so it is the one game with its own photos and real sound clips. All 18 files are **CC0 1.0 Universal** (public domain dedication): free for any use, no attribution required, modification allowed. The whole pack is 322 KB (234 KB of photos, 88 KB of clips); every clip is under 50 KB. They are served as plain, versioned URLs (`?v=<DB_VERSION>`), not seeded into IndexedDB — bump `DB_VERSION` in `src/config.js` when any of them changes.
+
+### Photos
+
+Cropped, resized and saved as **WebP quality 80** (the train at 384 px and quality 70 because its film grain resisted compression; the bicycle is letterboxed on a blurred copy of itself).
+
+| File | What it shows | Source | Creator | License |
+|---|---|---|---|---|
+| `kucing.webp` | Cat | [Stocksnap — Cat Animal](https://stocksnap.io/photo/5QK6X97XPG) | Mikhail Vasilyev | [CC0 1.0](https://stocksnap.io/license) |
+| `anjing.webp` | Dog | [Stocksnap — Dog Pet](https://stocksnap.io/photo/4T0BQID9GS) | Michal Kulesza | [CC0 1.0](https://stocksnap.io/license) |
+| `sapi.webp` | Cow | [Stocksnap — Cow Animal](https://stocksnap.io/photo/J11WL1DT1B) | Jenny Hill | [CC0 1.0](https://stocksnap.io/license) |
+| `ayam.webp` | Chicken | [Stocksnap — Chicken Animal](https://stocksnap.io/photo/WUS1CAV6VE) | WDnet Studio | [CC0 1.0](https://stocksnap.io/license) |
+| `bebek.webp` | Ducks | [Stocksnap — Animals Ducks](https://stocksnap.io/photo/LCHDX82YMH) | Roksolana Zasiadko | [CC0 1.0](https://stocksnap.io/license) |
+| `katak.webp` | Frog | [Stocksnap — Animals Frog](https://stocksnap.io/photo/SR5RJX452I) | Mali Maeder | [CC0 1.0](https://stocksnap.io/license) |
+| `mobil.webp` | Orange car | [Stocksnap — Yellow Car](https://stocksnap.io/photo/CRW8DI4X0A) | Dan Gold | [CC0 1.0](https://stocksnap.io/license) |
+| `sepeda.webp` | Bicycle | [Stocksnap — Bike Bicycle](https://stocksnap.io/photo/9WRTTVGZOS) | Markus Spiske | [CC0 1.0](https://stocksnap.io/license) |
+| `kereta.webp` | Steam train | [Wikimedia Commons — The Kingston Flyer Vintage Steam Train](https://commons.wikimedia.org/wiki/File:The_Kingston_Flyer_Vintage_Steam_Train_(8107194156).jpg) | Bernard Spragg. NZ | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (checked with the Commons API) |
+
+### Sound clips
+
+Each clip is Freesound's high-quality preview, re-encoded with ffmpeg: leading and trailing silence trimmed, loudness normalised to −16 LUFS (`loudnorm`), **mono MP3 at 44.1 kHz, 64 kbps**. The duck's single quack was only 0.44 s, so it is repeated once with a 0.14 s gap. The game keeps time from each clip's length in `SOUND_PACK` (`src/suara-game/game-state.js`); change it there if a clip is replaced.
+
+| File | Source | Creator | License | Length |
+|---|---|---|---|---|
+| `kucing.mp3` | [Freesound — cat meow II](https://freesound.org/people/tuberatanka/sounds/110010/) | tuberatanka | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 0.75 s |
+| `anjing.mp3` | [Freesound — Dog Bark 4](https://freesound.org/people/esperri/sounds/118964/) | esperri | CC0 1.0 | 1.08 s |
+| `sapi.mp3` | [Freesound — Cow - Moo 2](https://freesound.org/people/JarredGibb/sounds/233129/) | JarredGibb | CC0 1.0 | 1.87 s |
+| `ayam.mp3` | [Freesound — Chicken clucking 2](https://freesound.org/people/MBPL/sounds/668804/) | MBPL | CC0 1.0 | 0.72 s |
+| `bebek.mp3` | [Freesound — Duck Quacking Twice](https://freesound.org/people/Owen_Garcia/sounds/719109/) | Owen_Garcia | CC0 1.0 | 1.01 s |
+| `katak.mp3` | [Freesound — frog_quak](https://freesound.org/people/katzlbt/sounds/361117/) | katzlbt | CC0 1.0 | 1.34 s |
+| `mobil.mp3` | [Freesound — car_horn](https://freesound.org/people/KRAFTWERK2K1/sounds/32417/) | KRAFTWERK2K1 | CC0 1.0 | 0.88 s |
+| `sepeda.mp3` | [Freesound — Bicycle Bell C6](https://freesound.org/people/gis_sweden/sounds/536554/) | gis_sweden | CC0 1.0 | 1.53 s |
+| `kereta.mp3` | [Freesound — Train Horn passenger - 2 Toots](https://freesound.org/people/JotrainG/sounds/647666/) | JotrainG | CC0 1.0 | 1.18 s |
 
 ## Replacing assets
 

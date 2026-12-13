@@ -3,10 +3,10 @@
 ## Core Concepts
 
 ### TepuQ & TariQ
-The household app shell that hosts eleven games and a shared admin/sync layer. "TepuQ" means *tap* and "TariQ" means *drag*; together they are the product name. A player picks one game from the Game Picker, then plays that game.
+The household app shell that hosts thirteen games and a shared admin/sync layer. "TepuQ" means *tap* and "TariQ" means *drag*; together they are the product name. A player picks one game from the Game Picker, then plays that game.
 
 ### Game Picker
-The top-level menu on the main page, and the only menu: it lists TepuQ Bebas, TepuQ Balon, TepuQ Target, TepuQ Tubuh, TepuQ Cari, TepuQ Hitung, TepuQ Musik, TariQ Taruh, TariQ Pasang, TariQ Kata, TepuQ Lari, and TepuQ Tembak as twelve buttons, ordered from easy to difficult — cause-effect taps first, then listening games, then the drag games, letters and the real-time action games last. Choosing a button routes the player into that game or play mode; it is not a play-style. The buttons are sized to the screen so they always fit, and never shrink below a small finger's 60 px (`PICKER_MIN_BUTTON`) — on a screen too short for all twelve, the grid scrolls instead (`src/game-picker-layout.js`, ADR 0011, ADR 0014).
+The top-level menu on the main page, and the only menu: it lists TepuQ Bebas, TepuQ Balon, TepuQ Target, TepuQ Tubuh, TepuQ Cari, TepuQ Suara, TepuQ Hitung, TepuQ Musik, TariQ Garis, TariQ Taruh, TariQ Pasang, TariQ Kata, TepuQ Lari, and TepuQ Tembak as fourteen buttons, ordered from easy to difficult — cause-effect taps first, then listening games, then the drag games, letters and the real-time action games last. Choosing a button routes the player into that game or play mode; it is not a play-style. The buttons are sized to the screen so they always fit, and never shrink below a small finger's 60 px (`PICKER_MIN_BUTTON`) — on a screen too short for all fourteen, the grid scrolls instead (`src/game-picker-layout.js`, ADR 0011, ADR 0014).
 
 ### TepuQ Gambar
 The original TepuQ card game: shows photo cards and speaks Indonesian names when the child taps or presses keys. Has two play modes, Bebas and Target; each has its own button on the Game Picker (there is no sub-picker). Formerly called just "TepuQ."
@@ -35,11 +35,17 @@ The put-where-told game for 2–3-year-olds: a room shows a table, an open box a
 ### TepuQ Tubuh
 The body-parts game for 2–3-year-olds: a big mascot (a brown bear drawn as one inline SVG) fills the stage and the voice asks "Mana hidung?"; the child lifts a finger on the nose and it honks — "Hidung! Hebat!". "Tubuh" means *body*. All ten parts are on the mascot from the start and react when touched, so every touch teaches; a lift on any other part only names it, then the question repeats. It needs no photo at all and lives in `src/tubuh-game/` on the shared play kit (`src/play-kit/`).
 
+### TepuQ Suara
+The sound-matching game for 2–3-year-olds: the voice says "Dengar!", a sound clip plays (a meow, a bark, a horn, a bicycle bell…) and three photos pop in; the child lifts a finger on the photo of whatever makes the sound, which answers with its sound — "Kucing! Hebat!". "Suara" means *sound*. It is TepuQ Cari's loop with a sound in place of a name, and it is the one game with its own media: the Sound Pack. A lift on another photo only makes that photo sound and names it ("Anjing."), then the asked sound replays — never a punishment. Early rounds mix animals and vehicles around the sound; later rounds show three of one kind. It lives in `src/suara-game/` on the shared play kit (`src/play-kit/`).
+
+### TariQ Garis
+The slide-along-the-road game for 2–3-year-olds: a wide road runs from a car to a house; the child slides a finger along it, the car follows the Road (never the finger) and paints a rainbow trail, and at the house the windows light up — "Sampai! Hebat!". "Garis" means *line*. Nothing can go wrong: lifting the finger or drifting off the Road only stops the car. It also has the Scribble Pad, a mess-free place to scribble. It needs no photo at all and lives in `src/garis-game/` on the shared play kit (`src/play-kit/`).
+
 ### Kiosk Mode
 The hard-to-leave way of playing ("mode anti-senggol"), for games where an accidental exit would spoil the fun: TepuQ Bebas, TepuQ Target and TepuQ Balon. A game in Kiosk Mode has no menu button — the only ways out are holding the top-left corner for 1.5 seconds and the Escape key — browser shortcut keys are blocked, closing or refreshing the page asks first, and the game plays full screen. One module (`src/kiosk-mode.js`) provides it, so every Kiosk Mode game feels the same.
 
 ### Celebration
-What a game does when the child succeeds, so the child feels encouraged and appreciated for playing. Every game celebrates. A small celebration follows each success; a milestone celebration is the bigger one that personally names the logged-in child, e.g. "Kamu hebat, Qila!" ("Kamu hebat!" when nobody is logged in). Milestones: TepuQ Target every 5th tap, TepuQ Cari every X correct taps, TariQ Pasang every X finished pictures, TepuQ Balon every X pops, TepuQ Hitung every X rounds, TepuQ Musik every X tunes, TariQ Taruh every X tidy rooms, TepuQ Tubuh every X found parts, TariQ Kata at the end of a session.
+What a game does when the child succeeds, so the child feels encouraged and appreciated for playing. Every game celebrates. A small celebration follows each success; a milestone celebration is the bigger one that personally names the logged-in child, e.g. "Kamu hebat, Qila!" ("Kamu hebat!" when nobody is logged in). Milestones: TepuQ Target every 5th tap, TepuQ Cari every X correct taps, TepuQ Suara every X found sounds, TariQ Pasang every X finished pictures, TepuQ Balon every X pops, TepuQ Hitung every X rounds, TepuQ Musik every X tunes, TariQ Garis every X finished roads, TariQ Taruh every X tidy rooms, TepuQ Tubuh every X found parts, TariQ Kata at the end of a session.
 
 ### TepuQ Lari
 The 3D endless runner: the child runs as a bunny down three lanes, collecting stars and named objects (kucing, susu, pisang…) while dodging or clearing obstacles. Two play styles on its start overlay: **Main Terus** (no game over) and **3 Hati**. Lives in `src/lari-game/`; uses Three.js and is lazy-loaded from the Game Picker. No IndexedDB stores — Lari is self-contained. Everything Lari says and shows is in Indonesian; the lines and the voice choice live in `src/lari-game/voice.js`.
@@ -194,7 +200,32 @@ One of the ten parts on the Mascot (mata, hidung, mulut, telinga, tangan, kaki, 
 ### Jumlah Bagian
 The parent setting for the most parts the questions ask for: 5, 8 or 10 (default 10, so the questions grow by themselves — they start at five parts and three more join after every six parts found). The TepuQ Tubuh settings live in the `tubuh_settings` store.
 
+## TepuQ Suara Concepts
+
+### Sound Pack
+The built-in content of TepuQ Suara: nine sounds — six animals (kucing, anjing, sapi, ayam, bebek, katak) and three vehicles (mobil, sepeda, kereta api) — each with one CC0 photo and one CC0 sound clip under `public/assets/suara/`, listed in `SOUND_PACK` (`src/suara-game/game-state.js`) with the clip's length in milliseconds. The game keeps time from that length, never from a clip actually ending, so audio can never stall a round. The sound asked for rotates through the whole pack before any repeat and is never the same twice in a row.
+
+### Rayakan Setiap (Suara)
+The parent setting for how many found sounds pass between Milestone Celebrations: 2–10, default 5. The TepuQ Suara settings live in the `suara_settings` store.
+
+## TariQ Garis Concepts
+
+### Road
+The polyline the car drives on, in pixels of the play area, from the car's start to the house (`src/garis-game/path.js`). The first roads are turun (down), ke samping (across), zigzag, gelombang (a wave) and lingkaran (a circle), twice each; then longer ones (lekuk, ular) join in a shuffled rotation. On a screen held sideways a road is turned a quarter turn; the circle keeps its proportions and may be driven either way round.
+
+### Progress
+How far along the Road the car is, in pixels. The car follows the Road, never the finger: Progress only moves on to the nearest point on the Road ahead, and only while the finger is over the Road and within reach (one road's width ahead, plus the finger's own travel). Progress never goes back, and lifting the finger or drifting off the Road only stops the car. Only the finger that is on the Road drives; a palm resting beside it gives way to the finger that slides.
+
+### Ghost Car
+The faint car that shows the way: it drives the first Road once by itself, and again after 8 seconds without Progress, from wherever the real car stands. Any touch ends its run.
+
+### Scribble Pad
+The crayon button's other half: a sheet of paper (a canvas) that replaces the Road, where every finger paints its own rainbow line and the sponge wipes it all.
+
+### Lebar Jalan
+The parent setting for the Road's width: `lebar` (20 % of the play area's shorter side, at most 110 px — the default) or `sedang` (13 %). "Rayakan Setiap" (2–10, default 3) sets how many finished roads pass between Milestone Celebrations. The TariQ Garis settings live in the `garis_settings` store.
+
 ## Deployment
 
 ### Pages Project
-The single Cloudflare Pages project (`tepuq`) that serves the whole TepuQ & TariQ shell — TepuQ Gambar, TepuQ Cari, TariQ Pasang, TariQ Kata, TepuQ Lari, TepuQ Balon, TepuQ Hitung, TepuQ Musik, TariQ Taruh, TepuQ Tubuh, and TepuQ Tembak — from one build. The project URL is the family-facing custom domain **`https://tepuq.ahaqqu.com`**; `https://tepuq.pages.dev` is the underlying Pages origin. There is one deploy per push to `main`; all games ship together.
+The single Cloudflare Pages project (`tepuq`) that serves the whole TepuQ & TariQ shell — TepuQ Gambar, TepuQ Cari, TariQ Pasang, TariQ Kata, TepuQ Lari, TepuQ Balon, TepuQ Hitung, TepuQ Musik, TariQ Taruh, TepuQ Tubuh, TepuQ Suara, TariQ Garis, and TepuQ Tembak — from one build. The project URL is the family-facing custom domain **`https://tepuq.ahaqqu.com`**; `https://tepuq.pages.dev` is the underlying Pages origin. There is one deploy per push to `main`; all games ship together.

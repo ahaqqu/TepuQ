@@ -1,7 +1,8 @@
 // Top-level Game Picker: shows the installed games, ordered easy -> difficult
 // (TepuQ Bebas, TepuQ Balon, TepuQ Target, TepuQ Tubuh, TepuQ Cari, TepuQ
-// Hitung, TepuQ Musik, TariQ Taruh, TariQ Pasang, TariQ Kata, TepuQ Lari,
-// TepuQ Tembak — see the comment on .mode-buttons in index.html)
+// Suara, TepuQ Hitung, TepuQ Musik, TariQ Garis, TariQ Taruh, TariQ Pasang,
+// TariQ Kata, TepuQ Lari, TepuQ Tembak — see the comment on .mode-buttons in
+// index.html)
 // and routes the player into the chosen game. TepuQ Bebas and TepuQ Target are
 // the two play modes of TepuQ Gambar (mode-manager.js); they sit directly on
 // this menu, so there is no second menu level. TepuQ Tembak is a standalone
@@ -22,13 +23,16 @@ import { initHitung, destroyHitung } from './hitung-game/index.js';
 import { initMusik, destroyMusik } from './musik-game/index.js';
 import { initTaruh, destroyTaruh } from './taruh-game/index.js';
 import { initTubuh, destroyTubuh } from './tubuh-game/index.js';
-import { loadKataData, loadCariSettings, loadPasangSettings, loadBalonSettings, loadHitungSettings, loadMusikSettings, loadTaruhSettings, loadTubuhSettings } from './db.js';
+import { initSuara, destroySuara } from './suara-game/index.js';
+import { unlockSuaraAudio } from './suara-game/audio.js';
+import { initGaris, destroyGaris } from './garis-game/index.js';
+import { loadKataData, loadCariSettings, loadPasangSettings, loadBalonSettings, loadHitungSettings, loadMusikSettings, loadTaruhSettings, loadTubuhSettings, loadSuaraSettings, loadGarisSettings } from './db.js';
 import { playSfx, unlockSpeechForGameplay } from './speech.js';
 import { unlockToneAudio } from './play-kit/tones.js';
 import { fitPickerButtonSize, PICKER_MIN_BUTTON } from './game-picker-layout.js';
 
-let currentGame = null; // 'gambar' | 'cari' | 'pasang' | 'kata' | 'lari' | 'balon' | 'hitung' | 'musik' | 'taruh' | 'tubuh' | null
-let currentRoute = null; // the URL route of the running game: 'bebas' … 'tubuh' | null
+let currentGame = null; // 'gambar' | 'cari' | 'pasang' | 'kata' | 'lari' | 'balon' | 'hitung' | 'musik' | 'taruh' | 'tubuh' | 'suara' | 'garis' | null
+let currentRoute = null; // the URL route of the running game: 'bebas' … 'tubuh' | 'suara' | 'garis' | null
 let gambarInputCleanup = null;
 // The parent's settings, kept so the menu knows which TepuQ Gambar modes are on.
 let pickerSettings = null;
@@ -55,6 +59,8 @@ export function initGamePicker(appState) {
   const btnMusik = document.getElementById('btnGameMusik');
   const btnTaruh = document.getElementById('btnGameTaruh');
   const btnTubuh = document.getElementById('btnGameTubuh');
+  const btnSuara = document.getElementById('btnGameSuara');
+  const btnGaris = document.getElementById('btnGameGaris');
   pickerSettings = appState.settings;
   pickerAppState = appState;
 
@@ -69,6 +75,8 @@ export function initGamePicker(appState) {
   if (btnMusik) btnMusik.onclick = () => startMusik();
   if (btnTaruh) btnTaruh.onclick = () => startTaruh(appState);
   if (btnTubuh) btnTubuh.onclick = () => startTubuh(appState);
+  if (btnSuara) btnSuara.onclick = () => startSuara(appState);
+  if (btnGaris) btnGaris.onclick = () => startGaris();
   // Tembak is a real link (native mobile tap); only play the pick sound.
   if (btnTembak) {
     btnTembak.addEventListener('click', () => {
@@ -126,6 +134,20 @@ export function initGamePicker(appState) {
     backToMenu();
   });
 
+  // TepuQ Suara's in-game back button dispatches this event (same pattern as
+  // TepuQ Cari's).
+  window.addEventListener('tepuq:suara-back-to-menu', () => {
+    playSfx('assets/sfx/back-menu.mp3', 0.7);
+    backToMenu();
+  });
+
+  // TariQ Garis's in-game back button dispatches this event (same pattern as
+  // TepuQ Cari's).
+  window.addEventListener('tepuq:garis-back-to-menu', () => {
+    playSfx('assets/sfx/back-menu.mp3', 0.7);
+    backToMenu();
+  });
+
   // TepuQ Lari's "‹ Pilih Game" buttons dispatch this event (same pattern as Kata).
   window.addEventListener('tepuq:lari-back-to-menu', () => {
     playSfx('assets/sfx/back-menu.mp3', 0.7);
@@ -171,6 +193,8 @@ export function showGamePicker() {
   const musikStage = document.getElementById('musikStage');
   const taruhStage = document.getElementById('taruhStage');
   const tubuhStage = document.getElementById('tubuhStage');
+  const suaraStage = document.getElementById('suaraStage');
+  const garisStage = document.getElementById('garisStage');
   if (picker) picker.classList.remove('hidden');
   if (kataStage) kataStage.classList.add('hidden');
   if (cariStage) cariStage.classList.add('hidden');
@@ -181,6 +205,8 @@ export function showGamePicker() {
   if (musikStage) musikStage.classList.add('hidden');
   if (taruhStage) taruhStage.classList.add('hidden');
   if (tubuhStage) tubuhStage.classList.add('hidden');
+  if (suaraStage) suaraStage.classList.add('hidden');
+  if (garisStage) garisStage.classList.add('hidden');
   currentGame = null;
   currentRoute = null;
   applyEnabledModes();
@@ -250,7 +276,7 @@ function fitPickerButtons() {
   // pulsing buttons are not clipped at its edge.
   const sidePad = fit.overflows ? SCROLL_SIDE_PAD * 2 : 0;
   buttons.style.maxWidth = `${fit.perRow * fit.size + (fit.perRow - 1) * columnGap + sidePad}px`;
-  // More buttons than fit at the minimum size (twelve buttons on a 320x420
+  // More buttons than fit at the minimum size (fourteen buttons on a 320x420
   // screen): the grid keeps that size and scrolls inside the room it has,
   // instead of shrinking below a small finger's reach.
   buttons.style.maxHeight = fit.overflows ? `${Math.floor(availHeight)}px` : '';
@@ -419,6 +445,42 @@ async function startTubuh(appState) {
   await initTubuh(settings, appState.settings);
 }
 
+async function startSuara(appState) {
+  playSfx('assets/sfx/select-game.mp3');
+  // iOS only unlocks speech and audio elements inside a user gesture, so warm
+  // both up before the first await (the sounds are mp3 clips).
+  unlockSpeechForGameplay();
+  unlockSuaraAudio();
+  const picker = document.getElementById('gamePicker');
+  if (picker) picker.classList.add('hidden');
+  const suaraStage = document.getElementById('suaraStage');
+  if (suaraStage) suaraStage.classList.remove('hidden');
+  currentGame = 'suara';
+  currentRoute = 'suara';
+  pushGameRoute('suara');
+  const settings = await loadSuaraSettings();
+  // TepuQ Suara reuses Gambar's shared speech settings for TTS rate/pitch/volume.
+  await initSuara(settings, appState.settings);
+}
+
+async function startGaris() {
+  playSfx('assets/sfx/select-game.mp3');
+  // iOS only unlocks speech and audio inside a user gesture, so warm both up
+  // before the first await (the arrival horn is WebAudio too).
+  unlockSpeechForGameplay();
+  unlockToneAudio();
+  const picker = document.getElementById('gamePicker');
+  if (picker) picker.classList.add('hidden');
+  const garisStage = document.getElementById('garisStage');
+  if (garisStage) garisStage.classList.remove('hidden');
+  currentGame = 'garis';
+  currentRoute = 'garis';
+  pushGameRoute('garis');
+  const settings = await loadGarisSettings();
+  // TariQ Garis reuses Gambar's shared speech settings for TTS rate/pitch/volume.
+  await initGaris(settings, pickerAppState.settings);
+}
+
 // Start the game a URL points at ("/tepuq/cari" → 'cari'). Used by the deep
 // link on first load (main.js) and by browser back/forward (popstate). A deep
 // link to a TepuQ Gambar mode the parent switched off lands on the picker.
@@ -443,6 +505,8 @@ export async function launchRoute(game) {
   if (game === 'musik') return startMusik();
   if (game === 'taruh') return startTaruh(state);
   if (game === 'tubuh') return startTubuh(state);
+  if (game === 'suara') return startSuara(state);
+  if (game === 'garis') return startGaris();
 }
 
 function destroyCurrentGame() {
@@ -466,6 +530,12 @@ function destroyCurrentGame() {
   }
   if (currentGame === 'tubuh') {
     destroyTubuh();
+  }
+  if (currentGame === 'suara') {
+    destroySuara();
+  }
+  if (currentGame === 'garis') {
+    destroyGaris();
   }
   if (currentGame === 'kata') {
     destroyKata();

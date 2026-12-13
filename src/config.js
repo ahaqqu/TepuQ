@@ -11,7 +11,8 @@ export const DB_NAME = 'tepuq_db';
 // v11 adds the TepuQ Balon settings store (balon_settings).
 // v12 adds the TepuQ Hitung and TepuQ Musik settings stores (hitung_settings, musik_settings).
 // v13 adds the TariQ Taruh and TepuQ Tubuh settings stores (taruh_settings, tubuh_settings).
-export const DB_VERSION = 13;
+// v14 adds the TepuQ Suara and TariQ Garis settings stores (suara_settings, garis_settings).
+export const DB_VERSION = 14;
 
 export const DEFAULT_SETTINGS = {
   backgroundStyle: 'combined',
@@ -198,4 +199,34 @@ export const TUBUH_DEFAULT_SETTINGS = {
   // largest, so the questions grow by themselves (5 -> 8 -> 10 parts).
   parts: 10,
   celebrateEvery: 5,   // found parts between milestone celebrations (2-10)
+};
+
+// ---- TepuQ Suara (listen and match a sound) defaults -------------------------
+// TepuQ Suara plays with a built-in pack of nine photos and nine sounds
+// (public/assets/suara/), so it has no content store. Its one runtime knob
+// lives in the suara_settings store; the TTS rate/pitch/volume are NOT here —
+// TepuQ Suara reuses Gambar's shared speech settings via src/speech.js.
+// See ADR 0021.
+
+export const SUARA_DB_STORES = {
+  settings: 'suara_settings',
+};
+
+export const SUARA_DEFAULT_SETTINGS = {
+  celebrateEvery: 5,   // correct answers between milestone celebrations (2-10)
+};
+
+// ---- TariQ Garis (slide a car along a road) defaults ------------------------
+// TariQ Garis needs no content at all: its roads are built in. Its runtime
+// knobs live in the garis_settings store; the TTS rate/pitch/volume are NOT
+// here — TariQ Garis reuses Gambar's shared speech settings via src/speech.js.
+// See ADR 0022.
+
+export const GARIS_DB_STORES = {
+  settings: 'garis_settings',
+};
+
+export const GARIS_DEFAULT_SETTINGS = {
+  width: 'lebar',      // road width: 'lebar' (wide, for the youngest) or 'sedang'
+  celebrateEvery: 3,   // roads finished between milestone celebrations (2-10)
 };
