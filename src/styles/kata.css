@@ -139,6 +139,15 @@
   #gamePicker .mode-buttons { row-gap: 10px; }
 }
 
+/* Fourteen buttons on the narrowest phones: only four per row keep them all
+   on screen, and that needs a tighter side gap than 18px (at 320px wide the
+   buttons would otherwise fall to the 60px floor and the grid would scroll).
+   Wider screens keep the 18px gap, because three or four per row fit either
+   way. */
+@media (max-width: 340px) {
+  #gamePicker .mode-buttons { column-gap: 10px; }
+}
+
 /* ---- Slot row (letter-outline targets) ----------------------------------- */
 .kata-slot-row {
   display: flex;

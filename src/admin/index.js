@@ -13,6 +13,8 @@ import { renderHitungAdminTab } from '../hitung-admin/index.js';
 import { renderMusikAdminTab } from '../musik-admin/index.js';
 import { renderTaruhAdminTab } from '../taruh-admin/index.js';
 import { renderTubuhAdminTab } from '../tubuh-admin/index.js';
+import { renderSuaraAdminTab } from '../suara-admin/index.js';
+import { renderGarisAdminTab } from '../garis-admin/index.js';
 
 function renderAdminBuildInfo() {
   const footer = document.getElementById('adminFooter');
@@ -32,8 +34,9 @@ function renderAdminBuildInfo() {
 // "Pengaturan TariQ Pasang" (src/pasang-admin/), "Pengaturan TepuQ Balon"
 // (src/balon-admin/), "Pengaturan TepuQ Hitung" (src/hitung-admin/),
 // "Pengaturan TepuQ Musik" (src/musik-admin/), "Pengaturan TariQ Taruh"
-// (src/taruh-admin/) and "Pengaturan TepuQ Tubuh" (src/tubuh-admin/) — into
-// the editor panel.
+// (src/taruh-admin/), "Pengaturan TepuQ Tubuh" (src/tubuh-admin/),
+// "Pengaturan TepuQ Suara" (src/suara-admin/) and "Pengaturan TariQ Garis"
+// (src/garis-admin/) — into the editor panel.
 export async function renderAdmin(objects, settings) {
   renderObjectList(objects, (id) => selectObject(id, objects));
   bindAdminTabs();
@@ -63,6 +66,10 @@ export async function renderAdmin(objects, settings) {
   await renderTaruhAdminTab();
   // TepuQ Tubuh admin tab: settings only (its body parts are built in).
   await renderTubuhAdminTab();
+  // TepuQ Suara admin tab: settings only (its photo and sound pack is built in).
+  await renderSuaraAdminTab();
+  // TariQ Garis admin tab: settings only (its roads are built in).
+  await renderGarisAdminTab();
 }
 
 export function reRenderAdmin() {
@@ -87,7 +94,7 @@ function bindAdminTabs() {
 // Editor panel tabs: shared object editor, Gambar game settings, Kata settings,
 // TepuQ Cari settings, TariQ Pasang settings, TepuQ Balon settings,
 // TepuQ Hitung settings, TepuQ Musik settings, TariQ Taruh settings,
-// TepuQ Tubuh settings.
+// TepuQ Tubuh settings, TepuQ Suara settings, TariQ Garis settings.
 function bindEditorTabs() {
   document.querySelectorAll('#editorTabs .tab').forEach((t) => {
     t.addEventListener('click', () => {
@@ -103,6 +110,8 @@ function bindEditorTabs() {
       document.getElementById('editorTabMusikSettings').classList.toggle('hidden', t.dataset.editortab !== 'musik-settings');
       document.getElementById('editorTabTaruhSettings').classList.toggle('hidden', t.dataset.editortab !== 'taruh-settings');
       document.getElementById('editorTabTubuhSettings').classList.toggle('hidden', t.dataset.editortab !== 'tubuh-settings');
+      document.getElementById('editorTabSuaraSettings').classList.toggle('hidden', t.dataset.editortab !== 'suara-settings');
+      document.getElementById('editorTabGarisSettings').classList.toggle('hidden', t.dataset.editortab !== 'garis-settings');
     });
   });
 }

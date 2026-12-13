@@ -2,17 +2,19 @@
 
 TepuQ & TariQ adalah permainan browser sederhana untuk anak 15 bulan ke atas yang belajar mengenal objek, suara, kata, dan koordinasi tangan–penglihatan. "TepuQ" berarti *tap* (ketuk) dan "TariQ" berarti *drag* (tarik).
 
-Halaman utama menampilkan **Game Picker** — satu menu langsung dengan dua belas tombol, tanpa menu bertingkat. TepuQ Bebas dan TepuQ Target adalah dua mode bermain dari TepuQ Gambar:
+Halaman utama menampilkan **Game Picker** — satu menu langsung dengan empat belas tombol, tanpa menu bertingkat. TepuQ Bebas dan TepuQ Target adalah dua mode bermain dari TepuQ Gambar:
 
 - **TepuQ Bebas** — anak menekan tombol keyboard atau mengetuk layar mana saja. Kartu foto muncul dengan suara.
 - **TepuQ Target** — anak harus mengetuk kartu fotonya untuk melanjutkan ke objek berikutnya.
 - **TepuQ Balon** — balon foto melayang naik di langit dan anak memecahkannya dengan menyentuhnya: konfeti, bunyi sukses, dan nama fotonya diucapkan. Balon pecah begitu jari menyentuhnya — saat mengetuk, saat jari digeser ke balonnya, atau saat balon naik ke tempat jari berada. Tidak ada jawaban salah. Setiap 5 balon pecah, perayaan besar memuji anak dengan namanya.
 - **TepuQ Cari** — permainan cari gambar untuk anak 2 tahun: game menyebut nama sebuah objek dan anak mengetuk fotonya di antara beberapa foto. Mengetuk foto yang salah hanya membuat fotonya meredup. Setiap 5 ketukan benar, perayaan besar memuji anak dengan namanya, misalnya "Kamu hebat, Qila!" (atau "Kamu hebat!" jika belum login).
+- **TepuQ Suara** — permainan mendengarkan untuk anak 2–3 tahun: suara berkata "Dengar!", sebuah bunyi diperdengarkan (meong, guk guk, klakson, lonceng sepeda…), dan tiga foto muncul. Anak mengangkat jari di foto pemilik bunyinya: fotonya menjawab dengan suaranya, konfeti, dan suara berkata "Kucing! Hebat!", lalu jeda sejenak untuk anak menirukan bunyinya. Mengangkat jari di foto lain hanya membuat fotonya bersuara dan dinamai ("Anjing."), lalu bunyi yang ditanyakan diperdengarkan lagi — tidak pernah salah. Ronde awal mencampur hewan dan kendaraan, ronde berikutnya memakai tiga foto sejenis. Setiap 5 bunyi ditemukan, perayaan besar memuji anak dengan namanya.
 - **TariQ Pasang** — permainan puzzle foto untuk anak 2 tahun: foto dipotong menjadi 2, 4, atau 6 kepingan dan anak menyeret tiap kepingan ke tempatnya pada gambar panduan yang samar. Kepingan yang dijatuhkan di tempat salah memantul kembali. Kepingan juga bisa diambil dengan menyentuh tempat kosong lalu menggeser jari ke kepingannya. Setiap foto selesai dirayakan, dan setiap 3 foto selesai, perayaan besar memuji anak dengan namanya, misalnya "Kamu hebat, Qila!" (atau "Kamu hebat!" jika belum login).
 - **TariQ Kata** — permainan mengeja: sebuah kata tampil sebagai kotak-kotak huruf kosong dengan fotonya, dan anak menyeret huruf-huruf yang tersebar ke kotak yang tepat. Huruf yang benar menempel dan berubah hijau; menyelesaikan sesi menampilkan layar kemenangan. Di ponsel huruf-huruf dibuat besar agar mudah disentuh, dan menyentuh tempat kosong lalu menggeser jari ke sebuah huruf membuat huruf itu mengikuti jari.
 - **TepuQ Lari** — permainan lari 3D: anak berlari sebagai kelinci, mengumpulkan bintang dan benda (kucing, susu, pisang…), serta menghindari rintangan. Bisa dimainkan terus-menerus atau dengan 3 hati. Semua suara dan tulisan di game ini berbahasa Indonesia.
 - **TepuQ Hitung** — permainan menghitung untuk anak 2–3 tahun: beberapa salinan satu foto berdiri di bawah slot bernomor, dan anak mengetuk salinannya satu per satu sambil mendengar "Satu!", "Dua!", lalu totalnya: "Dua bola! Hebat!". Ronde dimulai dari 2 dan bertambah satu sampai batas yang diatur orang tua. Foto dihitung di tempat jari diangkat, jadi menyentuh tempat kosong lalu menggeser jari ke fotonya juga berhasil. Setiap 5 ronde, perayaan besar memuji anak dengan namanya.
 - **TepuQ Musik** — permainan gambang (xylophone) untuk anak 2–3 tahun: lima bilah warna-warni memainkan lagu pendek, lalu anak meniru bilahnya secara berurutan. Menyentuh bilah mana pun langsung berbunyi, dan bilah yang salah tidak dihukum — lagunya dimainkan lagi dan bilah berikutnya menyala. Lagu dimulai dari 2 nada dan bertambah panjang sampai batas yang diatur orang tua. Setiap 3 lagu, perayaan besar memuji anak dengan namanya.
+- **TariQ Garis** — permainan menggeser untuk anak 2–3 tahun: sebuah jalan lebar membentang dari sebuah mobil ke sebuah rumah. Anak menggeser jari di sepanjang jalan; mobil mengikutinya dan melukis jejak pelangi. Sampai di rumah, jendelanya menyala: "Tuut tuut! Sampai! Hebat!" Mobil mengikuti jalan, bukan jari — mengangkat jari atau keluar dari jalan hanya menghentikan mobil, tidak pernah gagal. Jalan pertama ditunjukkan sekali oleh mobil hantu. Tombol krayon mengganti jalan dengan kertas coret-coret, dan spons menghapusnya. Jalan dimulai dari garis turun, ke samping, zigzag, gelombang, lalu lingkaran, dan bertambah panjang. Setiap 3 jalan selesai, perayaan besar memuji anak dengan namanya.
 - **TariQ Taruh** — permainan menaruh untuk anak 2–3 tahun: sebuah ruangan berisi meja, kotak terbuka, dan (mulai ruangan kelima) kursi; foto dari pustaka keluarga menunggu di rak, dan suara berkata di mana ia harus ditaruh ("Taruh bola di atas meja."). Anak menyeret fotonya ke sana: fotonya menempel dan suara menjelaskan apa yang terjadi ("<Foto> di atas meja! Hebat!"). Foto yang dijatuhkan di tempat lain meluncur kembali ke rak tanpa suara dan perintahnya diucapkan lagi — tidak pernah salah. Setiap tempat diminta dua kali per ruangan, dan ruangan yang rapi menari ("Rapi sekali!") lalu ruangan berikutnya dimulai. Setiap 3 ruangan rapi, perayaan besar memuji anak dengan namanya.
 - **TepuQ Tubuh** — permainan bagian tubuh untuk anak 2–3 tahun: seekor beruang besar (maskot SVG) mengisi layar dan suara bertanya "Mana hidung?". Anak mengangkat jari di hidungnya: bunyi "honk", "Hidung! Hebat!", lalu pertanyaan berikutnya. Semua sepuluh bagian tubuh ada di maskot sejak awal dan bereaksi saat disentuh, jadi setiap sentuhan mengajar; menyentuh bagian lain hanya membuat bagian itu bereaksi dan menyebut namanya, lalu pertanyaannya diulang. Pertanyaan dimulai dari lima bagian dan bertambah sendiri sampai batas yang diatur orang tua. Setiap 5 bagian ditemukan, perayaan besar memuji anak dengan namanya.
 - **TepuQ Tembak** — permainan marble shooter 3D: bidik penjaga tarsius, tembak bola berwarna, cocokkan 3+ untuk meledak, dan jaga agar marbles tidak sampai ke Skull Cave. Berjalan di halaman tersendiri (`/tembak/`).
@@ -55,6 +57,8 @@ Buka di browser:
 - Atur pengaturan TepuQ Musik: nada terbanyak per lagu (2–4) dan setiap berapa lagu perayaan besar dimainkan.
 - Atur pengaturan TariQ Taruh: jumlah tempat (2 atau 3) dan setiap berapa ruangan rapi perayaan besar dimainkan.
 - Atur pengaturan TepuQ Tubuh: jumlah bagian (5, 8, atau 10) dan setiap berapa bagian ditemukan perayaan besar dimainkan.
+- Atur pengaturan TepuQ Suara: setiap berapa bunyi ditemukan perayaan besar dimainkan.
+- Atur pengaturan TariQ Garis: lebar jalan (lebar atau sedang) dan setiap berapa jalan selesai perayaan besar dimainkan.
 - Export data ke ZIP (`tepuq-data.zip`) untuk backup.
 - Import ZIP untuk memindahkan data antar browser atau perangkat.
 
@@ -72,7 +76,7 @@ Sinkron cloud menggunakan Cloudflare Pages Functions + KV. Lihat `AGENTS.md` unt
 - IndexedDB untuk penyimpanan lokal browser.
 - JSZip dan FileSaver untuk export/import.
 - Web Speech API untuk suara Bahasa Indonesia (`id-ID`).
-- Web Audio API untuk nada TepuQ Hitung, TepuQ Musik, dan TepuQ Tubuh.
+- Web Audio API untuk nada TepuQ Hitung, TepuQ Musik, dan TepuQ Tubuh, serta klakson TariQ Garis.
 - MediaRecorder untuk merekam suara.
 - Cloudflare Pages Functions + KV untuk sinkron cloud opsional.
 

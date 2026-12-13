@@ -1,0 +1,110 @@
+/* TariQ Garis styles: slide a car along a road. A wide road runs from the car
+   to a house; the car paints a rainbow trail as it goes, and the house's
+   windows light up when it arrives. The crayon swaps the scene for a
+   scribble pad and the sponge wipes it. The stage furniture (back button,
+   celebration) comes from src/styles/play-kit.css. */
+
+#garisStage {
+  --pk-bg: linear-gradient(180deg, #d9f3dc 0%, #b7e4c7 100%);
+  --ga-road: #9aa5b1;
+  --ga-line: #fffdf7;
+}
+
+/* ---- The scene: one SVG as big as the play area ---------------------------- */
+.ga-scene,
+.ga-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.ga-road,
+.ga-line,
+.ga-trail {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ga-road { stroke: var(--ga-road); }
+/* The dashed centre line, like a real road. */
+.ga-line { stroke: var(--ga-line); opacity: 0.85; }
+/* How much of the trail is painted is set by the renderer (a dash as long as
+   the car's progress). */
+.ga-trail { stroke: url(#ga-rainbow); opacity: 0.85; }
+
+/* A demo is running: the ghost car shows and its trail is faint. */
+.ga-ghost { opacity: 0; }
+.ga-scene--demo .ga-ghost { opacity: 0.6; }
+.ga-scene--demo .ga-trail { opacity: 0.3; }
+
+/* ---- The car and the house ------------------------------------------------- */
+.ga-car__body { fill: #ff5a5f; }
+.ga-car__glass { fill: #d0f4ff; }
+.ga-car__tyre { fill: #2b2d42; }
+.ga-car__light { fill: #ffe066; }
+
+.ga-house__roof { fill: #e76f51; stroke: #b04a2f; stroke-width: 3; stroke-linejoin: round; }
+.ga-house__wall { fill: #fff3e0; stroke: #d9a066; stroke-width: 3; }
+.ga-house__door { fill: #b5651d; }
+.ga-house__window { fill: #bde0fe; stroke: #6c9bd2; stroke-width: 2.5; }
+
+/* The car and the house turn and scale around their own middles. */
+.ga-car__all,
+.ga-house__all {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* The car is home: the house hops and its windows light up. */
+.ga-house--lit .ga-house__all { animation: gaHop 0.4s ease-in-out 3; }
+.ga-house--lit .ga-house__window {
+  fill: #ffd166;
+  stroke: #ffb703;
+  animation: gaGlow 0.35s ease-in-out infinite alternate;
+}
+
+/* The hint: the car keeps pulsing. */
+.ga-car--hint .ga-car__all { animation: gaPulse 1s ease-in-out infinite; }
+
+/* ---- The tools: crayon (top-right) and sponge ------------------------------ */
+/* The crayon uses the play kit's speaker-button look (.pk-replay); the sponge
+   sits one button to its left. */
+#garisStage .ga-tool--sponge { right: calc(3vmin + 60px + 10px); }
+
+/* ---- The scribble pad ------------------------------------------------------ */
+/* A sheet of paper in the room below the buttons. The browser must not scroll
+   or zoom under a drawing finger. */
+.ga-pad {
+  position: absolute;
+  left: 3vmin;
+  top: calc(3vmin + 60px + 2vmin);
+  /* Sized, not stretched: a canvas keeps its 300 x 150 size when only left
+     and right are given, so its width and height are worked out here. */
+  width: calc(100% - 6vmin);
+  height: calc(100% - 9vmin - 60px);
+  border-radius: 24px;
+  background: #fffdf7;
+  box-shadow: 0 6px 16px rgba(30, 41, 59, 0.12);
+  touch-action: none;
+}
+
+@keyframes gaHop {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes gaGlow {
+  from { fill: #ffd166; }
+  to { fill: #fff3b0; }
+}
+
+@keyframes gaPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.12); }
+}
+
+/* Phones: smaller buttons (the play kit's rule), so the sponge moves too. */
+@media (max-width: 640px) {
+  #garisStage .ga-tool--sponge { right: calc(3vmin + 44px + 8px); }
+}

@@ -7,9 +7,10 @@ It answers three questions: what Indonesia expects a 2–3-year-old to be
 learning, how children that age actually touch a screen, and which game ideas
 follow from that. Five designs come out of it.
 
-**Status:** TariQ Taruh and TepuQ Tubuh are built (ADR 0019, ADR 0020; see §7.1
-and §7.2 for how they ended up). TariQ Bentuk, TepuQ Suara and TariQ Garis are
-proposals.
+**Status:** TariQ Taruh and TepuQ Tubuh are built (ADR 0019, ADR 0020), and so
+are TepuQ Suara and TariQ Garis (ADR 0021, ADR 0022 — the "As built" notes in
+§7.4 and §7.5 say where they left this design). TariQ Bentuk is the remaining
+proposal.
 
 ## 1. What Indonesia expects at 24–36 months
 
@@ -206,6 +207,12 @@ children.
 - **Grows:** early rounds mix animals and vehicles, later rounds use three
   animals.
 - **Parent settings:** rayakan setiap (default 5).
+- **As built (ADR 0021):** the photo is chosen where a finger is lifted, as in
+  TepuQ Cari, so sliding onto it works and a resting palm changes nothing.
+  Six easy rounds mix the kinds (a vehicle asked among animals too), then the
+  other two photos are of the same kind as the sound. The asked photo also
+  pulses after 8 seconds without a lift, and the 🔊 button replays the sound.
+  Not built yet: a "Rekam suara" slot for the family's own sounds.
 
 ### 7.5 TariQ Garis (garis = line)
 
@@ -222,6 +229,15 @@ children.
   it.
 - **Parent settings:** lebar jalan (lebar or sedang) and rayakan setiap
   (default 3).
+- **As built (ADR 0022):** the horn is two WebAudio notes ("tuut tuut") and
+  then the voice says "Sampai! Hebat!" — text-to-speech cannot make a horn.
+  The first ten roads are turun, ke samping, zigzag, gelombang and lingkaran,
+  twice each; the longer roads after that are lekuk (one long S), ular (a
+  switchback) and the zigzag, gelombang and lingkaran again. The circle may
+  be driven either way round. Only the finger that is on the road drives, so
+  a palm resting beside the road never blocks the finger that slides. The
+  ghost car also comes back after 8 seconds without progress. A lebar road is
+  20 % of the screen's shorter side, a sedang one 13 %.
 
 ## 8. Effect on the shell
 
@@ -237,6 +253,10 @@ children.
 
   Fifteen buttons is about the ceiling of one flat picker. The scroll is the
   fallback ADR 0014 designed for; more games than that need a new decision.
+  With the fourteen buttons of the shell today (Bentuk not built) the picker
+  still fits without scrolling on every screen in the table but 320x420; the
+  320x480 phone needs a tighter column gap to stay four per row (62 px,
+  ADR 0021).
 - **Wiring.** Each game needs the set TepuQ Hitung got in ADR 0015: stage and
   picker button, route, launcher and back event, admin tab, unit test, E2E
   spec and docs.

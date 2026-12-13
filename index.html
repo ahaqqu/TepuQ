@@ -33,9 +33,10 @@
       <div class="mode-buttons">
         <!-- Ordered easy -> difficult (docs/research/toddler-learning-games.md):
              every touch succeeds (Bebas, Balon) -> one targeted tap (Target) ->
-              listen and find (Tubuh, Cari, Hitung) -> remember a sequence (Musik)
-              -> listen and drag (Taruh, Pasang) -> letters (Kata) -> real-time
-              action (Lari) -> aim and shoot (Tembak). Keep new games in this order. -->
+              listen and find (Tubuh, Cari, Suara, Hitung) -> remember a sequence (Musik)
+              -> slide along a road (Garis) -> listen and drag (Taruh, Pasang)
+              -> letters (Kata) -> real-time action (Lari) -> aim and shoot (Tembak).
+              Keep new games in this order. -->
         <button class="mode-btn" id="btnGameBebas" aria-label="TepuQ Bebas">
           <span class="mode-icon">✋</span>
           <span>TepuQ Bebas</span>
@@ -61,6 +62,11 @@
           <span>TepuQ Cari</span>
           <small>Dengar namanya, cari gambarnya</small>
         </button>
+        <button class="mode-btn" id="btnGameSuara" aria-label="TepuQ Suara">
+          <span class="mode-icon">🐮</span>
+          <span>TepuQ Suara</span>
+          <small>Dengar suaranya, cari pemiliknya</small>
+        </button>
         <button class="mode-btn" id="btnGameHitung" aria-label="TepuQ Hitung">
           <span class="mode-icon">🔢</span>
           <span>TepuQ Hitung</span>
@@ -70,6 +76,11 @@
           <span class="mode-icon">🎵</span>
           <span>TepuQ Musik</span>
           <small>Dengar nadanya, ikuti!</small>
+        </button>
+        <button class="mode-btn" id="btnGameGaris" aria-label="TariQ Garis">
+          <span class="mode-icon">✏️</span>
+          <span>TariQ Garis</span>
+          <small>Geser, antar mobil pulang</small>
         </button>
         <button class="mode-btn" id="btnGameTaruh" aria-label="TariQ Taruh">
           <span class="mode-icon">📦</span>
@@ -142,6 +153,12 @@
 
     <!-- TUBUH GAME STAGE: TepuQ Tubuh (find body parts) renders here -->
     <div id="tubuhStage" class="hidden"></div>
+
+    <!-- SUARA GAME STAGE: TepuQ Suara (listen and match a sound) renders here -->
+    <div id="suaraStage" class="hidden"></div>
+
+    <!-- GARIS GAME STAGE: TariQ Garis (slide a car along a road) renders here -->
+    <div id="garisStage" class="hidden"></div>
     <canvas id="confetti" class="confetti" aria-hidden="true"></canvas>
 
     <div id="emptyState" class="hidden">
@@ -239,6 +256,8 @@
         <div class="tab" data-editortab="musik-settings">Pengaturan TepuQ Musik</div>
         <div class="tab" data-editortab="taruh-settings">Pengaturan TariQ Taruh</div>
         <div class="tab" data-editortab="tubuh-settings">Pengaturan TepuQ Tubuh</div>
+        <div class="tab" data-editortab="suara-settings">Pengaturan TepuQ Suara</div>
+        <div class="tab" data-editortab="garis-settings">Pengaturan TariQ Garis</div>
       </div>
 
       <div id="editorTabEditor" class="editor-pane">
@@ -679,6 +698,44 @@
         <div style="margin-top:18px">
           <button class="btn success" id="btnSaveTubuhSettings">Simpan Pengaturan</button>
           <button class="btn secondary" id="btnResetTubuhSettings">Reset Default</button>
+        </div>
+      </div>
+      <div id="editorTabSuaraSettings" class="editor-pane hidden">
+        <h2>Pengaturan TepuQ Suara</h2>
+        <div class="settings-grid" id="suaraSettingsForm">
+          <div class="form-group">
+            <label for="setSuaraCelebrateEvery">Rayakan Setiap (suara ditebak)</label>
+            <span class="field-desc">Setiap berapa suara yang ditebak benar perayaan besar ("Kamu hebat!") dimainkan.</span>
+            <input type="number" id="setSuaraCelebrateEvery" min="2" max="10" step="1" value="5">
+          </div>
+        </div>
+        <p class="field-desc" style="margin-top:12px">Tips: tirukan suara hewannya bersama anak — "Meong!", "Guk guk!" — juga tanpa layar.</p>
+        <div style="margin-top:18px">
+          <button class="btn success" id="btnSaveSuaraSettings">Simpan Pengaturan</button>
+          <button class="btn secondary" id="btnResetSuaraSettings">Reset Default</button>
+        </div>
+      </div>
+      <div id="editorTabGarisSettings" class="editor-pane hidden">
+        <h2>Pengaturan TariQ Garis</h2>
+        <div class="settings-grid" id="garisSettingsForm">
+          <div class="form-group">
+            <label for="setGarisWidth">Lebar jalan</label>
+            <span class="field-desc">Jalan yang lebar lebih mudah diikuti untuk anak yang lebih muda; jalan sedang melatih jari lebih teliti.</span>
+            <select id="setGarisWidth">
+              <option value="lebar">Lebar</option>
+              <option value="sedang">Sedang</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="setGarisCelebrateEvery">Rayakan Setiap (jalan selesai)</label>
+            <span class="field-desc">Setiap berapa jalan yang diselesaikan mobil perayaan besar ("Kamu hebat!") dimainkan.</span>
+            <input type="number" id="setGarisCelebrateEvery" min="2" max="10" step="1" value="3">
+          </div>
+        </div>
+        <p class="field-desc" style="margin-top:12px">Tips: lanjutkan tanpa layar — coret-coret di kertas, lalu garis ke bawah, ke samping, zigzag, dan lingkaran.</p>
+        <div style="margin-top:18px">
+          <button class="btn success" id="btnSaveGarisSettings">Simpan Pengaturan</button>
+          <button class="btn secondary" id="btnResetGarisSettings">Reset Default</button>
         </div>
       </div>
       </div><!-- /editorGambar -->

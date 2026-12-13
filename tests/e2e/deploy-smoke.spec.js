@@ -57,6 +57,36 @@ async function smokeSlideStart(page, containerSelector, draggableSelector, targe
   });
 }
 
+// ---- Road-slide helpers for TariQ Garis (kept local: specs must not import each other)
+
+// Points along the current road from share `from` to share `to`, at most
+// `step` px apart. Road points are in page (client) coordinates.
+function smokeRoadPath(page, from, to, step = 10) {
+  return page.evaluate(({ from, to, step }) => {
+    const r = window.__garisState.road;
+    const at = (d) => {
+      let i = 1;
+      while (i < r.points.length - 1 && r.cum[i] < d) i += 1;
+      const [ax, ay] = r.points[i - 1];
+      const [bx, by] = r.points[i];
+      const seg = r.cum[i] - r.cum[i - 1];
+      const t = seg > 0 ? (d - r.cum[i - 1]) / seg : 0;
+      return { x: ax + (bx - ax) * t, y: ay + (by - ay) * t };
+    };
+    const n = Math.max(1, Math.ceil(((to - from) * r.length) / step));
+    return Array.from({ length: n + 1 }, (_, k) => at((from + ((to - from) * k) / n) * r.length));
+  }, { from, to, step });
+}
+
+// The mouse as a finger: down at `from`, slide along the road to `to`, lift.
+async function smokeSlideAlongRoad(page, from, to) {
+  const pts = await smokeRoadPath(page, from, to);
+  await page.mouse.move(pts[0].x, pts[0].y);
+  await page.mouse.down();
+  for (const p of pts.slice(1)) await page.mouse.move(p.x, p.y);
+  await page.mouse.up();
+}
+
 test.describe('Post-deploy smoke tests', () => {
   test('TepuQ Bebas advances on keypress with default HTTP image', async ({ page }) => {
     await Given('the game is opened on the deployed site', async () => {
@@ -445,7 +475,61 @@ test.describe('Post-deploy smoke tests', () => {
     });
   });
 
+  test('TepuQ Suara shows three photos and a lift on the asked photo finds it', async ({ page }) => {
+    await Given('the game is opened on the deployed site', async () => {
+      await page.goto('/');
+      await expect(page.locator('#gamePicker')).toBeVisible();
+    });
+
+    await When('the user picks TepuQ Suara', async () => {
+      await page.locator('#btnGameSuara').click({ force: true });
+      await expect(page.locator('#suaraStage')).toBeVisible();
+    });
+
+    await Then('three photos are shown and a sound is asked for', async () => {
+      await expect(page.locator('#suaraStage .su-card')).toHaveCount(3);
+      await expect.poll(() => page.evaluate(() => window.__suaraState?.phase), { timeout: 20000 }).toBe('playing');
+    });
+
+    await When('the child lifts a finger on the asked photo', async () => {
+      const target = await page.evaluate(() => window.__suaraState.target.id);
+      const card = await page.locator(`#suaraStage .su-card[data-sound="${target}"]`).boundingBox();
+      await page.mouse.move(card.x + card.width / 2, card.y + card.height / 2);
+      await page.mouse.down();
+      await page.mouse.up();
+    });
+
+    await Then('the lift counts as a find', async () => {
+      await expect.poll(() => page.evaluate(() => window.__suaraState.found), { timeout: 20000 }).toBe(1);
+    });
+  });
+
+  test('TariQ Garis lays out a road and the car arrives when the child slides along it', async ({ page }) => {
+    await Given('the game is opened on the deployed site', async () => {
+      await page.goto('/');
+      await expect(page.locator('#gamePicker')).toBeVisible();
+    });
+
+    await When('the user picks TariQ Garis', async () => {
+      await page.locator('#btnGameGaris').click({ force: true });
+      await expect(page.locator('#garisStage')).toBeVisible();
+    });
+
+    await Then('after its ghost car the first road waits for a finger', async () => {
+      await expect.poll(() => page.evaluate(() => window.__garisState?.roadIndex), { timeout: 20000 }).toBe(1);
+      await expect.poll(() => page.evaluate(() => window.__garisState?.phase), { timeout: 20000 }).toBe('ready');
+    });
+
+    await When('the child slides along the road from the car to the house', async () => {
+      await smokeSlideAlongRoad(page, 0, 1);
+    });
+
+    await Then('the car is home', async () => {
+      await expect.poll(() => page.evaluate(() => window.__garisState?.arrived), { timeout: 20000 }).toBe(1);
+    });
+  });
+
   // TepuQ Tembak has no automated test: the vendored Three.js page loads in
   // 21-25s and kept timing out locally (removed along with tembak.spec.js).
-  // Verify it by hand per the AGENTS.md smoke checklist (step 11).
+  // Verify it by hand per the AGENTS.md smoke checklist (step 17).
 });
