@@ -1,4 +1,4 @@
-/* TepuQ Hitung styles: count by tapping. A counting row of numbered slots sits
+/* TepuQ Hitung styles: count by touching. A counting row of numbered slots sits
    under the back and replay buttons; below it bounce the copies of one photo.
    Photos look exactly as in the other games (no border, no frame — just the
    image). The stage furniture (buttons, celebration, empty state) comes from
@@ -65,16 +65,24 @@
   border-radius: 999px;
   background: #94a3b8;
   color: #fff;
-  font-size: clamp(14px, 2.6vmin, 20px);
+  font-size: var(--hitung-badge, clamp(14px, 2.6vmin, 20px));
   font-weight: 900;
   line-height: 1.7em;
   text-align: center;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
 }
+
+/* Bigger rounds: the slots are display-only, so they shrink to keep one row —
+   ten slots still fit a 320 px phone — and their numbers shrink with them. */
+.hitung-row[data-count="6"] { --hitung-slot: clamp(44px, 12vmin, 72px); --hitung-badge: clamp(12px, 2.2vmin, 18px); }
+.hitung-row[data-count="7"] { --hitung-slot: clamp(37px, 11vmin, 66px); --hitung-badge: clamp(12px, 2.2vmin, 18px); }
+.hitung-row[data-count="8"] { --hitung-slot: clamp(31px, 9.5vmin, 60px); --hitung-badge: clamp(11px, 2vmin, 16px); }
+.hitung-row[data-count="9"] { --hitung-slot: clamp(30px, 9vmin, 54px); --hitung-badge: clamp(11px, 2vmin, 16px); gap: 1vmin; }
+.hitung-row[data-count="10"] { --hitung-slot: clamp(27px, 8vmin, 48px); --hitung-badge: clamp(11px, 2vmin, 16px); gap: 1vmin; }
 .hitung-slot--filled .hitung-slot__badge { background: #16a34a; }
 .hitung-slot--flash .hitung-slot__badge { animation: hitung-flash 0.4s ease-out; }
 
-/* ---- The copies to tap ---------------------------------------------------- */
+/* ---- The copies to touch --------------------------------------------------- */
 .hitung-area {
   position: absolute;
   top: calc(var(--hitung-top) + var(--hitung-slot) + 3vmin);
@@ -89,7 +97,8 @@
   padding: 2vmin 4vmin 6vmin;
 }
 
-/* The more copies, the smaller each one — never too small for a small finger. */
+/* The more copies, the smaller each one — never too small for a small finger,
+   and the wrapping grid absorbs anything past five. */
 .hitung-tile {
   width: var(--hitung-tile);
   height: var(--hitung-tile);
@@ -104,6 +113,11 @@
 .hitung-area[data-count="3"] { --hitung-tile: clamp(104px, 34vmin, 230px); }
 .hitung-area[data-count="4"] { --hitung-tile: clamp(96px, 31vmin, 210px); }
 .hitung-area[data-count="5"] { --hitung-tile: clamp(84px, 27vmin, 180px); }
+.hitung-area[data-count="6"] { --hitung-tile: clamp(76px, 24vmin, 160px); }
+.hitung-area[data-count="7"],
+.hitung-area[data-count="8"] { --hitung-tile: clamp(64px, 20vmin, 140px); }
+.hitung-area[data-count="9"],
+.hitung-area[data-count="10"] { --hitung-tile: clamp(56px, 17vmin, 120px); }
 
 .hitung-tile__img {
   display: block;
@@ -151,6 +165,11 @@
   .hitung-area[data-count="3"] { --hitung-tile: clamp(80px, 28vmin, 140px); }
   .hitung-area[data-count="4"] { --hitung-tile: clamp(72px, 26vmin, 130px); }
   .hitung-area[data-count="5"] { --hitung-tile: clamp(64px, 24vmin, 120px); }
+  .hitung-area[data-count="6"] { --hitung-tile: clamp(64px, 24vmin, 130px); }
+  .hitung-area[data-count="7"],
+  .hitung-area[data-count="8"] { --hitung-tile: clamp(56px, 20vmin, 110px); }
+  .hitung-area[data-count="9"],
+  .hitung-area[data-count="10"] { --hitung-tile: clamp(48px, 17vmin, 96px); }
 }
 
 /* Phones: smaller back and replay buttons leave less room above the row. */

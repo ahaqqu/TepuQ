@@ -142,19 +142,21 @@ async function expectPartClasses(page, partId, cls) {
 }
 
 test.describe('TepuQ Tubuh', () => {
-  test('the Game Picker lists TepuQ Tubuh after TariQ Taruh and before TepuQ Tembak', async ({ page }) => {
+  test('the Game Picker lists TepuQ Tubuh after TepuQ Target and before TepuQ Cari', async ({ page }) => {
     await Given('the game is opened', async () => {
       await page.goto('/');
       await expect(page.locator('html')).not.toHaveClass(/bootstrapping/, BOOTED);
     });
 
-    await Then('TepuQ Tubuh sits after TariQ Taruh and before TepuQ Tembak', async () => {
+    await Then('TepuQ Tubuh sits after TepuQ Target and before TepuQ Cari', async () => {
       const ids = await page
         .locator('#gamePicker .mode-btn')
         .evaluateAll((els) => els.map((e) => e.id));
       // Relative order only, so adding more games to the picker stays valid.
-      expect(ids.indexOf('btnGameTubuh')).toBeGreaterThan(ids.indexOf('btnGameTaruh'));
-      expect(ids.indexOf('btnGameTubuh')).toBeLessThan(ids.indexOf('btnGameTembak'));
+      // The picker is ordered easy -> difficult; finding one body part is the
+      // 24-month check, a step up from tapping but a smaller search than Cari.
+      expect(ids.indexOf('btnGameTubuh')).toBeGreaterThan(ids.indexOf('btnGameTarget'));
+      expect(ids.indexOf('btnGameTubuh')).toBeLessThan(ids.indexOf('btnGameCari'));
     });
   });
 

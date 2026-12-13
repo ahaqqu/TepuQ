@@ -1,16 +1,21 @@
-// Pure game state for TepuQ Hitung (count by tapping): which objects can play,
-// how many photos a round shows, how a tap resolves, and when the milestone
+// Pure game state for TepuQ Hitung (count by touching): which objects can play,
+// how many photos a round shows, how a touch resolves, and when the milestone
 // celebration fires. Kept side-effect-free (no DOM, no timers) so it can be
 // unit tested directly; the game loop in index.js owns timers, speech, tones
 // and rendering.
 
 import { HITUNG_DEFAULT_SETTINGS } from '../config.js';
 
-export const NUMBER_WORDS = ['Satu', 'Dua', 'Tiga', 'Empat', 'Lima'];
-// One rising pentatonic note per count, so each number also sounds "one more".
-export const COUNT_NOTE_FREQS = [523.25, 587.33, 659.25, 783.99, 880.0];
-export const COUNT_UP_TO_OPTIONS = [3, 5];
-export const MIN_ROUND = 2; // the first round counts two photos
+export const NUMBER_WORDS = [
+  'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Delapan', 'Sembilan', 'Sepuluh',
+];
+// One rising pentatonic note per count (two octaves), so each number also
+// sounds "one more".
+export const COUNT_NOTE_FREQS = [
+  523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51, 1567.98, 1760.0,
+];
+export const COUNT_UP_TO_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+export const MIN_ROUND = 1; // the first round counts one photo
 
 const DEFAULT_COUNT_UP_TO = HITUNG_DEFAULT_SETTINGS.countUpTo;
 const MIN_CELEBRATE_EVERY = 2;
@@ -24,9 +29,9 @@ export function buildPool(objects) {
   return (objects || []).filter((o) => o && o.active && (o.imageUrl || o.imageBlob));
 }
 
-// The biggest number a round counts to: 3 or 5. The parent's choice snaps to
-// the nearer one (a tie goes to the lower number, kinder for small counters);
-// anything invalid falls back to the default.
+// The biggest number a round counts to: 1-10. The parent's choice snaps to the
+// nearest whole number in that range; anything invalid falls back to the
+// default.
 export function effectiveCountUpTo(value) {
   const wanted = Number(value);
   if (!Number.isFinite(wanted) || wanted <= 0) return DEFAULT_COUNT_UP_TO;
@@ -64,8 +69,8 @@ export function createHitungState({ pool, settings, rng = Math.random } = {}) {
   };
 }
 
-// Draw the next round. The count starts at two and climbs by one up to the
-// parent's limit; after that it varies between two and the limit. The photo
+// Draw the next round. The count starts at one and climbs by one up to the
+// parent's limit; after that it varies between one and the limit. The photo
 // rotates through the whole pool before any repeat ("putar semua"), and the
 // same photo is never counted twice in a row, even across rotations.
 // Returns { objectId, count }, or null (with phase 'empty') when the pool has

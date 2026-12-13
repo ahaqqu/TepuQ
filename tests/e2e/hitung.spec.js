@@ -50,10 +50,20 @@ async function centreOf(locator) {
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
 }
 
-// Lift a finger at a point: a copy is counted where the finger lifts.
-async function liftAt(page, x, y) {
+// Touch a point: a copy is counted the moment the finger lands on it, so the
+// lift afterwards is incidental.
+async function tapAt(page, x, y) {
   await page.mouse.move(x, y);
   await page.mouse.down();
+  await page.mouse.up();
+}
+
+// One stroke from `from` to `to` with the finger staying down: every copy the
+// finger passes is counted on the way.
+async function slideFromTo(page, from, to, steps = 12) {
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps });
   await page.mouse.up();
 }
 
@@ -86,16 +96,16 @@ const hitungState = (page) => page.evaluate(() => {
 // A copy that was not counted yet (the first of them).
 const wholeTile = (page) => page.locator('#hitungStage .hitung-tile:not(.hitung-tile--counted)').first();
 
-// Lift a finger on a copy that was not counted yet.
-async function liftOnCopy(page) {
+// Touch a copy that was not counted yet.
+async function tapCopy(page) {
   const p = await centreOf(wholeTile(page));
-  await liftAt(page, p.x, p.y);
+  await tapAt(page, p.x, p.y);
 }
 
-// Count every copy of the current round, one lift each.
+// Count every copy of the current round, one touch each.
 async function countRound(page) {
   const { count } = await hitungState(page);
-  for (let i = 0; i < count; i += 1) await liftOnCopy(page);
+  for (let i = 0; i < count; i += 1) await tapCopy(page);
 }
 
 // Wait until round number `n` is on screen and ready for touches.
@@ -192,7 +202,7 @@ test.describe('TepuQ Hitung', () => {
     });
   });
 
-  test('the first round shows two copies of one photo under two numbered slots and invites the child to count', async ({ page }) => {
+  test('the first round shows one copy of a photo under its numbered slot and invites the child to count', async ({ page }) => {
     await Given('the browser records every spoken utterance', async () => {
       await page.addInitScript(stubSpeech, false);
     });
@@ -208,24 +218,23 @@ test.describe('TepuQ Hitung', () => {
       ).toBe(true);
     });
 
-    await Then('two copies wait under two numbered slots', async () => {
-      await expect(page.locator('#hitungStage .hitung-tile')).toHaveCount(2);
-      await expect(page.locator('#hitungStage .hitung-slot')).toHaveCount(2);
+    await Then('one copy waits under the numbered slot "1"', async () => {
+      await expect(page.locator('#hitungStage .hitung-tile')).toHaveCount(1);
+      await expect(page.locator('#hitungStage .hitung-slot')).toHaveCount(1);
       await expect(page.locator('#hitungStage .hitung-slot__badge').nth(0)).toHaveText('1');
-      await expect(page.locator('#hitungStage .hitung-slot__badge').nth(1)).toHaveText('2');
     });
 
-    await Then('the game knows it is round 1 counting to 2', async () => {
+    await Then('the game knows it is round 1 counting to 1', async () => {
       const state = await hitungState(page);
       expect(state.round).toBe(1);
-      expect(state.count).toBe(2);
+      expect(state.count).toBe(1);
     });
 
-    await Then('every copy uses a default HTTP starter image', async () => {
+    await Then('the copy uses a default HTTP starter image', async () => {
       const srcs = await page
         .locator('#hitungStage .hitung-tile__img')
         .evaluateAll((imgs) => imgs.map((img) => img.getAttribute('src')));
-      expect(srcs).toHaveLength(2);
+      expect(srcs).toHaveLength(1);
       srcs.forEach((src) => {
         expect(src).toMatch(/assets\/starter\/.+\.webp/);
         expect(src).not.toMatch(/^blob:/);
@@ -241,7 +250,7 @@ test.describe('TepuQ Hitung', () => {
     });
   });
 
-  test('a copy is counted where the finger lifts: the number is spoken and the copy lands in its slot', async ({ page }) => {
+  test('a copy is counted the moment a finger touches it: the number is spoken and the copy lands in its slot', async ({ page }) => {
     await Given('the browser records every spoken utterance', async () => {
       await page.addInitScript(stubSpeech, false);
     });
@@ -250,8 +259,8 @@ test.describe('TepuQ Hitung', () => {
       await openHitung(page);
     });
 
-    await When('the child lifts a finger on the first copy', async () => {
-      await liftOnCopy(page);
+    await When('the child touches the single copy of the first round', async () => {
+      await tapCopy(page);
     });
 
     await Then('"Satu!" is spoken and the copy lands in slot 1', async () => {
@@ -262,10 +271,31 @@ test.describe('TepuQ Hitung', () => {
       expect((await hitungState(page)).countedCount).toBe(1);
       await expect(page.locator('#hitungStage .hitung-tile[data-index="0"]')).toHaveClass(/hitung-tile--counted/);
       await expect(page.locator('#hitungStage .hitung-slot[data-index="0"]')).toHaveClass(/hitung-slot--filled/);
+      // One copy is the whole first round, so it is already finished.
+      await expect.poll(async () => (await hitungState(page)).roundsDone, { timeout: 5000 }).toBe(1);
     });
 
-    await When('the child lifts a finger on the second copy', async () => {
-      await liftOnCopy(page);
+    await Then('the next round pops in with two copies', async () => {
+      await waitForRound(page, 2);
+      expect((await hitungState(page)).count).toBe(2);
+      await expect(page.locator('#hitungStage .hitung-tile')).toHaveCount(2);
+      await expect(page.locator('#hitungStage .hitung-slot--filled')).toHaveCount(0);
+    });
+
+    await When('the child touches the first copy', async () => {
+      await tapCopy(page);
+    });
+
+    await Then('"Satu!" is spoken again and slot 1 fills', async () => {
+      await expect.poll(
+        () => page.evaluate(() => window.__spoken.filter((t) => t === 'Satu!').length),
+        { timeout: 5000 }
+      ).toBeGreaterThanOrEqual(2);
+      await expect(page.locator('#hitungStage .hitung-slot[data-index="0"]')).toHaveClass(/hitung-slot--filled/);
+    });
+
+    await When('the child touches the second copy', async () => {
+      await tapCopy(page);
     });
 
     await Then('"Dua!" is spoken and both slots are filled', async () => {
@@ -274,11 +304,11 @@ test.describe('TepuQ Hitung', () => {
         { timeout: 5000 }
       ).toBe(true);
       await expect(page.locator('#hitungStage .hitung-slot--filled')).toHaveCount(2);
-      await expect.poll(async () => (await hitungState(page)).roundsDone, { timeout: 5000 }).toBe(1);
+      await expect.poll(async () => (await hitungState(page)).roundsDone, { timeout: 5000 }).toBe(2);
     });
 
     await Then('the voice counts the whole round', async () => {
-      // The line is spoken about 1.5s after the last lift; build it from the
+      // The line is spoken about 1.5s after the last touch; build it from the
       // round's photo name before the next round replaces it.
       const state = await hitungState(page);
       const name = state.name.charAt(0).toLowerCase() + state.name.slice(1);
@@ -292,23 +322,23 @@ test.describe('TepuQ Hitung', () => {
     });
 
     await Then('the next round pops in with one copy more', async () => {
-      await waitForRound(page, 2);
+      await waitForRound(page, 3);
       expect((await hitungState(page)).count).toBe(3);
       await expect(page.locator('#hitungStage .hitung-tile')).toHaveCount(3);
       await expect(page.locator('#hitungStage .hitung-slot--filled')).toHaveCount(0);
     });
   });
 
-  test('a lift on empty space counts nothing, and a finger that slides from empty space onto a copy counts it', async ({ page }) => {
+  test('a touch on empty space counts nothing, and a finger that slides from empty space onto a copy counts it on the way', async ({ page }) => {
     let point = null;
 
     await Given('TepuQ Hitung is opened', async () => {
       await openHitung(page);
     });
 
-    await When('the child lifts a finger on empty space', async () => {
+    await When('the child touches empty space and lifts again', async () => {
       point = await emptyPlayPoint(page);
-      await liftAt(page, point.x, point.y);
+      await tapAt(page, point.x, point.y);
     });
 
     await Then('no copy is counted', async () => {
@@ -316,25 +346,62 @@ test.describe('TepuQ Hitung', () => {
       await expect(page.locator('#hitungStage .hitung-slot--filled')).toHaveCount(0);
     });
 
-    await When('a finger presses that empty space, slides onto a copy and lifts there', async () => {
+    await When('a finger presses that empty space and slides onto a copy', async () => {
       const copy = await centreOf(wholeTile(page));
       await page.mouse.move(point.x, point.y);
       await page.mouse.down();
       await page.mouse.move(copy.x, copy.y, { steps: 8 });
-      await page.mouse.up();
     });
 
-    await Then('the copy is counted where the finger lifted', async () => {
+    await Then('the copy is counted the moment the finger reaches it, before the finger lifts', async () => {
       await expect.poll(async () => (await hitungState(page)).countedCount, { timeout: 5000 }).toBe(1);
+      await page.mouse.up();
     });
   });
 
-  test('while another finger is already touching, a finger lifting on a copy counts nothing', async ({ page }) => {
+  test('one swipe counts every copy the finger passes', async ({ page }) => {
+    await Given('the browser records every spoken utterance', async () => {
+      await page.addInitScript(stubSpeech, false);
+    });
+
     await Given('TepuQ Hitung is opened', async () => {
       await openHitung(page);
     });
 
-    await When('one finger rests on empty space and a second finger lands on a copy and lifts there', async () => {
+    await When('the child counts the single-copy first round', async () => {
+      await countRound(page);
+      await waitForRound(page, 2);
+    });
+
+    await Then('two copies wait side by side', async () => {
+      await expect(page.locator('#hitungStage .hitung-tile')).toHaveCount(2);
+    });
+
+    await When('the child slides one finger across both copies in a single stroke', async () => {
+      const tiles = page.locator('#hitungStage .hitung-tile');
+      const first = await centreOf(tiles.nth(0));
+      const last = await centreOf(tiles.nth(1));
+      await slideFromTo(page, first, last);
+    });
+
+    await Then('both copies were counted by the one swipe and the round is finished', async () => {
+      await expect.poll(async () => (await hitungState(page)).countedCount, { timeout: 5000 }).toBe(2);
+      await expect(page.locator('#hitungStage .hitung-slot--filled')).toHaveCount(2);
+      await expect(page.locator('#hitungStage')).toHaveAttribute('data-phase', 'celebrating');
+      await expect.poll(
+        () => page.evaluate(() => window.__spoken.includes('Dua!')),
+        { timeout: 5000 }
+      ).toBe(true);
+      await waitForRound(page, 3);
+    });
+  });
+
+  test('while another finger is already touching, a second finger landing on a copy counts it anyway', async ({ page }) => {
+    await Given('TepuQ Hitung is opened', async () => {
+      await openHitung(page);
+    });
+
+    await When('one finger rests on empty space and a second finger lands on a copy', async () => {
       const from = await emptyPlayPoint(page);
       const to = await centreOf(wholeTile(page));
       await page.evaluate(({ from, to }) => {
@@ -352,29 +419,36 @@ test.describe('TepuQ Hitung', () => {
         const stage = document.getElementById('hitungStage');
         stage.dispatchEvent(event('pointerdown', from.x, from.y, 11)); // a finger rests on empty space
         stage.dispatchEvent(event('pointerdown', to.x, to.y, 12));     // a second finger lands on the copy
-        stage.dispatchEvent(event('pointerup', to.x, to.y, 12));       // ...and lifts on the copy
       }, { from, to });
     });
 
-    await Then('the lift on the copy counts nothing', async () => {
-      expect((await hitungState(page)).countedCount).toBe(0);
-      await expect(page.locator('#hitungStage .hitung-slot--filled')).toHaveCount(0);
-    });
-
-    await When('the resting finger lifts too, and a fresh single finger lifts on a copy', async () => {
-      await page.evaluate(() => {
-        const stage = document.getElementById('hitungStage');
-        stage.dispatchEvent(new PointerEvent('pointerup', {
-          bubbles: true, cancelable: true, composed: true,
-          pointerId: 11, pointerType: 'touch', isPrimary: true, buttons: 1,
-          clientX: 10, clientY: 10,
-        }));
-      });
-      await liftOnCopy(page);
-    });
-
-    await Then('that fresh single-finger lift counts the copy', async () => {
+    await Then('the second finger counts the copy — a resting finger never blocks the poking one', async () => {
       await expect.poll(async () => (await hitungState(page)).countedCount, { timeout: 5000 }).toBe(1);
+    });
+
+    await When('the resting finger slides over empty space only, and both fingers lift', async () => {
+      const from = await emptyPlayPoint(page);
+      await page.evaluate(({ from }) => {
+        const event = (type, x, y, pointerId) => new PointerEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          composed: true,
+          pointerId,
+          pointerType: 'touch',
+          isPrimary: pointerId === 11,
+          clientX: x,
+          clientY: y,
+          buttons: 1,
+        });
+        const stage = document.getElementById('hitungStage');
+        stage.dispatchEvent(event('pointermove', from.x + 30, from.y, 11)); // empty space only
+        stage.dispatchEvent(event('pointerup', from.x + 30, from.y, 12));
+        stage.dispatchEvent(event('pointerup', from.x + 30, from.y, 11));
+      }, { from });
+    });
+
+    await Then('nothing more was counted', async () => {
+      expect((await hitungState(page)).countedCount).toBe(1);
     });
   });
 
@@ -426,7 +500,7 @@ test.describe('TepuQ Hitung', () => {
 
     await Then('the round after a milestone is an ordinary one, with no second big celebration', async () => {
       await countRound(page);
-      // The round ends on the last lift, so a celebration overlay would be up already.
+      // The round ends on the last touch, so a celebration overlay would be up already.
       await expect(page.locator('#hitungStage .pk-celebration')).toBeHidden();
       await waitForRound(page, 4);
       expect((await hitungState(page)).successes).toBe(1);
@@ -483,7 +557,7 @@ test.describe('TepuQ Hitung', () => {
       await openHitung(page);
     });
 
-    await When('the child taps the speaker before the first lift', async () => {
+    await When('the child taps the speaker before the first touch', async () => {
       await page.locator('#hitungStage .pk-replay').click();
     });
 
@@ -494,8 +568,10 @@ test.describe('TepuQ Hitung', () => {
       ).toBeGreaterThanOrEqual(2);
     });
 
-    await When('the child counts one copy and taps the speaker again', async () => {
-      await liftOnCopy(page);
+    await When('the child counts the first round, and in the next round one copy, then taps the speaker again', async () => {
+      await tapCopy(page); // the single copy finishes round 1
+      await waitForRound(page, 2);
+      await tapCopy(page); // round 2 is still waiting for more copies
       await page.locator('#hitungStage .pk-replay').click();
     });
 
@@ -519,10 +595,10 @@ test.describe('TepuQ Hitung', () => {
       await openHitung(page);
     });
 
-    await Then('the first round still counts 2 copies', async () => {
+    await Then('the first round counts 1 copy', async () => {
       const state = await hitungState(page);
       expect(state.round).toBe(1);
-      expect(state.count).toBe(2);
+      expect(state.count).toBe(1);
     });
 
     await When('the child counts round after round', async () => {
@@ -532,6 +608,8 @@ test.describe('TepuQ Hitung', () => {
       await waitForRound(page, 3);
       await countRound(page);
       await waitForRound(page, 4);
+      await countRound(page);
+      await waitForRound(page, 5);
     });
 
     await Then('the counts climb by one up to 5', async () => {
@@ -544,11 +622,11 @@ test.describe('TepuQ Hitung', () => {
       await expect(page.locator('text=Pengaturan TepuQ Hitung direset')).toBeVisible();
     });
 
-    await Then('a new game counts 2 again', async () => {
+    await Then('a new game counts 1 again', async () => {
       await openHitung(page);
       const state = await hitungState(page);
       expect(state.round).toBe(1);
-      expect(state.count).toBe(2);
+      expect(state.count).toBe(1);
     });
   });
 
@@ -633,12 +711,16 @@ test.describe('TepuQ Hitung on a phone', () => {
     });
   });
 
-  test('while another finger is already touching, a touch on a copy counts nothing', async ({ page }) => {
+  test('while another finger is already touching, a second finger on a copy still counts it', async ({ page }) => {
+    await Given('the browser records every spoken utterance', async () => {
+      await page.addInitScript(stubSpeech, false);
+    });
+
     await Given('TepuQ Hitung is opened on a phone-sized touchscreen', async () => {
       await openHitung(page);
     });
 
-    await When('one finger rests on empty space and a second finger touches a copy and lifts there', async () => {
+    await When('one finger rests on empty space and a second finger lands on a copy', async () => {
       const from = await emptyPlayPoint(page);
       const to = await centreOf(wholeTile(page));
       await page.evaluate(({ from, to }) => {
@@ -656,28 +738,25 @@ test.describe('TepuQ Hitung on a phone', () => {
         const stage = document.getElementById('hitungStage');
         stage.dispatchEvent(event('pointerdown', from.x, from.y, 11)); // a finger rests on empty space
         stage.dispatchEvent(event('pointerdown', to.x, to.y, 12));     // a second finger lands on the copy
-        stage.dispatchEvent(event('pointerup', to.x, to.y, 12));       // ...and lifts on the copy
       }, { from, to });
     });
 
-    await Then('the touch counts nothing', async () => {
-      expect((await hitungState(page)).countedCount).toBe(0);
-    });
-
-    await When('the resting finger lifts and the child taps a copy with one finger', async () => {
+    await Then('the second finger counts the copy — a resting finger never blocks the poking one', async () => {
+      await expect.poll(async () => (await hitungState(page)).countedCount, { timeout: 5000 }).toBe(1);
+      await expect.poll(
+        () => page.evaluate(() => window.__spoken.includes('Satu!')),
+        { timeout: 5000 }
+      ).toBe(true);
       await page.evaluate(() => {
         const stage = document.getElementById('hitungStage');
-        stage.dispatchEvent(new PointerEvent('pointerup', {
-          bubbles: true, cancelable: true, composed: true,
-          pointerId: 11, pointerType: 'touch', isPrimary: true, buttons: 1,
-          clientX: 10, clientY: 10,
-        }));
+        for (const pointerId of [11, 12]) {
+          stage.dispatchEvent(new PointerEvent('pointerup', {
+            bubbles: true, cancelable: true, composed: true,
+            pointerId, pointerType: 'touch', isPrimary: pointerId === 11, buttons: 1,
+            clientX: 10, clientY: 10,
+          }));
+        }
       });
-      await wholeTile(page).tap();
-    });
-
-    await Then('the single-finger tap counts the copy', async () => {
-      await expect.poll(async () => (await hitungState(page)).countedCount, { timeout: 5000 }).toBe(1);
     });
   });
 });

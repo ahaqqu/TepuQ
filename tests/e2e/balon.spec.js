@@ -294,19 +294,20 @@ async function loginAsQila(page) {
 }
 
 test.describe('TepuQ Balon', () => {
-  test('the Game Picker lists TepuQ Balon after TepuQ Lari and before TepuQ Tembak', async ({ page }) => {
+  test('the Game Picker lists TepuQ Balon after TepuQ Bebas and before TepuQ Target', async ({ page }) => {
     await Given('the game is opened', async () => {
       await page.goto('/');
       await expect(page.locator('html')).not.toHaveClass(/bootstrapping/, BOOTED);
     });
 
-    await Then('TepuQ Balon sits after TepuQ Lari and before TepuQ Tembak', async () => {
+    await Then('TepuQ Balon sits after TepuQ Bebas and before TepuQ Target', async () => {
       const ids = await page
         .locator('#gamePicker .mode-btn')
         .evaluateAll((els) => els.map((e) => e.id));
       // Relative order only, so adding more games to the picker stays valid.
-      expect(ids.indexOf('btnGameBalon')).toBeGreaterThan(ids.indexOf('btnGameLari'));
-      expect(ids.indexOf('btnGameBalon')).toBeLessThan(ids.indexOf('btnGameTembak'));
+      // The picker is ordered easy -> difficult; Balon is pure cause-effect.
+      expect(ids.indexOf('btnGameBalon')).toBeGreaterThan(ids.indexOf('btnGameBebas'));
+      expect(ids.indexOf('btnGameBalon')).toBeLessThan(ids.indexOf('btnGameTarget'));
     });
   });
 
@@ -813,10 +814,12 @@ test.describe('TepuQ Balon on a phone', () => {
     });
 
     await Then('at least three balloons popped from that one touch', async () => {
-      // The fifth pop would be the milestone (the default "celebrate every"),
-      // so the slide stops at three.
+      // The milestone is far away (the default "celebrate every" is 25 pops),
+      // so a three-pop slide never reaches it.
       expect(popped).toBeGreaterThanOrEqual(3);
-      await expect(page.locator('#balonStage')).toHaveAttribute('data-pops', String(popped));
+      // The count can only climb past the helper's last read: a move still in
+      // flight when it polled can pop one more on landing. Never fewer.
+      await expect.poll(() => popCount(page), { timeout: 5000 }).toBeGreaterThanOrEqual(popped);
     });
   });
 

@@ -11,7 +11,7 @@ import { BALON_DEFAULT_SETTINGS } from '../config.js';
 export const MIN_BALLOONS = 1;
 export const MAX_BALLOONS = 5;
 export const MIN_CELEBRATE_EVERY = 2;
-export const MAX_CELEBRATE_EVERY = 10;
+export const MAX_CELEBRATE_EVERY = 25;
 export const SPEEDS = ['normal', 'slow'];
 
 // How long one balloon takes to drift from the bottom of the sky up past the
@@ -31,7 +31,7 @@ export function effectiveBalloonCount(settings, poolSize) {
   return Math.max(MIN_BALLOONS, Math.min(wanted, MAX_BALLOONS, poolSize));
 }
 
-// Pops between milestone celebrations, kept inside 2-10.
+// Pops between milestone celebrations, kept inside 2-25.
 export function effectiveCelebrateEvery(settings) {
   const wanted = Math.round(Number(settings?.celebrateEvery) || BALON_DEFAULT_SETTINGS.celebrateEvery);
   return Math.min(MAX_CELEBRATE_EVERY, Math.max(MIN_CELEBRATE_EVERY, wanted));

@@ -31,40 +31,35 @@
       <span class="pick-sparkle s4">🎈</span>
       <h1><span class="spin">🌟</span> TepuQ & TariQ <span class="spin">🌟</span></h1>
       <div class="mode-buttons">
+        <!-- Ordered easy -> difficult (docs/research/toddler-learning-games.md):
+             every touch succeeds (Bebas, Balon) -> one targeted tap (Target) ->
+              listen and find (Tubuh, Cari, Hitung) -> remember a sequence (Musik)
+              -> listen and drag (Taruh, Pasang) -> letters (Kata) -> real-time
+              action (Lari) -> aim and shoot (Tembak). Keep new games in this order. -->
         <button class="mode-btn" id="btnGameBebas" aria-label="TepuQ Bebas">
           <span class="mode-icon">✋</span>
           <span>TepuQ Bebas</span>
           <small>Tekan tombol atau ketuk mana saja</small>
+        </button>
+        <button class="mode-btn" id="btnGameBalon" aria-label="TepuQ Balon">
+          <span class="mode-icon">🎈</span>
+          <span>TepuQ Balon</span>
+          <small>Pecahkan balon berfoto!</small>
         </button>
         <button class="mode-btn" id="btnGameTarget" aria-label="TepuQ Target">
           <span class="mode-icon">👆</span>
           <span>TepuQ Target</span>
           <small>Ketuk fotonya!</small>
         </button>
+        <button class="mode-btn" id="btnGameTubuh" aria-label="TepuQ Tubuh">
+          <span class="mode-icon">🧒</span>
+          <span>TepuQ Tubuh</span>
+          <small>Mana mata? Mana hidung?</small>
+        </button>
         <button class="mode-btn" id="btnGameCari" aria-label="TepuQ Cari">
           <span class="mode-icon">🔍</span>
           <span>TepuQ Cari</span>
           <small>Dengar namanya, cari gambarnya</small>
-        </button>
-        <button class="mode-btn" id="btnGamePasang" aria-label="TariQ Pasang">
-          <span class="mode-icon">🧩</span>
-          <span>TariQ Pasang</span>
-          <small>Susun potongan gambarnya</small>
-        </button>
-        <button class="mode-btn" id="btnGameKata" aria-label="TariQ Kata">
-          <span class="mode-icon">🔤</span>
-          <span>TariQ Kata</span>
-          <small>Susun huruf jadi kata</small>
-        </button>
-        <button class="mode-btn" id="btnGameLari" aria-label="TepuQ Lari">
-          <span class="mode-icon">🏃</span>
-          <span>TepuQ Lari</span>
-          <small>Lari &amp; kumpulkan bintang</small>
-        </button>
-        <button class="mode-btn" id="btnGameBalon" aria-label="TepuQ Balon">
-          <span class="mode-icon">🎈</span>
-          <span>TepuQ Balon</span>
-          <small>Pecahkan balon berfoto!</small>
         </button>
         <button class="mode-btn" id="btnGameHitung" aria-label="TepuQ Hitung">
           <span class="mode-icon">🔢</span>
@@ -81,10 +76,20 @@
           <span>TariQ Taruh</span>
           <small>Taruh di atas, di dalam, di bawah</small>
         </button>
-        <button class="mode-btn" id="btnGameTubuh" aria-label="TepuQ Tubuh">
-          <span class="mode-icon">🧒</span>
-          <span>TepuQ Tubuh</span>
-          <small>Mana mata? Mana hidung?</small>
+        <button class="mode-btn" id="btnGamePasang" aria-label="TariQ Pasang">
+          <span class="mode-icon">🧩</span>
+          <span>TariQ Pasang</span>
+          <small>Susun potongan gambarnya</small>
+        </button>
+        <button class="mode-btn" id="btnGameKata" aria-label="TariQ Kata">
+          <span class="mode-icon">🔤</span>
+          <span>TariQ Kata</span>
+          <small>Susun huruf jadi kata</small>
+        </button>
+        <button class="mode-btn" id="btnGameLari" aria-label="TepuQ Lari">
+          <span class="mode-icon">🏃</span>
+          <span>TepuQ Lari</span>
+          <small>Lari &amp; kumpulkan bintang</small>
         </button>
         <a class="mode-btn" id="btnGameTembak" href="/tembak/" aria-label="TepuQ Tembak">
           <span class="mode-icon">🎯</span>
@@ -126,7 +131,7 @@
     <!-- LARI GAME STAGE: TepuQ Lari 3D runner renders here -->
     <div id="lariStage" class="hidden"></div>
 
-    <!-- HITUNG GAME STAGE: TepuQ Hitung (count by tapping) renders here -->
+    <!-- HITUNG GAME STAGE: TepuQ Hitung (count by touching) renders here -->
     <div id="hitungStage" class="hidden"></div>
 
     <!-- MUSIK GAME STAGE: TepuQ Musik (xylophone echo) renders here -->
@@ -569,7 +574,7 @@
           <div class="form-group">
             <label for="setBalonCelebrateEvery">Rayakan Setiap (balon pecah)</label>
             <span class="field-desc">Setiap berapa balon pecah perayaan besar ("Kamu hebat!") dimainkan.</span>
-            <input type="number" id="setBalonCelebrateEvery" min="2" max="10" step="1" value="5">
+            <input type="number" id="setBalonCelebrateEvery" min="2" max="25" step="1" value="25">
           </div>
         </div>
         <div style="margin-top:18px">
@@ -582,10 +587,18 @@
         <div class="settings-grid" id="hitungSettingsForm">
           <div class="form-group">
             <label for="setHitungCountUpTo">Hitung Sampai</label>
-            <span class="field-desc">Bilangan terbesar yang dihitung anak. Ronde dimulai dari dua lalu naik sampai bilangan ini.</span>
+            <span class="field-desc">Bilangan terbesar yang dihitung anak (1-10). Ronde dimulai dari satu lalu naik sampai bilangan ini.</span>
             <select id="setHitungCountUpTo">
+              <option value="1">1</option>
+              <option value="2">2</option>
               <option value="3">3</option>
+              <option value="4">4</option>
               <option value="5">5</option>
+              <option value="6">6</option>
+              <option value="7">7</option>
+              <option value="8">8</option>
+              <option value="9">9</option>
+              <option value="10">10</option>
             </select>
           </div>
           <div class="form-group">

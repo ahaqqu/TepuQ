@@ -60,16 +60,17 @@ describe('effectiveBalloonCount', () => {
 describe('effectiveCelebrateEvery', () => {
   it('uses the number the parent chose', () => {
     expect(effectiveCelebrateEvery({ celebrateEvery: 7 })).toBe(7);
+    expect(effectiveCelebrateEvery({ celebrateEvery: 25 })).toBe(25);
   });
 
-  it('defaults to a celebration every 5 pops', () => {
-    expect(effectiveCelebrateEvery(undefined)).toBe(5);
-    expect(effectiveCelebrateEvery({})).toBe(5);
+  it('defaults to a celebration every 25 pops', () => {
+    expect(effectiveCelebrateEvery(undefined)).toBe(25);
+    expect(effectiveCelebrateEvery({})).toBe(25);
   });
 
-  it('keeps the number between 2 and 10', () => {
+  it('keeps the number between 2 and 25', () => {
     expect(effectiveCelebrateEvery({ celebrateEvery: 1 })).toBe(2);
-    expect(effectiveCelebrateEvery({ celebrateEvery: 99 })).toBe(10);
+    expect(effectiveCelebrateEvery({ celebrateEvery: 99 })).toBe(25);
   });
 });
 

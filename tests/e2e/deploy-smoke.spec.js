@@ -345,27 +345,25 @@ test.describe('Post-deploy smoke tests', () => {
     });
   });
 
-  test('TepuQ Hitung counts two copies into two slots and moves on to three', async ({ page }) => {
+  test('TepuQ Hitung counts the first copy into its slot and moves on to two', async ({ page }) => {
     await Given('the game is opened on the deployed site', async () => {
       await page.goto('/');
       await expect(page.locator('#gamePicker')).toBeVisible();
     });
 
-    await When('the user picks TepuQ Hitung and lifts a finger on each copy', async () => {
+    await When('the user picks TepuQ Hitung and touches the single copy', async () => {
       await page.locator('#btnGameHitung').click({ force: true });
-      await expect(page.locator('#hitungStage .hitung-tile')).toHaveCount(2);
-      // A copy is counted where the finger lifts.
-      for (let i = 0; i < 2; i += 1) {
-        const box = await page.locator('#hitungStage .hitung-tile:not(.hitung-tile--counted)').first().boundingBox();
-        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-        await page.mouse.down();
-        await page.mouse.up();
-      }
+      await expect(page.locator('#hitungStage .hitung-tile')).toHaveCount(1);
+      // A copy is counted the moment a finger reaches it.
+      const box = await page.locator('#hitungStage .hitung-tile').first().boundingBox();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.mouse.up();
     });
 
-    await Then('both copies are counted and the next round shows three', async () => {
-      await expect(page.locator('#hitungStage .hitung-slot--filled')).toHaveCount(2);
-      await expect(page.locator('#hitungStage .hitung-tile')).toHaveCount(3, { timeout: 10000 });
+    await Then('the copy is counted and the next round shows two', async () => {
+      await expect(page.locator('#hitungStage .hitung-slot--filled')).toHaveCount(1);
+      await expect(page.locator('#hitungStage .hitung-tile')).toHaveCount(2, { timeout: 10000 });
     });
   });
 

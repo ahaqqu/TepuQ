@@ -1,6 +1,7 @@
-// Top-level Game Picker: shows the installed games (TepuQ Bebas, TepuQ Target,
-// TepuQ Cari, TariQ Pasang, TariQ Kata, TepuQ Lari, TepuQ Balon, TepuQ Hitung,
-// TepuQ Musik, TariQ Taruh, TepuQ Tubuh, TepuQ Tembak)
+// Top-level Game Picker: shows the installed games, ordered easy -> difficult
+// (TepuQ Bebas, TepuQ Balon, TepuQ Target, TepuQ Tubuh, TepuQ Cari, TepuQ
+// Hitung, TepuQ Musik, TariQ Taruh, TariQ Pasang, TariQ Kata, TepuQ Lari,
+// TepuQ Tembak — see the comment on .mode-buttons in index.html)
 // and routes the player into the chosen game. TepuQ Bebas and TepuQ Target are
 // the two play modes of TepuQ Gambar (mode-manager.js); they sit directly on
 // this menu, so there is no second menu level. TepuQ Tembak is a standalone

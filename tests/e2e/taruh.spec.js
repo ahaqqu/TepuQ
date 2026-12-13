@@ -169,19 +169,20 @@ async function expectPlaced(page, placeId, { spokenLine = null, placedCount = 1 
 }
 
 test.describe('TariQ Taruh', () => {
-  test('the Game Picker lists TariQ Taruh after TepuQ Musik and before TepuQ Tubuh', async ({ page }) => {
+  test('the Game Picker lists TariQ Taruh after TepuQ Musik and before TariQ Pasang', async ({ page }) => {
     await Given('the game is opened', async () => {
       await page.goto('/');
       await expect(page.locator('html')).not.toHaveClass(/bootstrapping/, BOOTED);
     });
 
-    await Then('TariQ Taruh sits after TepuQ Musik and before TepuQ Tubuh', async () => {
+    await Then('TariQ Taruh sits after TepuQ Musik and before TariQ Pasang', async () => {
       const ids = await page
         .locator('#gamePicker .mode-btn')
         .evaluateAll((els) => els.map((e) => e.id));
       // Relative order only, so adding more games to the picker stays valid.
+      // The picker is ordered easy -> difficult; Taruh is the first drag game.
       expect(ids.indexOf('btnGameTaruh')).toBeGreaterThan(ids.indexOf('btnGameMusik'));
-      expect(ids.indexOf('btnGameTaruh')).toBeLessThan(ids.indexOf('btnGameTubuh'));
+      expect(ids.indexOf('btnGameTaruh')).toBeLessThan(ids.indexOf('btnGamePasang'));
     });
   });
 

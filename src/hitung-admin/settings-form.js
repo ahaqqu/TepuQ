@@ -1,4 +1,4 @@
-// TepuQ Hitung admin settings form: how high a round counts (3 or 5) and how
+// TepuQ Hitung admin settings form: how high a round counts (1-10) and how
 // often the milestone celebration fires. TTS rate/pitch/volume are NOT here —
 // they're shared via Gambar's speech settings. Same save/reset/toast behaviour
 // as the Balon form.
@@ -47,15 +47,12 @@ function readFormValues() {
   };
 }
 
-// The biggest number a round counts to stays 3 or 5 — whichever the form value
-// is nearer to; a tie or anything invalid falls back to the default.
+// The biggest number a round counts to stays a whole number between 1 and 10;
+// anything invalid falls back to the default.
 function clampCountUpTo(n) {
   const num = Number(n);
   if (!Number.isFinite(num) || n === '' || n == null) return HITUNG_DEFAULT_SETTINGS.countUpTo;
-  const dist3 = Math.abs(num - 3);
-  const dist5 = Math.abs(num - 5);
-  if (dist3 === dist5) return HITUNG_DEFAULT_SETTINGS.countUpTo;
-  return dist3 < dist5 ? 3 : 5;
+  return Math.min(10, Math.max(1, Math.round(num)));
 }
 
 // The celebration interval stays between 2 and 10, whatever the form contains.

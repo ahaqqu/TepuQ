@@ -133,10 +133,10 @@ export const BALON_DB_STORES = {
 export const BALON_DEFAULT_SETTINGS = {
   balloons: 5,         // balloons on screen at once (1-5)
   speed: 'normal',     // rise speed: 'normal' or 'slow' (for younger toddlers)
-  celebrateEvery: 5,   // pops between milestone celebrations (2-10)
+  celebrateEvery: 25,  // pops between milestone celebrations (2-25)
 };
 
-// ---- TepuQ Hitung (count by tapping) defaults --------------------------------
+// ---- TepuQ Hitung (count by touching) defaults -------------------------------
 // TepuQ Hitung has NO content of its own: it counts copies of the objects
 // already switched on for TepuQ Gambar (`active`) that have a photo, so there
 // is no per-object TepuQ Hitung toggle. Its runtime knobs live in the
@@ -148,7 +148,7 @@ export const HITUNG_DB_STORES = {
 };
 
 export const HITUNG_DEFAULT_SETTINGS = {
-  countUpTo: 3,        // biggest number a round counts to: 3 or 5
+  countUpTo: 3,        // biggest number a round counts to: 1-10
   celebrateEvery: 5,   // counted rounds between milestone celebrations (2-10)
 };
 

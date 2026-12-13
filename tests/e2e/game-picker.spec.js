@@ -4,10 +4,13 @@ const Given = test.step;
 const When = test.step;
 const Then = test.step;
 
+// The picker lists the games from easy to difficult (see the comment in
+// index.html): cause-effect taps first, listening games next, then the drag
+// games, letters and the real-time action games last.
 const PICKER_IDS = [
-  'btnGameBebas', 'btnGameTarget', 'btnGameCari', 'btnGamePasang',
-  'btnGameKata', 'btnGameLari', 'btnGameBalon', 'btnGameHitung', 'btnGameMusik',
-  'btnGameTaruh', 'btnGameTubuh', 'btnGameTembak',
+  'btnGameBebas', 'btnGameBalon', 'btnGameTarget', 'btnGameTubuh',
+  'btnGameCari', 'btnGameHitung', 'btnGameMusik', 'btnGameTaruh',
+  'btnGamePasang', 'btnGameKata', 'btnGameLari', 'btnGameTembak',
 ];
 
 // Screens from a small phone to a desktop window.
@@ -88,12 +91,12 @@ async function expectFooterIsHittable(page) {
 }
 
 test.describe('Game Picker', () => {
-  test('lists TepuQ Bebas and TepuQ Target with the games and has no second menu', async ({ page }) => {
+  test('lists all twelve games from easy to difficult and has no second menu', async ({ page }) => {
     await Given('the game is opened', async () => {
       await openPicker(page);
     });
 
-    await Then('TepuQ Bebas and TepuQ Target are the first two of twelve entries', async () => {
+    await Then('the twelve entries are listed in the easy-to-difficult order', async () => {
       const ids = await page.locator('#gamePicker .mode-btn').evaluateAll((els) => els.map((e) => e.id));
       expect(ids).toEqual(PICKER_IDS);
     });

@@ -1,9 +1,10 @@
 // TepuQ Hitung game loop: wires game-state, renderer, speech and tones into the
-// count-by-tapping flow (copies of one photo bounce in -> the child taps them
-// one by one and hears "Satu!", "Dua!", ... -> the round is celebrated -> the
-// next round, with a bigger milestone every N rounds). A copy is counted where
-// the finger LIFTS and only when it is the only finger on the screen
-// (src/play-kit/selection.js). There is no wrong answer.
+// count-by-touching flow (copies of one photo bounce in -> the child touches
+// them one by one and hears "Satu!", "Dua!", ... -> the round is celebrated ->
+// the next round, with a bigger milestone every N rounds). A copy is counted
+// the moment a finger reaches it — on touch-down or while a finger slides
+// across the copies, so one swipe counts several (the TepuQ Balon rule).
+// There is no wrong answer.
 // Exposes initHitung()/destroyHitung() to the app router (src/game-picker.js),
 // mirroring src/balon-game/index.js.
 
@@ -13,14 +14,13 @@ import {
 } from './game-state.js';
 import { initHitungRenderer, clearHitungStage } from './renderer.js';
 import { createTimers } from '../play-kit/timers.js';
-import { bindLiftSelection } from '../play-kit/selection.js';
 import { celebrateMilestone } from '../play-kit/milestone.js';
 import { playNote } from '../play-kit/tones.js';
 import { speak, stopSpeech, playSuccessChime } from '../speech.js';
 import { fireConfetti } from '../confetti.js';
 
-export const INVITE_TEXT = 'Ayo hitung!'; // spoken when the game starts, and by the replay button before the first tap
-export const FIRST_FLASH_MS = 350;         // a finished round's numbers start flashing this long after the last tap
+export const INVITE_TEXT = 'Ayo hitung!'; // spoken when the game starts, and by the replay button before the first touch
+export const FIRST_FLASH_MS = 350;         // a finished round's numbers start flashing this long after the last count
 export const FLASH_STEP_MS = 420;          // ... one number after another at this pace
 export const ROUND_LINE_MS = 300;          // ... and "Tiga bola! Hebat!" follows the last flash
 export const NEXT_ROUND_MS = 2600;         // the line lasts this long, then the next round pops in
@@ -30,7 +30,7 @@ export const EMPTY_TEXT = 'Nyalakan minimal 1 objek lewat mode admin.';
 let state = null;
 let speechSettings = {};
 let renderer = null;
-let unbindSelection = null;
+let unbindCounting = null;
 const timers = createTimers(); // every delayed callback, cancelled on destroy
 
 export function initHitung(objects, settings, gambarSpeechSettings) {
@@ -43,7 +43,7 @@ export function initHitung(objects, settings, gambarSpeechSettings) {
     onBackToMenu: backToMenu,
     onReplay: replayRound,
   });
-  unbindSelection = bindLiftSelection(stage, handleLift);
+  unbindCounting = bindCountTracking(stage);
 
   if (state.phase === 'empty') {
     renderer.setPhase('empty');
@@ -70,23 +70,71 @@ function startRound({ speakInvite = false } = {}) {
   if (speakInvite) speak(INVITE_TEXT, speechSettings);
 }
 
-// A finger lifted somewhere on the stage. Only a lift on a copy that was not
-// counted yet counts; empty space and filled slots do nothing.
-function handleLift(el, event) {
+// A finger reached a copy: if it was not counted yet, it counts — the note one
+// step higher, the number itself, confetti from the touch, and the copy pops
+// into its slot.
+function countTileAt(el, event) {
   if (timers.destroyed) return;
   const tile = el?.closest?.('.hitung-tile');
   if (!tile || tile.classList.contains('hitung-tile--counted')) return;
   const tileIndex = Number(tile.dataset.index);
   const result = countItem(state, tileIndex);
   if (result.ignored) return;
-  // A note one step higher per count, the number itself, confetti from the
-  // tap, and the copy pops into its slot.
   playNote(COUNT_NOTE_FREQS[result.number - 1]);
   speak(`${NUMBER_WORDS[result.number - 1]}!`, speechSettings);
   renderer.countTile(tileIndex, result.number - 1);
-  const point = liftPoint(event, tile);
+  const point = touchPoint(event, tile);
   try { fireConfetti(point.x, point.y); } catch {}
   if (result.complete) finishRound(point);
+}
+
+// Every pointer pressing the stage counts whatever copy it reaches — on
+// touch-down and again while it slides, so one swipe counts several copies.
+// Each copy counts once (countItem ignores repeats), so two fingers never
+// double-count, and a resting palm never blocks the poking finger. The mouse
+// only counts while its button is held, never by hovering. Nothing here calls
+// preventDefault(), so the back and replay buttons keep working on mobile.
+function bindCountTracking(stage) {
+  const active = new Map(); // pointerId -> { x, y }
+
+  const onPointerDown = (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    active.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    countTileAt(document.elementFromPoint(e.clientX, e.clientY), e);
+  };
+
+  const onPointerMove = (e) => {
+    if (!active.has(e.pointerId)) return;
+    if (e.pointerType === 'mouse' && e.buttons === 0) {
+      onPointerEnd(e);
+      return;
+    }
+    active.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    countTileAt(document.elementFromPoint(e.clientX, e.clientY), e);
+  };
+
+  const onPointerEnd = (e) => active.delete(e.pointerId);
+
+  // Keyboard and assistive activation (detail 0) counts the copy they fire on;
+  // a real pointer click (detail 1+) was already counted on touch-down.
+  const onClick = (e) => {
+    if (e.detail === 0) countTileAt(e.target, e);
+  };
+
+  stage.addEventListener('pointerdown', onPointerDown);
+  window.addEventListener('pointermove', onPointerMove);
+  window.addEventListener('pointerup', onPointerEnd);
+  window.addEventListener('pointercancel', onPointerEnd);
+  stage.addEventListener('click', onClick);
+
+  return () => {
+    stage.removeEventListener('pointerdown', onPointerDown);
+    window.removeEventListener('pointermove', onPointerMove);
+    window.removeEventListener('pointerup', onPointerEnd);
+    window.removeEventListener('pointercancel', onPointerEnd);
+    stage.removeEventListener('click', onClick);
+    active.clear();
+  };
 }
 
 // The last copy was counted: the chime, then either the big milestone, or the
@@ -117,7 +165,7 @@ function finishRound(point) {
 }
 
 // Speaker button: say the next number to count ("Dua!"), or the invitation
-// before the first tap. Only while a round is waiting.
+// before the first touch. Only while a round is waiting.
 function replayRound() {
   if (!state || state.phase !== 'playing') return;
   // countedCount copies are counted, so NUMBER_WORDS[countedCount] is the
@@ -127,9 +175,9 @@ function replayRound() {
   speak(next ? `${next}!` : INVITE_TEXT, speechSettings);
 }
 
-// Confetti bursts from where the finger lifted; a programmatic tap without
-// coordinates falls back to the middle of the copy.
-function liftPoint(event, tile) {
+// Confetti bursts from where the finger reached the copy; a programmatic or
+// keyboard touch without coordinates falls back to the middle of the copy.
+function touchPoint(event, tile) {
   if (event && (event.clientX || event.clientY)) {
     return { x: event.clientX, y: event.clientY };
   }
@@ -144,9 +192,9 @@ function lowerFirst(name) {
 
 export function destroyHitung() {
   timers.destroy();
-  if (unbindSelection) {
-    unbindSelection();
-    unbindSelection = null;
+  if (unbindCounting) {
+    unbindCounting();
+    unbindCounting = null;
   }
   stopSpeech();
   clearHitungStage();

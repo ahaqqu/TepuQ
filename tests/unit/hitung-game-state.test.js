@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   buildPool, effectiveCountUpTo, effectiveCelebrateEvery,
   createHitungState, nextRound, beginRound, roundObject, countItem, endCelebration,
+  NUMBER_WORDS, COUNT_NOTE_FREQS,
 } from '@/hitung-game/game-state.js';
 
 // Deterministic rng: 0.01, 0.02, 0.03, ... (same style as balon-game-state.test.js)
@@ -53,16 +54,21 @@ describe('buildPool', () => {
 
 describe('effectiveCountUpTo', () => {
   it('uses the biggest number the parent chose', () => {
+    expect(effectiveCountUpTo(1)).toBe(1);
     expect(effectiveCountUpTo(3)).toBe(3);
     expect(effectiveCountUpTo(5)).toBe(5);
+    expect(effectiveCountUpTo(10)).toBe(10);
   });
 
-  it('snaps a tie to the lower number, kinder for small counters', () => {
-    expect(effectiveCountUpTo(4)).toBe(3);
+  it('keeps the choice a whole number between 1 and 10', () => {
+    expect(effectiveCountUpTo(0.4)).toBe(1);
+    expect(effectiveCountUpTo(4.6)).toBe(5);
+    expect(effectiveCountUpTo(99)).toBe(10);
   });
 
   it('accepts the choice as a string from the form', () => {
     expect(effectiveCountUpTo('5')).toBe(5);
+    expect(effectiveCountUpTo('7')).toBe(7);
   });
 
   it('falls back to the default 3 when there is no valid choice', () => {
@@ -97,7 +103,7 @@ describe('createHitungState', () => {
   it('starts loading with the parent\'s settings clamped to safe values', () => {
     const state = createHitungState({ pool, settings: { countUpTo: 99, celebrateEvery: 1 } });
     expect(state.phase).toBe('loading');
-    expect(state.settings.countUpTo).toBe(5);
+    expect(state.settings.countUpTo).toBe(10);
     expect(state.settings.celebrateEvery).toBe(2);
   });
 
@@ -109,23 +115,46 @@ describe('createHitungState', () => {
 });
 
 describe('nextRound counts', () => {
-  it('climbs 2, 3 and stays at 3 when the limit is 3', () => {
+  it('climbs 1, 2 and stays at 3 when the limit is 3', () => {
     const state = createHitungState({ pool, settings: { countUpTo: 3 }, rng: highRng });
-    expect(drawRounds(state, 3).map((r) => r.count)).toEqual([2, 3, 3]);
+    expect(drawRounds(state, 4).map((r) => r.count)).toEqual([1, 2, 3, 3]);
   });
 
-  it('climbs 2, 3, 4, 5 when the limit is 5', () => {
+  it('climbs 1, 2, 3, 4, 5 when the limit is 5', () => {
     const state = createHitungState({ pool, settings: { countUpTo: 5 }, rng: seqRng });
-    expect(drawRounds(state, 4).map((r) => r.count)).toEqual([2, 3, 4, 5]);
+    expect(drawRounds(state, 5).map((r) => r.count)).toEqual([1, 2, 3, 4, 5]);
   });
 
-  it('keeps every later count between 2 and the limit of 5', () => {
+  it('climbs all the way to 10 when the limit is 10', () => {
+    const state = createHitungState({ pool, settings: { countUpTo: 10 }, rng: seqRng });
+    expect(drawRounds(state, 10).map((r) => r.count)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  });
+
+  it('counts a single photo when the limit is 1', () => {
+    const state = createHitungState({ pool, settings: { countUpTo: 1 }, rng: seqRng });
+    expect(drawRounds(state, 3).map((r) => r.count)).toEqual([1, 1, 1]);
+  });
+
+  it('keeps every later count between 1 and the limit of 5', () => {
     const state = createHitungState({ pool, settings: { countUpTo: 5 } });
     const counts = drawRounds(state, 50).map((r) => r.count);
-    expect(counts.slice(0, 4)).toEqual([2, 3, 4, 5]);
+    expect(counts.slice(0, 5)).toEqual([1, 2, 3, 4, 5]);
     for (const count of counts) {
-      expect(count).toBeGreaterThanOrEqual(2);
+      expect(count).toBeGreaterThanOrEqual(1);
       expect(count).toBeLessThanOrEqual(5);
+    }
+  });
+});
+
+describe('counting words and notes', () => {
+  it('has one Indonesian word and one note for each number up to Sepuluh', () => {
+    expect(NUMBER_WORDS).toEqual([
+      'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Delapan', 'Sembilan', 'Sepuluh',
+    ]);
+    expect(COUNT_NOTE_FREQS).toHaveLength(NUMBER_WORDS.length);
+    // The notes rise, so every number also sounds "one more".
+    for (let i = 1; i < COUNT_NOTE_FREQS.length; i += 1) {
+      expect(COUNT_NOTE_FREQS[i]).toBeGreaterThan(COUNT_NOTE_FREQS[i - 1]);
     }
   });
 });
@@ -210,9 +239,10 @@ describe('beginRound', () => {
 });
 
 describe('countItem', () => {
-  // Two draws: the first round counts 2, the second counts 3.
+  // Three draws: the rounds count 1, then 2, then 3 — so this round counts 3.
   function roundOf3() {
     const state = createHitungState({ pool, settings: { countUpTo: 3 }, rng: seqRng });
+    nextRound(state);
     nextRound(state);
     nextRound(state);
     return state;

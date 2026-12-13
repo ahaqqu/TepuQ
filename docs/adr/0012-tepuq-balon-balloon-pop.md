@@ -93,3 +93,12 @@ invite ("Pecahkan balonnya!") starts the game. There is no wrong answer.
 - ADR 0005 — the shared word/photo library TepuQ Balon plays with.
 - ADR 0008 — the named milestone celebration TepuQ Balon mirrors.
 - ADR 0011 — the flat Game Picker.
+
+## Amendment — 2026-12-13: Celebrate every 25 pops
+
+Five pops was too often: with one drag popping several balloons, the big
+milestone kept interrupting play. The owner asked for the milestone every 25
+pops, so `celebrateEvery` defaults to 25 and the parent range widens to 2–25
+(the admin input, the form clamp and `effectiveCelebrateEvery` all follow).
+The decision above keeps its original numbers as the record of how Balon
+first shipped.

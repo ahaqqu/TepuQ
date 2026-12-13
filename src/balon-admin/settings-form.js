@@ -55,7 +55,7 @@ function clampBalloonCount(n) {
   return Math.min(5, Math.max(1, Number.isFinite(Number(n)) && n !== '' && n != null ? Math.round(Number(n)) : BALON_DEFAULT_SETTINGS.balloons));
 }
 
-// The celebration interval stays between 2 and 10, whatever the form contains.
+// The celebration interval stays between 2 and 25, whatever the form contains.
 function clampCelebrateEvery(n) {
-  return Math.min(10, Math.max(2, Number.isFinite(Number(n)) && n !== '' && n != null ? Math.round(Number(n)) : BALON_DEFAULT_SETTINGS.celebrateEvery));
+  return Math.min(25, Math.max(2, Number.isFinite(Number(n)) && n !== '' && n != null ? Math.round(Number(n)) : BALON_DEFAULT_SETTINGS.celebrateEvery));
 }

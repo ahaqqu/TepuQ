@@ -66,3 +66,25 @@ this one and TepuQ Musik (ADR 0016) to be built first.
   same relabelling as ADR 0009; TepuQ Balon had been missing from it).
 - `tests/unit/hitung-game-state.test.js` covers the pure rules and
   `tests/e2e/hitung.spec.js` the flow with real lifts.
+
+## Amendment — 2026-12-13: Count 1–10, count on touch (ADR 0017's rule)
+
+Playing with the defaults only ever reached "Dua!" and "Tiga!" — rounds start
+at two and the parent's cap offered only 3 or 5 — and tapping each copy one
+lift at a time made counting ten things slow. The owner asked for the full
+range 1–10 and for drag counting, so three points of the decision change:
+
+- **Counted the moment a finger reaches a copy, not where it lifts.** A copy
+  counts on touch-down and again when a pressed finger slides onto it, so one
+  swipe counts several copies — the same touch-anywhere rule as TepuQ Balon
+  (ADR 0017) instead of the Cari lift rule. Each copy still counts exactly
+  once (`countItem` ignores repeats), so two fingers can never double-count,
+  and a resting finger never blocks the poking one. The lift-based selection
+  (`src/play-kit/selection.js`) stays for TepuQ Cari and TepuQ Tubuh.
+- **Rounds climb from one**, so the game teaches "Satu" too.
+- **"Hitung sampai" offers 1–10** (default still 3). The number words and
+  rising notes now go up to "Sepuluh", and the slot row and copy grid shrink
+  per count so ten still fit a phone.
+
+The original decision below is kept as the record of how the game first
+shipped.

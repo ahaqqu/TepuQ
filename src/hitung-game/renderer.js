@@ -1,5 +1,5 @@
-// DOM rendering for TepuQ Hitung (count by tapping): the counting row, the
-// photo copies to tap, and the shared stage furniture (back button, replay
+// DOM rendering for TepuQ Hitung (count by touching): the counting row, the
+// photo copies to touch, and the shared stage furniture (back button, replay
 // button, milestone celebration — src/play-kit/stage.js). The stage is the
 // #hitungStage container. src/styles/hitung.css targets this DOM exactly, so
 // the element/class names here are the stylesheet contract.
@@ -38,6 +38,7 @@ export function renderRound(obj, count) {
 
   const row = document.createElement('div');
   row.className = 'hitung-row';
+  row.dataset.count = String(count);
   for (let i = 0; i < count; i += 1) {
     const slot = document.createElement('div');
     slot.className = 'hitung-slot';
