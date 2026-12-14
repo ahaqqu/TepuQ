@@ -1,223 +1,157 @@
 # Game and app contracts
 
-On-demand reference for agents changing TepuQ/TariQ. Read **Shared app
-invariants** for every game change, then the matching game section. These are
-behavioural contracts, not suggestions.
+Read the shared invariants and the affected game's section before editing. These
+are behavioural contracts, not suggestions. Input details are in
+[`touch-and-ui.md`](touch-and-ui.md); always-on rules in
+[`AGENTS.md`](../../AGENTS.md).
 
-The always-on principles and testing policy stay in the root
-[`AGENTS.md`](../../AGENTS.md). Touch/UI constraints are in
-[`touch-and-ui.md`](touch-and-ui.md).
+## Shared invariants
 
-## Shared app invariants
-
-- Default settings in `src/config.js` (Gambar + Cari + Pasang + Kata + Balon +
-  Hitung + Musik + Taruh + Tubuh + Suara + Garis).
-- Starter objects list and seeding in `src/db.js`; each starter object's
-  `kataEnabled` toggle.
-- Game Picker: all fourteen entries (TepuQ Bebas, TepuQ Balon, TepuQ Target,
-  TepuQ Tubuh, TepuQ Cari, TepuQ Suara, TepuQ Hitung, TepuQ Musik, TariQ Garis,
-  TariQ Taruh, TariQ Pasang, TariQ Kata, TepuQ Lari, TepuQ Tembak) must launch
-  from the main page, with no second menu. The buttons are ordered from easy to
-  difficult: games where every touch succeeds first (Bebas, Balon), then one
-  targeted tap (Target) and the listen-and-find games (Tubuh, Cari, Suara,
-  Hitung), then echoing a tune (Musik), sliding along a road (Garis) and the
-  listen-and-drag games (Taruh, Pasang), then letters (Kata) and the real-time
-  action games (Lari, Tembak) — anchored on
-  `docs/research/toddler-learning-games.md` (body parts at 24 months, place
-  words later, drag harder than tap, letters last). Keep new games in that order
-  (the comment on `.mode-buttons` in `index.html`). The buttons are sized to the
-  screen (`src/game-picker-layout.js`): every button must be square, at least
-  60 px (`PICKER_MIN_BUTTON`) and cover nothing else, from a 320x480 phone to a
-  desktop window; only when they cannot all fit at that size (a 320x360 screen)
-  does the grid scroll. Fourteen buttons need a tighter column gap to stay four
-  per row on a screen up to 340 px wide (`@media (max-width: 340px)` in
-  `kata.css`); a fifteenth button would scroll on a 320x480 phone, which needs
+- **Defaults and content:** keep defaults in `src/config.js` and starter-object
+  seeding plus each `kataEnabled` value in `src/db.js`.
+- **Picker:** all fourteen entries must launch, have no second menu, and keep
+  this easy-to-difficult order: Bebas, Balon, Target, Tubuh, Cari, Suara, Hitung,
+  Musik, Garis, Taruh, Pasang, Kata, Lari, Tembak. See
+  `docs/research/toddler-learning-games.md` and the `.mode-buttons` comment.
+  Buttons stay square and at least 60 px (`PICKER_MIN_BUTTON`) without covering
+  other controls, from 320×480 to desktop; scroll only when they cannot fit
+  (320×360). The `≤340px` gap rule keeps four per row. A fifteenth button needs
   its own decision.
-- Game URL routes (`src/router.js`, ADR 0013): each game's `/tepuq/<game>` URL
-  starts that game (a deep link to a Gambar mode the parent switched off lands on
-  the picker), a refresh keeps it, in-game backs return to `/` (in a kiosk-mode
-  game the long-press corner and Escape are that back), browser Back/Forward
-  sync, and unknown paths fold back to the picker. Starter photos and SFX stay
-  root-absolute (`/assets/...`) so they load from every game URL.
-- PWA / offline (`scripts/build-sw.js`, `scripts/service-worker.template.js`,
-  `src/pwa.js`): `bun run build` generates `dist/sw.js`, which precaches the
-  whole built app (shell, hashed bundles, every game's media, Tembak, parent
-  pages) under a content-hash cache name and deletes older `tepuq-*` caches on
-  activate. Navigations are network-first with a cached fallback: `/tepuq/*`,
-  `?mode=admin`, `/`, `/keluarga` and unknown paths get `/index.html`;
-  `/tembak/`, `/tembak/how-to-play.html`, `/orangtua/` and `/privasi/` get their
-  own cached files; `/tepuq/tembak` maps to `/tembak/` even offline. Same-origin
-  assets are cache-first with `ignoreSearch` so the `?v=<DB_VERSION>` starter
-  and Suara URLs hit the precache. The worker must never intercept or cache
-  `/api/*` (sync needs the network and must fail honestly offline), and
-  `skipWaiting()` must stay out so a new build cannot swap lazy chunks in the
-  middle of a game — it activates when the app is fully closed and reopened.
+- **Routes:** `/tepuq/<game>` deep-links and survives refresh; a disabled Gambar
+  mode falls back to the picker. In-game back returns to `/`; browser
+  Back/Forward and unknown-path fallback work. Kiosk games use the corner/Escape
+  as their back. Assets stay root-absolute so every route loads them.
+- **PWA:** `bun run build` generates `dist/sw.js`, precaching the full app under
+  a content hash and deleting older `tepuq-*` caches. Navigations are
+  network-first with the shell fallback for `/`, `/keluarga`, `/tepuq/*`, admin,
+  and unknown paths; `/tembak/`, `/tembak/how-to-play.html`, `/orangtua/`, and
+  `/privasi/` use their own files. `/tepuq/tembak` works offline. Same-origin
+  assets are cache-first with `ignoreSearch` for `?v=<DB_VERSION>` URLs. Never
+  cache `/api/*`; keep `skipWaiting()` out so lazy chunks cannot swap mid-game;
   `bun run dev` registers no worker.
-- Public vs family (`src/family-mode.js`): `/` is the public app — no cloud login
-  box, no Sinkron tab, and no `/api/*` call from the shell, admin, or
-  celebrations. Cloud sync becomes visible only after opening the unlisted
-  `/keluarga` URL once; the flag persists so an installed PWA (start_url `/`)
-  stays in family mode, the picker URL is `/keluarga` on that device, and
-  `/keluarga` must never be linked from the picker or parent pages, listed in
-  `sitemap.xml`, or dropped from the `robots.txt` disallow. The public parent
-  pages are `/orangtua/` and `/privasi/`, linked only from the admin; keep their
-  install/privacy copy and the shell's description/canonical/OG metadata
-  accurate.
-- Admin mode: add/edit/delete object, settings, export/import ZIP. The object
-  editor is the single shared library editor — the "Aktif di TariQ Kata" toggle
-  decides which objects are Kata words.
-- Import/export of images and recorded audio (shared objects).
-- Key bindings (case-insensitive, Gambar).
-- No-border rule when an image is set (Gambar).
-- Optional cloud sync (family URL only): login, push, pull, and logout from the
-  Sinkron tab. Push/pull carries custom objects + settings; `kataEnabled` rides
-  on each object. The public app must not expose it.
-- Celebrations in every game: TepuQ Target (every 5th tap), TariQ Kata (end of
-  session), TepuQ Cari (every X correct taps), TariQ Pasang (every X finished
-  pictures), TepuQ Balon (every X pops), TepuQ Hitung (every X rounds), TepuQ
-  Musik (every X tunes), TariQ Taruh (every X tidy rooms), TepuQ Tubuh (every X
-  found parts), TepuQ Suara (every X found sounds), TariQ Garis (every X
-  finished roads). Each must keep firing and keep naming the logged-in child.
+- **Public vs family:** public `/` has no login, Sinkron tab, or `/api/*` calls.
+  `/keluarga` enables persistent family sync and becomes the picker URL.
+  `/keluarga` stays out of the picker, parent pages, and sitemap, and never loses
+  its `robots.txt` disallow. `/orangtua/` and `/privasi/` are linked only from
+  admin; keep their copy and the shell metadata accurate.
+- **Admin and sync:** add/edit/delete objects and settings; ZIP
+  export/import images and recordings. `kataEnabled` determines Kata words.
+  Family sync carries custom objects, settings, and `kataEnabled`, with
+  login/push/pull/logout; never expose it publicly.
+- **Gambar behaviour:** key bindings are case-insensitive; an image removes the
+  card border.
+- **Celebrations:** Target every 5th tap; Kata at session end; Cari every X
+  correct taps; Pasang every X pictures; Balon every X pops; Hitung every X
+  rounds; Musik every X tunes; Taruh every X tidy rooms; Tubuh every X found
+  parts; Suara every X found sounds; Garis every X finished roads. X is the
+  parent setting shown below. Each celebration names the logged-in child.
 
-## Game-specific contracts
+## Game contracts
+
+Common rules: lift selection chooses where the sole finger lifts, including a
+slide from empty space; drags support slide-to-grab; touch-down games act
+immediately by design. Cari, Pasang, Balon, Hitung, and Taruh show their empty
+state and working back/corner when no usable photo exists.
 
 ### TepuQ Gambar
 
-Bebas and Target must both work, each from its own button on the Game Picker; a
-mode the parent switched off has no button; Escape and the long-press corner
-return to the Game Picker.
+Bebas and Target each have their own picker button; a disabled mode has none.
+Escape and the long-press corner return to the picker.
 
 ### TariQ Kata
 
-Drag a letter into the correct slot snaps it; a letter dropped anywhere else
-stays where it was released and an encouraging sound plays; touching empty space
-and sliding onto a letter picks it up; on phones the letters stay big enough for
-a small finger; completing the session shows the win screen; each word shows its
-shared library photo.
+A letter snaps only into its correct slot; anywhere else it stays where released
+and plays an encouraging sound. Phone letters stay finger-sized. Completing the
+session shows the win screen; each word uses its shared photo.
 
 ### TepuQ Cari
 
-A name is spoken and tapping its photo starts the next round; a photo is chosen
-where the finger LIFTS (touching empty space and sliding onto the photo works)
-and only when it is the only finger touching the screen — with a second finger
-already down, nothing is selected; a wrong tap only dims that photo; every X-th
-correct tap (parent setting, default 5) shows the milestone celebration; with
-fewer than two active photos the empty state appears and the back button still
-works.
+The name is spoken and the correct photo advances. A wrong choice only dims that
+photo. Milestone: every X correct taps, default 5.
 
 ### TariQ Pasang
 
-A piece snaps only into its own place; a wrong place bounces it back to the tray;
-touching empty space and sliding onto a piece picks it up; a finished picture
-shows the photo and starts the next one; every X-th finished picture (parent
-setting, default 3) shows the milestone celebration; with no usable photo the
-empty state appears and the back button still works.
+A piece snaps only into its own place; a wrong place bounces it to the tray. A
+finished picture shows the full photo and starts the next. Milestone: every X
+pictures, default 3.
 
 ### TepuQ Lari
 
-The 3D runner starts from the Game Picker, MULAI begins a run, and "‹ Pilih Game"
-returns to the Game Picker. The Three.js bundle is lazy-loaded so the shell's
-first paint stays light. Everything Lari says and shows is in Indonesian
-(`src/lari-game/voice.js`).
+MULAI starts the runner; **‹ Pilih Game** returns. Three.js stays lazy-loaded.
+All text and voice are Indonesian (`src/lari-game/voice.js`).
 
 ### TepuQ Balon
 
-A balloon pops the moment a finger reaches it — on touch-down, when a finger
-slides onto it, or when it rises under a resting finger (there is no wrong
-answer, and a pop never pauses the game, so one drag pops several); the photo's
-name is spoken and a replacement balloon rises; a balloon that drifts past the
-top edge is quietly replaced and costs nothing; every X-th pop (parent setting,
-default 25) shows the milestone celebration; with no usable photo the empty state
-appears and the long-press corner still works.
+A balloon pops on touch-down, when a finger slides onto it, or when it rises
+under a resting finger. Pops never pause play, so one drag can pop several. The
+name is spoken and a replacement rises; escaped balloons are replaced silently.
+No wrong answer. Milestone: every X pops, default 25. Kiosk mode applies.
 
 ### TepuQ Hitung
 
-A copy is counted the moment a finger reaches it — on touch-down or when a
-pressed finger slides onto it (one swipe counts several; a copy counts once, so
-second fingers and resting palms never double-count or block); rounds count 1,
-then one more, up to the parent's limit (1-10, default 3), and the voice says one
-number word per copy and then the total; every X-th round (parent setting,
-default 5) shows the milestone celebration; with no usable photo the empty state
-appears and the back button still works.
+A copy counts on touch-down or when a pressed finger slides onto it; each copy
+counts once, so extra fingers never double-count or block. Rounds add one copy up
+to the parent limit (1–10, default 3). The voice says one number per copy, then
+the total. Milestone: every X rounds, default 5.
 
 ### TepuQ Musik
 
-A bar sounds on touch-down; the child echoes the tune; a wrong bar only replays
-the tune with the next bar glowing (never a punishment); tunes start at two notes
-and grow up to the parent's limit; every X-th tune (parent setting, default 3)
-shows the milestone celebration; it needs no photo.
+A bar sounds on touch-down. A wrong bar replays the tune with the next bar
+glowing; never punish. Tunes start at two notes and grow to the parent limit.
+Needs no photo. Milestone: every X tunes, default 3.
 
 ### TariQ Taruh
 
-The command ("Taruh bola di atas meja.") is spoken every time a photo comes; a
-photo lands only on the place that was asked for (di atas meja, di dalam kotak,
-di bawah kursi); released anywhere else it glides back to the shelf silently and
-the command is said again (there is never a "wrong" sound); touching empty space
-and sliding onto the photo picks it up; every place is asked for twice per room
-and a tidy room starts the next one; the first four rooms use only the table and
-the box, the chair joins from the fifth room when the parent allows three
-places; every X-th tidy room (parent setting, default 3) shows the milestone
-celebration; with no usable photo the empty state appears and the back button
-still works.
+The command ("Taruh bola di atas meja.") is spoken for every photo. Only the
+asked place accepts it: di atas meja, di dalam kotak, or di bawah kursi. Anywhere
+else returns it to the shelf silently and repeats the command; there is no wrong
+sound. Each place appears twice per room, then the next room starts. Rooms 1–4
+use table and box; the chair joins from room 5 when enabled. Milestone: every X
+tidy rooms, default 3.
 
 ### TepuQ Tubuh
 
-The question ("Mana hidung?") is spoken every time a part is asked for; a part is
-found where the finger LIFTS and only as the only finger down (touching empty
-space and sliding onto the part works); a lift on any other part only makes it
-react and names it (never a punishment), and after two such lifts or 8 seconds
-the asked part pulses; the questions start with five parts and grow to ten by
-themselves, up to the parent's "jumlah bagian" (default 10); every X-th found
-part (parent setting, default 5) shows the milestone celebration; it needs no
-photo.
+The question ("Mana hidung?") is spoken each time. A lift on another part reacts
+and names it without punishment; after two such lifts or 8 s the asked part
+pulses. Questions start with five parts and grow to ten, capped by "jumlah
+bagian" (default 10). Needs no photo. Milestone: every X found parts, default 5.
 
 ### TepuQ Suara
 
-"Dengar!" and the asked sound play every round; the photo is chosen where the
-finger LIFTS and only as the only finger down (touching empty space and sliding
-onto the photo works); a lift on another photo only makes it sound and names it,
-then the asked sound replays (never a punishment), and after two such lifts or
-8 seconds the asked photo pulses and its sound plays again; the sound rotates
-through the whole nine-sound pack and is never the same twice in a row, the first
-six rounds mix animals and vehicles and later rounds show three of one kind;
-audio never blocks the game (the loop keeps time from each clip's length in
-`SOUND_PACK`); every X-th found sound (parent setting, default 5) shows the
-milestone celebration; its nine CC0 photos and clips live in
-`public/assets/suara/` (logged in `docs/assets-sources.md`, each clip under
-50 KB, cache-busted by `DB_VERSION`).
+"Dengar!" and the sound play each round. Another photo sounds and is named, then
+the asked sound repeats; after two misses or 8 s the asked photo pulses and its
+sound replays. Rotate through all nine sounds with no immediate repeat; first six
+rounds mix animals and vehicles, later rounds use three of one kind. Audio never
+blocks the loop (timing comes from `SOUND_PACK`). The pack is
+`public/assets/suara/`: CC0, logged in `docs/assets-sources.md`, each clip under
+50 KB, cache-busted by `DB_VERSION`. Milestone: every X sounds, default 5.
 
 ### TariQ Garis
 
-The car follows the road, never the finger — it moves on only while the finger is
-over the road and within one road's width of it, it never goes back, and lifting
-the finger or drifting off the road only stops it; only the finger that is on the
-road drives (a second finger changes nothing, and a finger off the road gives way
-to the next touch, so a resting palm never blocks the sliding finger); the ghost
-car shows the first road and comes back after 8 seconds without progress; the
-first ten roads are turun, ke samping, zigzag, gelombang and lingkaran twice
-each, the circle may be driven either way round, and from the eleventh road on
-(the shuffled rotation) no two roads in a row are the same; the lit house stays in
-view at arrival until the celebration starts; every X-th finished road (parent
-setting, default 3) shows the milestone celebration; the crayon swaps the road
-for the scribble pad and the sponge wipes it; it needs no photo.
+The car follows the road, never the finger: move only while the driving finger is
+over the road and within one road width; never reverse; lifting or leaving the
+road only stops it. Only the finger on the road drives; if it leaves, the next
+touch may take over. The ghost car demonstrates the first road and returns after
+8 s without progress. First ten roads: turun, ke samping, zigzag, gelombang,
+lingkaran twice each; the circle may run either way. From road 11, never repeat
+consecutively. Keep the lit house visible until the celebration starts. Milestone:
+every X roads, default 3. Crayon opens the scribble pad; sponge wipes it. Needs
+no photo.
 
 ### Play-kit milestone timing
 
-`src/styles/play-kit.css` hides the play area while the stage's `data-phase` is
-`milestone`. A game that waits between the child's success and the big
-celebration (TepuQ Suara, TariQ Garis) must set that phase only when the
-celebration starts — set at the moment of success, the screen goes blank until
-the celebration (it is `celebrating` / `arrived` until then).
+`play-kit.css` hides the play area when the stage is `data-phase="milestone"`.
+Games that pause before celebrating (Suara, Garis) must set `milestone` only when
+the celebration starts, staying `celebrating`/`arrived` until then.
 
 ### Kiosk mode
 
-`src/kiosk-mode.js`: TepuQ Bebas, TepuQ Target and TepuQ Balon must behave the
-same — no menu button; the 1.5 s long-press corner and Escape are the only ways
-out; Tab, the F keys and Ctrl/Alt/Meta combinations are blocked with the toast;
-closing or refreshing asks first; and the corner is inert on the Game Picker. A
-game joins it through that one module, never through a copy of it (ADR 0018).
+`src/kiosk-mode.js` is the only implementation for Bebas, Target, and Balon.
+There is no menu button; Escape or the 1.5 s top-left hold exits. Block Tab,
+function keys, and Ctrl/Alt/Meta with the toast; confirm close/refresh; keep the
+corner inert on the picker. Never copy the module (ADR 0018).
 
 ### TepuQ Tembak
 
-`/tembak/` loads the marble shooter start overlay; **‹ Menu** returns to the Game
-Picker.
+`/tembak/` loads the marble-shooter start overlay; **‹ Menu** returns to the
+picker.
