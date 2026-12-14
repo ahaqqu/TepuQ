@@ -48,7 +48,7 @@ flowchart LR
 
 ```
 TepuQ/
-├── index.html                    # Single-page shell: Game Picker + thirteen games + admin
+├── index.html                    # Single-page shell: Game Picker + 13 game families (14 entries) + admin
 ├── functions/api/                # Cloudflare Pages Functions (sync backend)
 │   ├── _utils.js                 # JWT sign/verify, cookies, KV keys, JSON helpers
 │   ├── login.js                  # Family credential check → JWT cookie (rate-limited)
@@ -103,7 +103,7 @@ TepuQ/
 │   │   ├── index.js              # Game loop: spawns, pops, celebrations
 │   │   ├── game-state.js         # Pool, balloons, pops, milestone (pure, no DOM)
 │   │   └── renderer.js           # DOM: sky, touch-anywhere popping, overlay, empty state (no menu button: kiosk mode)
-│   ├── play-kit/                 # SHARED by TepuQ Hitung + TepuQ Musik
+│   ├── play-kit/                 # SHARED by Hitung, Musik, Taruh, Tubuh, Suara and Garis
 │   │   ├── stage.js              # Back/replay buttons, play area, celebration, empty state
 │   │   ├── selection.js          # Lift-based, single-finger selection (the TepuQ Cari rule)
 │   │   ├── milestone.js          # Personalised "Kamu hebat!" celebration timing
@@ -200,9 +200,14 @@ TepuQ/
 ├── docs/
 │   ├── architecture.md           # This document
 │   ├── adr/                      # Architecture Decision Records (0001–0022)
+│   ├── agents/                   # On-demand agent references (contracts, UI, smoke, deployment)
+│   ├── research/                 # Learning-game research and proposals
 │   └── assets-sources.md         # Starter media provenance/licensing
-├── AGENTS.md                     # Agent & contributor guide
+├── AGENTS.md                     # Concise always-on agent guide and reference index
 ├── CONTEXT.md                    # Domain glossary (English)
+├── .agents/skills/
+│   └── tepuq-game-change/        # Project skill: game implementation workflow
+│       └── SKILL.md
 └── .github/workflows/
     ├── deploy.yml                # unit tests → build → KV provision → Pages deploy
     └── deploy-smoke.yml          # Playwright smoke against https://tepuq.ahaqqu.com
@@ -225,7 +230,7 @@ TepuQ/
 - **Starter media is cache-busted by `DB_VERSION`.** Starter images are served as plain URLs (`?v=<DB_VERSION>`); bumping the version in `src/config.js` invalidates stale caches for every browser on the next load.
 - **One flat menu.** TepuQ Bebas and TepuQ Target are buttons on the Game Picker next to the other games; there is no second menu level (ADR 0011). `src/game-picker-layout.js` finds the largest square button that fits the free room for every possible number per row (pure maths, unit-tested), never below `PICKER_MIN_BUTTON` (60 px); only when the buttons cannot all fit at that size (a 320x360 screen) does the grid scroll instead of shrinking (ADR 0014). `src/game-picker.js` measures the room, writes it to the CSS variable `--pick`, and repeats that on every resize.
 - **Every game has its own URL.** `/tepuq/<game>` (bebas, target, cari, pasang, kata, lari, balon, hitung, musik, taruh, tubuh, suara, garis) starts that game straight from the address bar, so a shared link, a bookmark, or a refresh keeps the child inside the game; the in-game back buttons (in a kiosk game: the long-press corner and Escape) return the URL to `/` and the browser back/forward buttons work too (ADR 0013). `src/router.js` keeps the address bar in step. TepuQ Tembak is a standalone page at `/tembak/` with `/tepuq/tembak` as a permanent alias (`public/_redirects`); Cloudflare Pages serves the shell's `index.html` for the `/tepuq/*` URLs (SPA fallback, no `404.html`), as do the Vite dev and preview servers.
-- **Mobile-safe input.** `src/gambar-game/input.js` only calls `preventDefault()` once the empty state is gone; the Escape and context-menu handlers are the exception (neither can activate the empty state's Admin link). The Game Picker and all native UI (forms, links, inputs) keep native click behavior. The long-press corner `#backTrigger` ignores touches unless a game is in kiosk mode (`src/kiosk-mode.js`) (see AGENTS.md "Tap / Click Must Work on Mobile").
+- **Mobile-safe input.** `src/gambar-game/input.js` only calls `preventDefault()` once the empty state is gone; the Escape and context-menu handlers are the exception (neither can activate the empty state's Admin link). The Game Picker and all native UI (forms, links, inputs) keep native click behavior. The long-press corner `#backTrigger` ignores touches unless a game is in kiosk mode (`src/kiosk-mode.js`). See `docs/agents/touch-and-ui.md`.
 - **TepuQ Tembak is a standalone static page.** `public/tembak/` is a self-contained Three.js marble shooter (own canvas, HUD, audio, vendored Three.js). The Game Picker links to `/tembak/` as a real `<a>` so mobile taps navigate natively; the game's **‹ Menu** button returns to `/`. It does not use IndexedDB, speech, or the shared admin — keep that boundary.
 
 ## 4. Sync Mechanism
@@ -316,3 +321,56 @@ Push to `main` triggers `.github/workflows/deploy.yml`:
 Afterwards `.github/workflows/deploy-smoke.yml` runs Playwright smoke tests (Gambar + Cari + Pasang + Kata + Lari + Balon + Hitung + Musik + Taruh + Tubuh + Suara + Garis + Tembak) against `https://tepuq.ahaqqu.com` and opens a GitHub issue on failure.
 
 The Pages project serves the family-facing custom domain **`https://tepuq.ahaqqu.com`**, which always resolves to the current production deployment. `ahaqqu.com` is hosted outside Cloudflare (Digital Registra), so that domain depends on a manually managed `CNAME` record (`tepuq` → `tepuq.pages.dev`) plus certificate issuance in the Cloudflare dashboard. No workflow creates it, and the app itself is hostname-agnostic — no `base` path, manifest, or API changes are involved.
+
+## 5. Useful code references
+
+Fast map of implementation entry points. Behavioural contracts live in
+`docs/agents/game-contracts.md`; touch/UI rules in
+`docs/agents/touch-and-ui.md`.
+
+- Game state: `src/gambar-game/game-state.js`
+- Game Picker button size maths (pure): `src/game-picker-layout.js`
+- Game URL routes (deep links, refresh, back/forward): `src/router.js`
+- TepuQ Gambar modes (startMode, back to the Game Picker): `src/gambar-game/mode-manager.js`
+- Game input handlers: `src/gambar-game/input.js`
+- Game logic: `src/gambar-game/logic.js`
+- Card rendering (including border/no-border): `src/gambar-game/card.js`
+- Admin shell (shared admin page): `src/admin/index.js`
+- Shared object editor (incl. "Aktif di TariQ Kata" toggle): `src/admin/editor.js`
+- Gambar settings tab: `src/gambar-admin/settings-form.js`
+- Kata settings tab: `src/kata-admin/settings-form.js`
+- Kata game loop: `src/kata-game/index.js`
+- Kata photo/slot rendering: `src/kata-game/renderer.js`
+- Kata phone layout maths (pure): `src/kata-game/layout.js`
+- TepuQ Cari game loop: `src/cari-game/index.js`
+- TepuQ Cari rounds, taps and milestone (pure logic): `src/cari-game/game-state.js`
+- TepuQ Cari board rendering: `src/cari-game/renderer.js`
+- TepuQ Cari release-based, single-finger selection rules (pure): `src/cari-game/selection.js`
+- TepuQ Cari settings tab: `src/cari-admin/settings-form.js`
+- TariQ Pasang game loop: `src/pasang-game/index.js`
+- TariQ Pasang pieces, tray and milestone (pure logic): `src/pasang-game/game-state.js`
+- TariQ Pasang board rendering: `src/pasang-game/renderer.js`
+- Slide-to-grab drag engine (shared by Kata + Pasang): `src/kata-game/drag-engine.js`
+- TariQ Pasang settings tab: `src/pasang-admin/settings-form.js`
+- TepuQ Balon game loop: `src/balon-game/index.js`
+- TepuQ Balon spawns, pops and milestone (pure logic): `src/balon-game/game-state.js`
+- TepuQ Balon sky/balloon rendering: `src/balon-game/renderer.js`
+- TepuQ Balon settings tab: `src/balon-admin/settings-form.js`
+- Kiosk mode, the shared hard-to-exit way of playing (long-press corner, Escape, blocked keys, unload prompt, full screen): `src/kiosk-mode.js`; the same checks for every kiosk game: `tests/e2e/kiosk-mode.spec.js`
+- Play kit, shared by TepuQ Hitung + TepuQ Musik + TariQ Taruh + TepuQ Tubuh + TepuQ Suara + TariQ Garis: `src/play-kit/`
+- TepuQ Hitung game loop: `src/hitung-game/index.js`; rounds, counts and milestone (pure logic): `src/hitung-game/game-state.js`; board rendering: `src/hitung-game/renderer.js`; settings tab: `src/hitung-admin/settings-form.js`
+- TepuQ Musik game loop: `src/musik-game/index.js`; bars, tunes, answers and milestone (pure logic): `src/musik-game/game-state.js`; board rendering: `src/musik-game/renderer.js`; settings tab: `src/musik-admin/settings-form.js`
+- TariQ Taruh game loop: `src/taruh-game/index.js`; rooms, tasks, drops and milestone (pure logic): `src/taruh-game/game-state.js`; room and photo rendering: `src/taruh-game/renderer.js`; settings tab: `src/taruh-admin/settings-form.js`
+- TepuQ Tubuh game loop: `src/tubuh-game/index.js`; parts, questions, finds and milestone (pure logic): `src/tubuh-game/game-state.js`; mascot and part rendering: `src/tubuh-game/renderer.js`; settings tab: `src/tubuh-admin/settings-form.js`
+- TepuQ Suara game loop: `src/suara-game/index.js`; sound pack, rotation, boards, taps and milestone (pure logic): `src/suara-game/game-state.js`; the CC0 clips: `src/suara-game/audio.js`; board rendering: `src/suara-game/renderer.js`; settings tab: `src/suara-admin/settings-form.js`
+- TariQ Garis game loop: `src/garis-game/index.js`; road shapes and point-on-road maths (pure logic): `src/garis-game/path.js`; which road, how the car follows it, hint and milestone (pure logic): `src/garis-game/game-state.js`; the scribble pad: `src/garis-game/scribble.js`; scene rendering: `src/garis-game/renderer.js`; settings tab: `src/garis-admin/settings-form.js`
+- Research behind the toddler games: `docs/research/`
+- Objects → Kata words adapter: `loadKataWordsFromObjects()` in `src/db.js`
+- TepuQ Lari entry (init/destroy): `src/lari-game/index.js`
+- TepuQ Lari Three.js runner: `src/lari-game/game.js`
+- TepuQ Lari Indonesian lines + voice choice (pure): `src/lari-game/voice.js`
+- Import/export ZIP: `src/admin/import-export.js`
+- Import/sync merge strategy: `src/admin/merge-objects.js`
+- Cloud sync: `src/sync-client.js`, `src/admin/sync.js`, `functions/api/login.js`, `functions/api/me.js`, `functions/api/sync.js`, `functions/api/logout.js`
+- Sync payload serializer: `src/admin/sync-serializer.js`
+- Architecture decisions: `docs/adr/`; domain glossary: `CONTEXT.md`
