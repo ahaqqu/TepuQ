@@ -2,7 +2,7 @@
 
 Date: 2026-12-14
 
-Status: **proposed plan; no implementation has been approved or started**.
+Status: **Phase 1 (TariQ Bentuk) is implemented (ADR 0023); phases 2-5 remain proposals**.
 
 Research, learning rationale, and detailed play designs:
 [learning-games-2-5.md](learning-games-2-5.md).
@@ -137,6 +137,11 @@ label the child.
 - On pickup, name the piece. On a correct drop, snap and celebrate. On another
   hole, return it gently and name its shape.
 - Vary colour only in later boards so colour cannot remain the matching cue.
+
+As built (ADR 0023): the correct hole is required from board 1 (with generous
+snapping and a demonstrated first piece), not the draft's "accept a piece
+anywhere" boards; the boing plays before the shape is named, because speech
+cancels whatever is playing.
 
 **Proposed parent settings**
 

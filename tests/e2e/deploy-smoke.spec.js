@@ -529,6 +529,44 @@ test.describe('Post-deploy smoke tests', () => {
     });
   });
 
+  test('TariQ Bentuk shows its first board and a dragged piece snaps into its hole', async ({ page }) => {
+    await Given('the game is opened on the deployed site', async () => {
+      await page.goto('/');
+      await expect(page.locator('#gamePicker')).toBeVisible();
+    });
+
+    await When('the user picks TariQ Bentuk', async () => {
+      await page.locator('#btnGameBentuk').click({ force: true });
+      await expect(page.locator('#bentukStage')).toBeVisible();
+    });
+
+    await Then('after its ghost piece the first board waits with two holes', async () => {
+      await expect(page.locator('#bentukStage .bentuk-hole')).toHaveCount(2, { timeout: 20000 });
+      await expect(page.locator('#bentukStage')).toHaveAttribute('data-phase', 'playing', { timeout: 20000 });
+      await expect(page.locator('#bentukStage .bentuk-piece')).toHaveCount(2);
+    });
+
+    await When('the child drags a tray piece onto its hole', async () => {
+      const points = await page.evaluate(() => {
+        const s = window.__bentukState;
+        const shape = s.holes[s.placed.indexOf(false)];
+        return {
+          from: s.tray[s.trayOrder.indexOf(shape)],
+          to: s.slots[s.holes.indexOf(shape)],
+        };
+      });
+      await page.mouse.move(points.from.x, points.from.y);
+      await page.mouse.down();
+      await page.mouse.move(points.to.x, points.to.y, { steps: 10 });
+      await page.mouse.up();
+    });
+
+    await Then('the piece counts as placed', async () => {
+      await expect(page.locator('#bentukStage')).toHaveAttribute('data-placed', '1');
+      await expect(page.locator('#bentukStage .bentuk-piece.placed')).toHaveCount(1);
+    });
+  });
+
   // TepuQ Tembak has no automated test: the vendored Three.js page loads in
   // 21-25s and kept timing out locally (removed along with tembak.spec.js).
   // Verify it by hand per the AGENTS.md smoke checklist (step 17).

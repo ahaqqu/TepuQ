@@ -84,6 +84,7 @@ test.describe('Game URLs', () => {
       ['/tepuq/tubuh', '#tubuhStage', false], // a mascot: no photos
       ['/tepuq/suara', '#suaraStage', true], // photos from the built-in sound pack
       ['/tepuq/garis', '#garisStage', false], // roads and a car: no photos
+      ['/tepuq/bentuk', '#bentukStage', false], // shapes and holes: no photos
       ['/tepuq/lari', '#lariStage', false], // 3D canvas, no <img> photos
     ];
 

@@ -40,9 +40,9 @@ test.describe('PWA offline', () => {
       await page.reload();
     });
 
-    await Then('the Game Picker still appears with all fourteen games', async () => {
+    await Then('the Game Picker still appears with all fifteen games', async () => {
       await expectGamePicker(page);
-      await expect(page.locator('#gamePicker .mode-btn')).toHaveCount(14);
+      await expect(page.locator('#gamePicker .mode-btn')).toHaveCount(15);
     });
 
     await When('a game deep link is opened while offline', async () => {
@@ -52,6 +52,15 @@ test.describe('PWA offline', () => {
     await Then('TepuQ Balon starts from the cached app', async () => {
       await expect(page.locator('html')).not.toHaveClass(/bootstrapping/, BOOTED);
       await expect(page.locator('#balonStage')).toBeVisible();
+    });
+
+    await When('another deep link is opened while offline', async () => {
+      await page.goto('/tepuq/bentuk');
+    });
+
+    await Then('TariQ Bentuk starts from the cached app', async () => {
+      await expect(page.locator('html')).not.toHaveClass(/bootstrapping/, BOOTED);
+      await expect(page.locator('#bentukStage')).toBeVisible();
     });
 
     await When('the parent guide is opened while offline', async () => {

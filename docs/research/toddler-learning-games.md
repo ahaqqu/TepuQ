@@ -8,9 +8,8 @@ learning, how children that age actually touch a screen, and which game ideas
 follow from that. Five designs come out of it.
 
 **Status:** TariQ Taruh and TepuQ Tubuh are built (ADR 0019, ADR 0020), and so
-are TepuQ Suara and TariQ Garis (ADR 0021, ADR 0022 — the "As built" notes in
-§7.4 and §7.5 say where they left this design). TariQ Bentuk is the remaining
-proposal.
+are TepuQ Suara, TariQ Garis and TariQ Bentuk (ADR 0021-0023 — the "As built"
+notes in §7.3-§7.5 say where they left this design).
 
 ## 1. What Indonesia expects at 24–36 months
 
@@ -192,6 +191,15 @@ children.
   reach the right hole; later the colours change each board so shape is the
   only clue.
 - **Parent settings:** jumlah bentuk (2 or 3) and rayakan setiap (default 3).
+- **As built (ADR 0023):** the right hole is required from board 1, not the
+  draft's "accept a piece anywhere" boards — generous snapping (about one and
+  a half silhouette widths), a demonstrated first piece and a one-stage
+  step-back after a hard board replace it. The boing plays before the shape is
+  named, because speech cancels whatever is playing. Boards 1-3 hold two
+  shapes, the segitiga joins on boards 4-6, and from board 7 the colours
+  rotate each board so the silhouette stays the only cue. A ghost piece
+  demonstrates board 1 and returns with the hint after 8 seconds without
+  progress (piece and hole pulse together).
 
 ### 7.4 TepuQ Suara (suara = sound)
 
@@ -246,17 +254,17 @@ children.
 
   | Screen | 10 buttons | 15 buttons |
   |---|---|---|
-  | 320×480 | 71 px | 60 px, scrolls |
+  | 320×480 | 71 px | 62 px, fits (ADR 0023: measured with today's tighter gaps) |
   | 360×640 | 94 px | 84 px |
   | 375×667 | 99 px | 89 px |
   | 667×375 sideways | 93 px | 62 px |
 
   Fifteen buttons is about the ceiling of one flat picker. The scroll is the
   fallback ADR 0014 designed for; more games than that need a new decision.
-  With the fourteen buttons of the shell today (Bentuk not built) the picker
-  still fits without scrolling on every screen in the table but 320x420; the
-  320x480 phone needs a tighter column gap to stay four per row (62 px,
-  ADR 0021).
+  The fifteen buttons of the shell today (Bentuk built, ADR 0023) fit
+  without scrolling on every screen in the table but 320x360-height; the
+  320x480 phone fits four per row at 62 px thanks to the tighter column gap
+  of ADR 0021.
 - **Wiring.** Each game needs the set TepuQ Hitung got in ADR 0015: stage and
   picker button, route, launcher and back event, admin tab, unit test, E2E
   spec and docs.

@@ -15,6 +15,7 @@ import { renderTaruhAdminTab } from '../taruh-admin/index.js';
 import { renderTubuhAdminTab } from '../tubuh-admin/index.js';
 import { renderSuaraAdminTab } from '../suara-admin/index.js';
 import { renderGarisAdminTab } from '../garis-admin/index.js';
+import { renderBentukAdminTab } from '../bentuk-admin/index.js';
 import { isFamilyMode } from '../family-mode.js';
 
 function renderAdminBuildInfo() {
@@ -36,8 +37,9 @@ function renderAdminBuildInfo() {
 // (src/balon-admin/), "Pengaturan TepuQ Hitung" (src/hitung-admin/),
 // "Pengaturan TepuQ Musik" (src/musik-admin/), "Pengaturan TariQ Taruh"
 // (src/taruh-admin/), "Pengaturan TepuQ Tubuh" (src/tubuh-admin/),
-// "Pengaturan TepuQ Suara" (src/suara-admin/) and "Pengaturan TariQ Garis"
-// (src/garis-admin/) — into the editor panel.
+// "Pengaturan TepuQ Suara" (src/suara-admin/), "Pengaturan TariQ Garis"
+// (src/garis-admin/) and "Pengaturan TariQ Bentuk" (src/bentuk-admin/) — into
+// the editor panel.
 export async function renderAdmin(objects, settings) {
   renderObjectList(objects, (id) => selectObject(id, objects));
   // Cloud sync is a family-only feature: the public admin has no Sinkron tab
@@ -78,6 +80,8 @@ export async function renderAdmin(objects, settings) {
   await renderSuaraAdminTab();
   // TariQ Garis admin tab: settings only (its roads are built in).
   await renderGarisAdminTab();
+  // TariQ Bentuk admin tab: settings only (its shapes are built in).
+  await renderBentukAdminTab();
 }
 
 export function reRenderAdmin() {
@@ -102,7 +106,8 @@ function bindAdminTabs() {
 // Editor panel tabs: shared object editor, Gambar game settings, Kata settings,
 // TepuQ Cari settings, TariQ Pasang settings, TepuQ Balon settings,
 // TepuQ Hitung settings, TepuQ Musik settings, TariQ Taruh settings,
-// TepuQ Tubuh settings, TepuQ Suara settings, TariQ Garis settings.
+// TepuQ Tubuh settings, TepuQ Suara settings, TariQ Garis settings,
+// TariQ Bentuk settings.
 function bindEditorTabs() {
   document.querySelectorAll('#editorTabs .tab').forEach((t) => {
     t.addEventListener('click', () => {
@@ -120,6 +125,7 @@ function bindEditorTabs() {
       document.getElementById('editorTabTubuhSettings').classList.toggle('hidden', t.dataset.editortab !== 'tubuh-settings');
       document.getElementById('editorTabSuaraSettings').classList.toggle('hidden', t.dataset.editortab !== 'suara-settings');
       document.getElementById('editorTabGarisSettings').classList.toggle('hidden', t.dataset.editortab !== 'garis-settings');
+      document.getElementById('editorTabBentukSettings').classList.toggle('hidden', t.dataset.editortab !== 'bentuk-settings');
     });
   });
 }

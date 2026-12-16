@@ -1,8 +1,8 @@
 // Top-level Game Picker: shows the installed games, ordered easy -> difficult
 // (TepuQ Bebas, TepuQ Balon, TepuQ Target, TepuQ Tubuh, TepuQ Cari, TepuQ
-// Suara, TepuQ Hitung, TepuQ Musik, TariQ Garis, TariQ Taruh, TariQ Pasang,
-// TariQ Kata, TepuQ Lari, TepuQ Tembak — see the comment on .mode-buttons in
-// index.html)
+// Suara, TepuQ Hitung, TepuQ Musik, TariQ Garis, TariQ Bentuk, TariQ Taruh,
+// TariQ Pasang, TariQ Kata, TepuQ Lari, TepuQ Tembak — see the comment on
+// .mode-buttons in index.html)
 // and routes the player into the chosen game. TepuQ Bebas and TepuQ Target are
 // the two play modes of TepuQ Gambar (mode-manager.js); they sit directly on
 // this menu, so there is no second menu level. TepuQ Tembak is a standalone
@@ -27,13 +27,14 @@ import { initTubuh, destroyTubuh } from './tubuh-game/index.js';
 import { initSuara, destroySuara } from './suara-game/index.js';
 import { unlockSuaraAudio } from './suara-game/audio.js';
 import { initGaris, destroyGaris } from './garis-game/index.js';
-import { loadKataData, loadCariSettings, loadPasangSettings, loadBalonSettings, loadHitungSettings, loadMusikSettings, loadTaruhSettings, loadTubuhSettings, loadSuaraSettings, loadGarisSettings } from './db.js';
+import { initBentuk, destroyBentuk } from './bentuk-game/index.js';
+import { loadKataData, loadCariSettings, loadPasangSettings, loadBalonSettings, loadHitungSettings, loadMusikSettings, loadTaruhSettings, loadTubuhSettings, loadSuaraSettings, loadGarisSettings, loadBentukSettings } from './db.js';
 import { playSfx, unlockSpeechForGameplay } from './speech.js';
 import { unlockToneAudio } from './play-kit/tones.js';
 import { fitPickerButtonSize, PICKER_MIN_BUTTON } from './game-picker-layout.js';
 
-let currentGame = null; // 'gambar' | 'cari' | 'pasang' | 'kata' | 'lari' | 'balon' | 'hitung' | 'musik' | 'taruh' | 'tubuh' | 'suara' | 'garis' | null
-let currentRoute = null; // the URL route of the running game: 'bebas' … 'tubuh' | 'suara' | 'garis' | null
+let currentGame = null; // 'gambar' | 'cari' | 'pasang' | 'kata' | 'lari' | 'balon' | 'hitung' | 'musik' | 'taruh' | 'tubuh' | 'suara' | 'garis' | 'bentuk' | null
+let currentRoute = null; // the URL route of the running game: 'bebas' … 'garis' | 'bentuk' | null
 let gambarInputCleanup = null;
 // The parent's settings, kept so the menu knows which TepuQ Gambar modes are on.
 let pickerSettings = null;
@@ -62,6 +63,7 @@ export function initGamePicker(appState) {
   const btnTubuh = document.getElementById('btnGameTubuh');
   const btnSuara = document.getElementById('btnGameSuara');
   const btnGaris = document.getElementById('btnGameGaris');
+  const btnBentuk = document.getElementById('btnGameBentuk');
   pickerSettings = appState.settings;
   pickerAppState = appState;
 
@@ -78,6 +80,7 @@ export function initGamePicker(appState) {
   if (btnTubuh) btnTubuh.onclick = () => startTubuh(appState);
   if (btnSuara) btnSuara.onclick = () => startSuara(appState);
   if (btnGaris) btnGaris.onclick = () => startGaris();
+  if (btnBentuk) btnBentuk.onclick = () => startBentuk();
   // Tembak is a real link (native mobile tap); only play the pick sound.
   if (btnTembak) {
     btnTembak.addEventListener('click', () => {
@@ -149,6 +152,13 @@ export function initGamePicker(appState) {
     backToMenu();
   });
 
+  // TariQ Bentuk's in-game back button dispatches this event (same pattern as
+  // TepuQ Cari's).
+  window.addEventListener('tepuq:bentuk-back-to-menu', () => {
+    playSfx('assets/sfx/back-menu.mp3', 0.7);
+    backToMenu();
+  });
+
   // TepuQ Lari's "‹ Pilih Game" buttons dispatch this event (same pattern as Kata).
   window.addEventListener('tepuq:lari-back-to-menu', () => {
     playSfx('assets/sfx/back-menu.mp3', 0.7);
@@ -197,6 +207,7 @@ export function showGamePicker() {
   const tubuhStage = document.getElementById('tubuhStage');
   const suaraStage = document.getElementById('suaraStage');
   const garisStage = document.getElementById('garisStage');
+  const bentukStage = document.getElementById('bentukStage');
   if (picker) picker.classList.remove('hidden');
   if (kataStage) kataStage.classList.add('hidden');
   if (cariStage) cariStage.classList.add('hidden');
@@ -209,6 +220,7 @@ export function showGamePicker() {
   if (tubuhStage) tubuhStage.classList.add('hidden');
   if (suaraStage) suaraStage.classList.add('hidden');
   if (garisStage) garisStage.classList.add('hidden');
+  if (bentukStage) bentukStage.classList.add('hidden');
   currentGame = null;
   currentRoute = null;
   applyEnabledModes();
@@ -278,7 +290,7 @@ function fitPickerButtons() {
   // pulsing buttons are not clipped at its edge.
   const sidePad = fit.overflows ? SCROLL_SIDE_PAD * 2 : 0;
   buttons.style.maxWidth = `${fit.perRow * fit.size + (fit.perRow - 1) * columnGap + sidePad}px`;
-  // More buttons than fit at the minimum size (fourteen buttons on a 320x360
+  // More buttons than fit at the minimum size (fifteen buttons on a 320x360
   // screen): the grid keeps that size and scrolls inside the room it has,
   // instead of shrinking below a small finger's reach.
   buttons.style.maxHeight = fit.overflows ? `${Math.floor(availHeight)}px` : '';
@@ -483,6 +495,23 @@ async function startGaris() {
   await initGaris(settings, pickerAppState.settings);
 }
 
+async function startBentuk() {
+  playSfx('assets/sfx/select-game.mp3');
+  // iOS only unlocks speech inside a user gesture, so warm it up before the
+  // first await (Bentuk has no tone audio of its own).
+  unlockSpeechForGameplay();
+  const picker = document.getElementById('gamePicker');
+  if (picker) picker.classList.add('hidden');
+  const bentukStage = document.getElementById('bentukStage');
+  if (bentukStage) bentukStage.classList.remove('hidden');
+  currentGame = 'bentuk';
+  currentRoute = 'bentuk';
+  pushGameRoute('bentuk');
+  const settings = await loadBentukSettings();
+  // TariQ Bentuk reuses Gambar's shared speech settings for TTS rate/pitch/volume.
+  await initBentuk(settings, pickerAppState.settings);
+}
+
 // Start the game a URL points at ("/tepuq/cari" → 'cari'). Used by the deep
 // link on first load (main.js) and by browser back/forward (popstate). A deep
 // link to a TepuQ Gambar mode the parent switched off lands on the picker.
@@ -509,6 +538,7 @@ export async function launchRoute(game) {
   if (game === 'tubuh') return startTubuh(state);
   if (game === 'suara') return startSuara(state);
   if (game === 'garis') return startGaris();
+  if (game === 'bentuk') return startBentuk();
 }
 
 function destroyCurrentGame() {
@@ -538,6 +568,9 @@ function destroyCurrentGame() {
   }
   if (currentGame === 'garis') {
     destroyGaris();
+  }
+  if (currentGame === 'bentuk') {
+    destroyBentuk();
   }
   if (currentGame === 'kata') {
     destroyKata();

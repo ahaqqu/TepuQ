@@ -12,7 +12,8 @@ export const DB_NAME = 'tepuq_db';
 // v12 adds the TepuQ Hitung and TepuQ Musik settings stores (hitung_settings, musik_settings).
 // v13 adds the TariQ Taruh and TepuQ Tubuh settings stores (taruh_settings, tubuh_settings).
 // v14 adds the TepuQ Suara and TariQ Garis settings stores (suara_settings, garis_settings).
-export const DB_VERSION = 14;
+// v15 adds the TariQ Bentuk settings store (bentuk_settings).
+export const DB_VERSION = 15;
 
 export const DEFAULT_SETTINGS = {
   backgroundStyle: 'combined',
@@ -229,4 +230,19 @@ export const GARIS_DB_STORES = {
 export const GARIS_DEFAULT_SETTINGS = {
   width: 'lebar',      // road width: 'lebar' (wide, for the youngest) or 'sedang'
   celebrateEvery: 3,   // roads finished between milestone celebrations (2-10)
+};
+
+// ---- TariQ Bentuk (fit the shape) defaults -----------------------------------
+// TariQ Bentuk needs no content at all: its three shapes are built in. Its
+// runtime knobs live in the bentuk_settings store; the TTS rate/pitch/volume
+// are NOT here — TariQ Bentuk reuses Gambar's shared speech settings via
+// src/speech.js. See ADR 0023.
+
+export const BENTUK_DB_STORES = {
+  settings: 'bentuk_settings',
+};
+
+export const BENTUK_DEFAULT_SETTINGS = {
+  shapes: 3,           // shapes per board: 2 (lingkaran & persegi) or 3 (+ segitiga)
+  celebrateEvery: 3,   // boards finished between milestone celebrations (2-10)
 };

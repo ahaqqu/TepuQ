@@ -44,7 +44,11 @@ export function celebrateMilestone({
   // once the voice ends.
   timers.later(MILESTONE_SPEAK_MS, () => {
     const text = user ? `Kamu hebat, ${user}!` : 'Kamu hebat!';
-    speak(text, speechSettings, () => { try { playVictoryChime(); } catch {} });
+    speak(text, speechSettings, () => {
+      // stopSpeech() in a game's destroy fires onend: never cheer over the menu.
+      if (timers.destroyed) return;
+      try { playVictoryChime(); } catch {}
+    });
   });
   timers.later(MILESTONE_PAUSE_MS, onDone);
 }
