@@ -73,6 +73,9 @@ bunx wrangler pages dev dist                   # Pages Functions + KV
 
 - Game code/UI: [`tepuq-game-change`](.agents/skills/tepuq-game-change/SKILL.md)
   skill.
+- Whole-game delivery with subagents (design, review loop, merge gate, live
+  QA): [`tepuq-game-delivery`](.agents/skills/tepuq-game-delivery/SKILL.md)
+  skill.
 - Behaviour contracts: [game-contracts](docs/agents/game-contracts.md).
 - Input/mobile/CSS: [touch-and-ui](docs/agents/touch-and-ui.md).
 - Manual flows: [manual-smoke](docs/agents/manual-smoke.md).
