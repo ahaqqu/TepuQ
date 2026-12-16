@@ -46,6 +46,11 @@ are behavioural contracts, not suggestions. Input details are in
   parts; Suara every X found sounds; Garis every X finished roads; Bentuk every
   X finished boards. X is the parent setting shown below. Each celebration
   names the logged-in child.
+- **Speech:** one utterance per action, and a name outranks a prompt.
+  `speak()` cancels what is playing, so a question, prompt or sound that
+  follows a name waits a tracked gap for it (Tubuh `AGAIN_MS`, Suara
+  `OTHER_NAME_MS`, Cari `WRONG_WORD_MS`, Bentuk's boing→name timer) instead of
+  replacing it mid-word.
 
 ## Game contracts
 

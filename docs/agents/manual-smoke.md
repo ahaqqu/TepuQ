@@ -75,7 +75,10 @@ child's name once at a logged-in milestone, not in every game.
   passes.
 - **PWA/offline:** built preview shows `sw.js` and a `tepuq-…` cache active;
   offline reload works for `/` and `/tepuq/cari`; Add to Home Screen works
-  offline. Dev registers no worker.
+  offline. Dev registers no worker. Headless offline emulation cannot prove
+  production offline: on the production origin the navigation fails although
+  its worker answers with the cached page. Check production offline once on a
+  phone in airplane mode.
 - Public `/` has no login/Sinkron and returns to `/keluarga` after family mode is
   enabled. `/keluarga` is absent from the picker, parent pages, `robots.txt`
   disallow, and sitemap. `/orangtua/` and `/privasi/` links, install steps, share

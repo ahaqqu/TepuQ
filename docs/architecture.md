@@ -214,9 +214,12 @@ TepuQ/
 ├── AGENTS.md                     # Concise always-on agent guide and reference index
 ├── CONTEXT.md                    # Domain glossary (English)
 ├── .agents/skills/
-│   └── tepuq-game-change/        # Project skill: game implementation workflow
+│   ├── tepuq-game-change/        # Project skill: game implementation workflow
+│   │   └── SKILL.md
+│   └── tepuq-game-delivery/      # Project skill: orchestrated delivery of a new game with subagents
 │       └── SKILL.md
 └── .github/workflows/
+    ├── ci.yml                    # unit tests + build on every pull request
     ├── deploy.yml                # unit tests → build → KV provision → Pages deploy
     └── deploy-smoke.yml          # Playwright smoke against https://tepuq.ahaqqu.com
 ```
@@ -318,7 +321,8 @@ sequenceDiagram
 
 ### Deployment pipeline
 
-Push to `main` triggers `.github/workflows/deploy.yml`:
+Every pull request runs `.github/workflows/ci.yml` (unit tests and build, no
+deploy). Push to `main` triggers `.github/workflows/deploy.yml`:
 
 1. `bun install` → unit tests (`bun run test:unit`) → build (`bun run build`).
 2. Wrangler provisions the `TEPUQ_SYNC` KV namespace if missing and writes its ID into `wrangler.jsonc`.
