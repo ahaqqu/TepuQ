@@ -66,7 +66,7 @@
         <!-- Ordered easy -> difficult (docs/research/toddler-learning-games.md):
              every touch succeeds (Bebas, Balon) -> one targeted tap (Target) ->
               listen and find (Tubuh, Cari, Suara, Hitung) -> remember a sequence (Musik)
-              -> slide along a road (Garis) -> listen and drag (Taruh, Pasang)
+              -> slide along a road (Garis) -> fit a shape (Bentuk) -> listen and drag (Taruh, Pasang)
               -> letters (Kata) -> real-time action (Lari) -> aim and shoot (Tembak).
               Keep new games in this order. -->
         <button class="mode-btn" id="btnGameBebas" aria-label="TepuQ Bebas">
@@ -113,6 +113,11 @@
           <span class="mode-icon">✏️</span>
           <span>TariQ Garis</span>
           <small>Geser, antar mobil pulang</small>
+        </button>
+        <button class="mode-btn" id="btnGameBentuk" aria-label="TariQ Bentuk">
+          <span class="mode-icon">🔺</span>
+          <span>TariQ Bentuk</span>
+          <small>Pasang bentuknya.</small>
         </button>
         <button class="mode-btn" id="btnGameTaruh" aria-label="TariQ Taruh">
           <span class="mode-icon">📦</span>
@@ -191,6 +196,9 @@
 
     <!-- GARIS GAME STAGE: TariQ Garis (slide a car along a road) renders here -->
     <div id="garisStage" class="hidden"></div>
+
+    <!-- BENTUK GAME STAGE: TariQ Bentuk (fit the shape) renders here -->
+    <div id="bentukStage" class="hidden"></div>
     <canvas id="confetti" class="confetti" aria-hidden="true"></canvas>
 
     <div id="emptyState" class="hidden">
@@ -295,6 +303,7 @@
         <div class="tab" data-editortab="tubuh-settings">Pengaturan TepuQ Tubuh</div>
         <div class="tab" data-editortab="suara-settings">Pengaturan TepuQ Suara</div>
         <div class="tab" data-editortab="garis-settings">Pengaturan TariQ Garis</div>
+        <div class="tab" data-editortab="bentuk-settings">Pengaturan TariQ Bentuk</div>
       </div>
 
       <div id="editorTabEditor" class="editor-pane">
@@ -773,6 +782,29 @@
         <div style="margin-top:18px">
           <button class="btn success" id="btnSaveGarisSettings">Simpan Pengaturan</button>
           <button class="btn secondary" id="btnResetGarisSettings">Reset Default</button>
+        </div>
+      </div>
+      <div id="editorTabBentukSettings" class="editor-pane hidden">
+        <h2>Pengaturan TariQ Bentuk</h2>
+        <div class="settings-grid" id="bentukSettingsForm">
+          <div class="form-group">
+            <label for="setBentukShapes">Jumlah bentuk</label>
+            <span class="field-desc">Berapa bentuk yang dimainkan per papan: dua (lingkaran &amp; persegi) atau tiga (+ segitiga).</span>
+            <select id="setBentukShapes">
+              <option value="2">2</option>
+              <option value="3">3</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="setBentukCelebrateEvery">Rayakan Setiap (papan selesai)</label>
+            <span class="field-desc">Setiap berapa papan yang diselesaikan anak perayaan besar ("Kamu hebat!") dimainkan.</span>
+            <input type="number" id="setBentukCelebrateEvery" min="2" max="10" step="1" value="3">
+          </div>
+        </div>
+        <p class="field-desc" style="margin-top:12px">Tips: lanjutkan tanpa layar — cari bentuk di sekitar rumah: "mana yang bulat seperti lingkaran?", "mana yang persegi?".</p>
+        <div style="margin-top:18px">
+          <button class="btn success" id="btnSaveBentukSettings">Simpan Pengaturan</button>
+          <button class="btn secondary" id="btnResetBentukSettings">Reset Default</button>
         </div>
       </div>
       </div><!-- /editorGambar -->

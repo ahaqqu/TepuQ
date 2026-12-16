@@ -3,9 +3,9 @@
 Browser-first learning games for toddlers (15+ months). "TepuQ" means tap,
 "Cari" find, "Pasang" fit, and "TariQ" drag.
 
-Fourteen Game Picker entries, no second menu: TepuQ Gambar (Bebas, Target),
-Balon, Tubuh, Cari, Suara, Hitung, Musik; TariQ Garis, Taruh, Pasang, Kata;
-TepuQ Lari and Tembak. Each game has `/tepuq/<game>` (Tembak: `/tembak/`), a
+Fifteen Game Picker entries, no second menu: TepuQ Gambar (Bebas, Target),
+Balon, Tubuh, Cari, Suara, Hitung, Musik; TariQ Garis, Bentuk, Taruh, Pasang,
+Kata; TepuQ Lari and Tembak. Each game has `/tepuq/<game>` (Tembak: `/tembak/`), a
 shared admin, and optional family-only sync. Stack: Vite, Bun, vanilla JS,
 IndexedDB, Vitest, Playwright, Cloudflare Pages/KV
 ([architecture](docs/architecture.md)).

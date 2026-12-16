@@ -6,7 +6,7 @@ child's name once at a logged-in milestone, not in every game.
 
 ## Shell
 
-1. `bun run dev`, open `http://localhost:5173`. Fourteen buttons appear in the
+1. `bun run dev`, open `http://localhost:5173`. Fifteen buttons appear in the
    [contract order](game-contracts.md#shared-invariants), with no second menu.
    On 320×480+, each is square, ≥60 px, and clears Admin; only a shorter screen
    scrolls. The login box appears only at `/keluarga`.
@@ -53,6 +53,13 @@ child's name once at a logged-in milestone, not in every game.
   pulses the car and repeats the ghost. Roads follow the contract, then three
   finishes celebrate. Crayon/sponge/🚗 switch and clear the pad. Admin offers
   lebar/sedang and 2–10.
+- **Bentuk:** the ghost piece demos board 1; a touch on a piece during it names
+  that piece only. A drop in its own hole snaps and names "<Bentuk>! Hebat!";
+  a wrong hole boings and names the shape once the boing has ended; empty space
+  returns silently. An 8 s stall pulses piece and hole together and replays a
+  short ghost. Boards 1–3 hold two shapes, the segitiga joins on board 4, then
+  colours rotate; three finished boards celebrate. Admin offers jumlah bentuk
+  2/3 and 2–10.
 - **Tembak:** `/tembak/` shows the start overlay; How to play opens and returns;
   **‹ Menu** returns to the picker.
 

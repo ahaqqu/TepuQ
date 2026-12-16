@@ -9,6 +9,7 @@ import { BALON_DB_STORES, BALON_DEFAULT_SETTINGS } from './config.js';
 import { HITUNG_DB_STORES, HITUNG_DEFAULT_SETTINGS, MUSIK_DB_STORES, MUSIK_DEFAULT_SETTINGS } from './config.js';
 import { TARUH_DB_STORES, TARUH_DEFAULT_SETTINGS, TUBUH_DB_STORES, TUBUH_DEFAULT_SETTINGS } from './config.js';
 import { SUARA_DB_STORES, SUARA_DEFAULT_SETTINGS, GARIS_DB_STORES, GARIS_DEFAULT_SETTINGS } from './config.js';
+import { BENTUK_DB_STORES, BENTUK_DEFAULT_SETTINGS } from './config.js';
 
 let db = null;
 
@@ -84,6 +85,10 @@ export async function initDB() {
       // TariQ Garis settings store (added in DB_VERSION 14). See ADR 0022.
       if (!d.objectStoreNames.contains(GARIS_DB_STORES.settings)) {
         d.createObjectStore(GARIS_DB_STORES.settings, { keyPath: 'key' });
+      }
+      // TariQ Bentuk settings store (added in DB_VERSION 15). See ADR 0023.
+      if (!d.objectStoreNames.contains(BENTUK_DB_STORES.settings)) {
+        d.createObjectStore(BENTUK_DB_STORES.settings, { keyPath: 'key' });
       }
       // v7 migration: existing objects gain the Kata toggle (true unless the
       // name is multi-word and therefore not spellable).
@@ -856,4 +861,47 @@ async function reconcileGarisSettings(stored) {
     return fresh;
   }
   return { ...GARIS_DEFAULT_SETTINGS, ...stored };
+}
+
+// ---- TariQ Bentuk data access ---------------------------------------------
+// TariQ Bentuk owns one store (bentuk_settings) inside the shared tepuq_db. It
+// needs NO content store at all: its shapes are built in.
+// Settings stay per-Device like Kata's (not part of the sync payload).
+
+export function getBentukSettings() {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([BENTUK_DB_STORES.settings], 'readonly');
+    const req = tx.objectStore(BENTUK_DB_STORES.settings).get('bentuk_settings');
+    req.onsuccess = () => {
+      const s = req.result || {};
+      delete s.key;
+      resolve(s);
+    };
+    req.onerror = () => reject(req.error);
+  });
+}
+
+export function putBentukSettings(s) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([BENTUK_DB_STORES.settings], 'readwrite');
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.objectStore(BENTUK_DB_STORES.settings).put({ key: 'bentuk_settings', ...s });
+  });
+}
+
+// Load TariQ Bentuk settings for the game/admin, mirroring loadBalonSettings().
+export async function loadBentukSettings() {
+  return reconcileBentukSettings(await getBentukSettings());
+}
+
+// Same default-vs-user reconciliation pattern as Gambar's reconcileSettings:
+// until the parent saves TariQ Bentuk settings explicitly, keep them on the defaults.
+async function reconcileBentukSettings(stored) {
+  if (stored._source !== 'user') {
+    const fresh = { ...BENTUK_DEFAULT_SETTINGS, _source: 'default' };
+    await putBentukSettings(fresh);
+    return fresh;
+  }
+  return { ...BENTUK_DEFAULT_SETTINGS, ...stored };
 }

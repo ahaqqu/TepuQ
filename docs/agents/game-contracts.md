@@ -9,14 +9,14 @@ are behavioural contracts, not suggestions. Input details are in
 
 - **Defaults and content:** keep defaults in `src/config.js` and starter-object
   seeding plus each `kataEnabled` value in `src/db.js`.
-- **Picker:** all fourteen entries must launch, have no second menu, and keep
+- **Picker:** all fifteen entries must launch, have no second menu, and keep
   this easy-to-difficult order: Bebas, Balon, Target, Tubuh, Cari, Suara, Hitung,
-  Musik, Garis, Taruh, Pasang, Kata, Lari, Tembak. See
+  Musik, Garis, Bentuk, Taruh, Pasang, Kata, Lari, Tembak. See
   `docs/research/toddler-learning-games.md` and the `.mode-buttons` comment.
   Buttons stay square and at least 60 px (`PICKER_MIN_BUTTON`) without covering
   other controls, from 320×480 to desktop; scroll only when they cannot fit
-  (320×360). The `≤340px` gap rule keeps four per row. A fifteenth button needs
-  its own decision.
+  (320×360). The `≤340px` gap rule keeps four per row. Fifteen buttons fit
+  without scrolling everywhere but 320×360-height (measured, ADR 0023).
 - **Routes:** `/tepuq/<game>` deep-links and survives refresh; a disabled Gambar
   mode falls back to the picker. In-game back returns to `/`; browser
   Back/Forward and unknown-path fallback work. Kiosk games use the corner/Escape
@@ -43,8 +43,9 @@ are behavioural contracts, not suggestions. Input details are in
 - **Celebrations:** Target every 5th tap; Kata at session end; Cari every X
   correct taps; Pasang every X pictures; Balon every X pops; Hitung every X
   rounds; Musik every X tunes; Taruh every X tidy rooms; Tubuh every X found
-  parts; Suara every X found sounds; Garis every X finished roads. X is the
-  parent setting shown below. Each celebration names the logged-in child.
+  parts; Suara every X found sounds; Garis every X finished roads; Bentuk every
+  X finished boards. X is the parent setting shown below. Each celebration
+  names the logged-in child.
 
 ## Game contracts
 
@@ -137,6 +138,18 @@ lingkaran twice each; the circle may run either way. From road 11, never repeat
 consecutively. Keep the lit house visible until the celebration starts. Milestone:
 every X roads, default 3. Crayon opens the scribble pad; sponge wipes it. Needs
 no photo.
+
+### TariQ Bentuk
+
+A piece is named the instant it is taken; it snaps only into its own shape's
+hole. A wrong hole greets it with the boing and names the shape once the boing
+has ended; empty space returns it silently. A ghost piece demonstrates board 1
+(and any board that follows a hard one: ≥3 wrong holes or ≥2 hints); after 8 s
+without progress the matching piece and hole pulse together with a short ghost
+glide. Boards 1–3 play lingkaran and persegi; the segitiga joins on boards 4–6;
+from board 7 the colours rotate each board so the silhouette stays the only cue
+(a parent cap of 2 keeps the triangle out). Milestone: every X boards, default
+3. Needs no photo.
 
 ### Play-kit milestone timing
 

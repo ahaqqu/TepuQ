@@ -1,0 +1,118 @@
+/* TariQ Bentuk styles: fit the shape. A board of dashed silhouette holes
+   waits above (or beside) a tray of chunky coloured pieces; the ghost piece
+   demonstrates the first board. The stage furniture (back and replay buttons,
+   celebration) comes from src/styles/play-kit.css. */
+
+#bentukStage {
+  --pk-bg: linear-gradient(180deg, #eaf4ff 0%, #dcedff 55%, #fff3e0 100%);
+  --bentuk-outline: #33415c;
+  --bentuk-hole: #9aa5b8;
+  --bentuk-hole-line: #6b7a93;
+}
+
+/* ---- The board: dashed silhouettes waiting to be filled ------------------- */
+
+.bentuk-hole {
+  position: absolute;
+  border-radius: 24%;
+  background: rgba(255, 255, 255, 0.6);
+  box-shadow: inset 0 4px 12px rgba(51, 65, 92, 0.16);
+}
+
+.bentuk-silhouette {
+  width: 100%;
+  height: 100%;
+  display: block;
+  fill: var(--bentuk-hole);
+  stroke: var(--bentuk-hole-line);
+  stroke-width: 6;
+  stroke-dasharray: 12 9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+/* The hole is filled: the silhouette settles solid under its piece. */
+.bentuk-hole--filled {
+  animation: bentukInlay 0.45s ease-out;
+}
+
+/* ---- The tray pieces: chunky fill, thick outline --------------------------- */
+
+.bentuk-piece {
+  position: absolute;
+  cursor: grab;
+  animation: bentukPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.bentuk-piece.dragging { cursor: grabbing; }
+
+.bentuk-shape {
+  width: 100%;
+  height: 100%;
+  display: block;
+  fill: var(--bentuk-piece-colour, #999);
+  stroke: var(--bentuk-outline);
+  stroke-width: 8;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+/* A placed piece is never picked up again (the drag engine skips .placed
+   tiles, and the piece itself stops being a target). */
+.bentuk-piece.placed {
+  pointer-events: none;
+  cursor: default;
+  animation: bentukLand 0.4s ease-out;
+}
+
+/* A drop that did not count glides back (the class is removed after 250 ms). */
+.bentuk-piece--returning {
+  transition: left 0.25s ease, top 0.25s ease;
+}
+
+/* The hint: the matching piece AND its hole pulse together. */
+.bentuk-piece.bentuk-hint,
+.bentuk-hole.bentuk-hint {
+  animation: bentukPulse 0.8s ease-in-out infinite;
+}
+
+/* ---- The ghost piece: the demonstration ------------------------------------ */
+
+.bentuk-ghost {
+  position: absolute;
+  opacity: 0.55;
+  pointer-events: none;
+  z-index: 40;
+}
+
+.bentuk-ghost--settle {
+  animation: bentukPulse 0.6s ease-in-out;
+}
+
+.bentuk-ghost--fade {
+  transition: opacity 0.4s ease;
+  opacity: 0;
+}
+
+@keyframes bentukPop {
+  from { transform: scale(0.4); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes bentukLand {
+  0% { transform: scale(1.1); }
+  60% { transform: scale(0.94); }
+  100% { transform: scale(1); }
+}
+
+@keyframes bentukPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.12); }
+}
+
+@keyframes bentukInlay {
+  0% { filter: brightness(1.6); }
+  100% { filter: brightness(1); }
+}

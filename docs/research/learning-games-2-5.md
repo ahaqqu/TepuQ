@@ -2,13 +2,13 @@
 
 Date: 2026-12-14
 
-Status: **proposal; none of these five games is implemented**.
+Status: **TariQ Bentuk is implemented (ADR 0023); the other four are still proposals**.
 
 Implementation and validation plan: [learning-games-2-5-plan.md](learning-games-2-5-plan.md).
 
 Earlier research for ages 2–3: [toddler-learning-games.md](toddler-learning-games.md).
-TariQ Bentuk is the remaining unbuilt design from that document; the other four
-designs here broaden the suite into comparison, oral sound awareness,
+TariQ Bentuk came from that earlier document and is built now (ADR 0023); the other
+four designs here broaden the suite into comparison, oral sound awareness,
 social-emotional learning, and whole-body play.
 
 ## 1. Recommendation

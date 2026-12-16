@@ -1,7 +1,7 @@
 // URL routes for the games. Every game has its own URL so a parent can share
 // or bookmark it and a refresh keeps the child inside the game:
 //   /                                                   → Game Picker
-//   /tepuq/bebas | target | cari | pasang | kata | lari | balon | hitung | musik | taruh | tubuh | suara | garis → that game
+//   /tepuq/bebas | target | cari | pasang | kata | lari | balon | hitung | musik | taruh | tubuh | suara | garis | bentuk → that game
 // TepuQ Tembak is a standalone page at /tembak/ (ADR 0006) and already has its
 // own URL; /tepuq/tembak is a permanent redirect to it (public/_redirects).
 // Cloudflare Pages serves the shell's index.html for /tepuq/* (SPA fallback,
@@ -21,6 +21,7 @@ export const GAME_ROUTES = {
   tubuh: '/tepuq/tubuh',
   suara: '/tepuq/suara',
   garis: '/tepuq/garis',
+  bentuk: '/tepuq/bentuk',
 };
 
 // The label a game shows in the browser tab and in a shared link's title.
@@ -38,6 +39,7 @@ const GAME_TITLES = {
   tubuh: 'TepuQ Tubuh',
   suara: 'TepuQ Suara',
   garis: 'TariQ Garis',
+  bentuk: 'TariQ Bentuk',
 };
 
 // Set the tab title for a game, or the app title for the picker (null).

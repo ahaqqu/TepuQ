@@ -47,6 +47,7 @@ describe('game URL routes', () => {
       tubuh: '/tepuq/tubuh',
       suara: '/tepuq/suara',
       garis: '/tepuq/garis',
+      bentuk: '/tepuq/bentuk',
     });
   });
 

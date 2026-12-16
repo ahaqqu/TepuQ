@@ -1,14 +1,14 @@
 # TepuQ & TariQ — Architecture
 
-TepuQ & TariQ is a browser-first toddler game shell. "TepuQ" means *tap* and "TariQ" means *drag*. One page hosts thirteen games (TepuQ Gambar, TepuQ Cari, TariQ Pasang, TariQ Kata, TepuQ Lari, TepuQ Balon, TepuQ Hitung, TepuQ Musik, TariQ Taruh, TepuQ Tubuh, TepuQ Suara, TariQ Garis, and TepuQ Tembak), a shared admin mode, and an optional family cloud sync. All gameplay data lives in the browser's IndexedDB; the cloud is only a backup/sync store for custom objects and settings.
+TepuQ & TariQ is a browser-first toddler game shell. "TepuQ" means *tap* and "TariQ" means *drag*. One page hosts fourteen games (TepuQ Gambar, TepuQ Cari, TariQ Pasang, TariQ Kata, TepuQ Lari, TepuQ Balon, TepuQ Hitung, TepuQ Musik, TariQ Taruh, TepuQ Tubuh, TepuQ Suara, TariQ Garis, TariQ Bentuk, and TepuQ Tembak), a shared admin mode, and an optional family cloud sync. All gameplay data lives in the browser's IndexedDB; the cloud is only a backup/sync store for custom objects and settings.
 
 ## 1. Architecture Diagram
 
 ```mermaid
 flowchart LR
     subgraph B ["Browser"]
-        App["TepuQ & TariQ App (index.html)<br/>Gambar · Cari · Pasang · Kata · Lari · Balon · Hitung · Musik · Taruh · Tubuh · Suara · Garis · Tembak · Admin"]
-        DB[(IndexedDB<br/>tepuq_db v14)]
+        App["TepuQ & TariQ App (index.html)<br/>Gambar · Cari · Pasang · Kata · Lari · Balon · Hitung · Musik · Taruh · Tubuh · Suara · Garis · Bentuk · Tembak · Admin"]
+        DB[(IndexedDB<br/>tepuq_db v15)]
     end
 
     subgraph C ["Cloudflare Pages"]
@@ -48,7 +48,7 @@ flowchart LR
 
 ```
 TepuQ/
-├── index.html                    # Single-page shell: Game Picker + 13 game families (14 entries) + admin
+├── index.html                    # Single-page shell: Game Picker + 14 game families (15 entries) + admin
 ├── functions/api/                # Cloudflare Pages Functions (sync backend)
 │   ├── _utils.js                 # JWT sign/verify, cookies, KV keys, JSON helpers
 │   ├── login.js                  # Family credential check → JWT cookie (rate-limited)
@@ -61,13 +61,13 @@ TepuQ/
 ├── src/
 │   ├── main.js                   # Bootstrap: admin vs game; seeds, speech init, boot storm
 │   ├── pwa.js                    # Registers the generated service worker in production builds
-│   ├── game-picker.js            # Top-level menu, ordered easy -> difficult; routes into Gambar (Bebas/Target), Balon, Tubuh, Cari, Suara, Hitung, Musik, Garis, Taruh, Pasang, Kata, Lari, or Tembak (ADR 0002, ADR 0011)
+│   ├── game-picker.js            # Top-level menu, ordered easy -> difficult; routes into Gambar (Bebas/Target), Balon, Tubuh, Cari, Suara, Hitung, Musik, Garis, Bentuk, Taruh, Pasang, Kata, Lari, or Tembak (ADR 0002, ADR 0011)
 │   ├── game-picker-layout.js     # Largest picker button that fits the free room, never below PICKER_MIN_BUTTON (pure; ADR 0014)
 │   ├── kiosk-mode.js             # Kiosk mode: hard to leave by accident — long-press corner, Escape, blocked keys, unload prompt, full screen (ADR 0018)
 │   ├── router.js                 # Game URL routes (/tepuq/<game>): deep links, refresh, back/forward (ADR 0013)
 │   ├── family-mode.js            # Public app vs the private /keluarga family entry; hides sync publicly
-│   ├── config.js                 # Defaults + constants (Gambar, Kata, Cari, Pasang, Balon, Hitung, Musik, Taruh, Tubuh, Suara, Garis); DB_VERSION (cache-busting)
-│   ├── db.js                     # IndexedDB: stores, seeding, Kata/Cari/Pasang/Balon/Hitung/Musik/Taruh/Tubuh/Suara/Garis adapters, migrations
+│   ├── config.js                 # Defaults + constants (Gambar, Kata, Cari, Pasang, Balon, Hitung, Musik, Taruh, Tubuh, Suara, Garis, Bentuk); DB_VERSION (cache-busting)
+│   ├── db.js                     # IndexedDB: stores, seeding, Kata/Cari/Pasang/Balon/Hitung/Musik/Taruh/Tubuh/Suara/Garis/Bentuk adapters, migrations
 │   ├── utils.js                  # Shared helpers (toast, resize, blob utils)
 │   ├── speech.js                 # TTS wrapper + recorded audio, shared by all games
 │   ├── sync-client.js            # Shared sync API client (login/pull/me); keep out of admin layer
@@ -103,7 +103,7 @@ TepuQ/
 │   │   ├── index.js              # Game loop: spawns, pops, celebrations
 │   │   ├── game-state.js         # Pool, balloons, pops, milestone (pure, no DOM)
 │   │   └── renderer.js           # DOM: sky, touch-anywhere popping, overlay, empty state (no menu button: kiosk mode)
-│   ├── play-kit/                 # SHARED by Hitung, Musik, Taruh, Tubuh, Suara and Garis
+│   ├── play-kit/                 # SHARED by Hitung, Musik, Taruh, Tubuh, Suara, Garis and Bentuk
 │   │   ├── stage.js              # Back/replay buttons, play area, celebration, empty state
 │   │   ├── selection.js          # Lift-based, single-finger selection (the TepuQ Cari rule)
 │   │   ├── milestone.js          # Personalised "Kamu hebat!" celebration timing
@@ -136,6 +136,11 @@ TepuQ/
 │   │   ├── game-state.js         # Which road, how the car follows it, hint, milestone (pure, no DOM)
 │   │   ├── scribble.js           # The scribble pad (canvas)
 │   │   └── renderer.js           # DOM: the SVG scene (road, trail, car, house), tools, pad
+│   ├── bentuk-game/              # TariQ Bentuk (fit the shape)
+│   │   ├── index.js              # Game loop: drag wiring, ghost demo, hint, celebrations
+│   │   ├── game-state.js         # Boards, shapes, colours, drops, step-back, milestone (pure, no DOM)
+│   │   ├── layout.js             # Board/tray row sizes per screen (pure, no DOM)
+│   │   └── renderer.js           # DOM: silhouette holes, tray pieces, ghost piece
 │   ├── lari-game/                # TepuQ Lari (3D runner, lazy-loaded Three.js)
 │   │   ├── index.js              # initLari/destroyLari for the Game Picker
 │   │   ├── markup.js             # Stage HTML template (TepuQ Lari branding)
@@ -181,7 +186,10 @@ TepuQ/
 │   ├── garis-admin/              # TariQ Garis settings tab
 │   │   ├── index.js              # Tab entry point
 │   │   └── settings-form.js      # Road width + celebration interval
-│   └── styles/                   # base / gameplay / theme / admin / kata / cari / pasang / balon / play-kit / hitung / musik / taruh / tubuh / suara / garis CSS
+│   ├── bentuk-admin/             # TariQ Bentuk settings tab
+│   │   ├── index.js              # Tab entry point
+│   │   └── settings-form.js      # Shapes per board + celebration interval
+│   └── styles/                   # base / gameplay / theme / admin / kata / cari / pasang / balon / play-kit / hitung / musik / taruh / tubuh / suara / garis / bentuk CSS
 ├── public/
 │   ├── assets/                   # Bundled CC0 starter images (WebP) + SFX + TepuQ Suara's pack (cache-busted by DB_VERSION)
 │   ├── tembak/                   # TepuQ Tembak standalone Three.js marble shooter (own HTML/JS/CSS + vendored Three.js)
@@ -196,10 +204,10 @@ TepuQ/
 │   └── _headers                  # Cloudflare Pages headers (no-cache for sw.js and manifest.json)
 ├── tests/
 │   ├── unit/                     # Vitest (logic, slots, sync, serializers, settings…)
-│   └── e2e/                      # Playwright (game, kata, cari, pasang, balon, hitung, musik, taruh, tubuh, suara, garis, kiosk mode, tembak, admin, sync, deploy smoke)
+│   └── e2e/                      # Playwright (game, kata, cari, pasang, balon, hitung, musik, taruh, tubuh, suara, garis, bentuk, kiosk mode, tembak, admin, sync, deploy smoke)
 ├── docs/
 │   ├── architecture.md           # This document
-│   ├── adr/                      # Architecture Decision Records (0001–0022)
+│   ├── adr/                      # Architecture Decision Records (0001–0023)
 │   ├── agents/                   # On-demand agent references (contracts, UI, smoke, deployment)
 │   ├── research/                 # Learning-game research and proposals
 │   └── assets-sources.md         # Starter media provenance/licensing
@@ -215,11 +223,11 @@ TepuQ/
 
 ### Key design points
 
-- **One database, many stores.** `tepuq_db` (v14) holds `objects`, `settings`, `meta` (shared), plus `kata_settings`, `kata_progress`, `cari_settings`, `pasang_settings`, `balon_settings`, `hitung_settings`, `musik_settings`, `taruh_settings`, `tubuh_settings`, `suara_settings` and `garis_settings`. Since v7 there is no `kata_words` store: TariQ Kata reads its words from the shared `objects` store through `loadKataWordsFromObjects()` in `src/db.js` (ADR 0005). Each object carries `active` (Gambar, Cari, Pasang, Balon, Hitung and TariQ Taruh) and `kataEnabled` (Kata) toggles; multi-word names are auto-excluded from Kata.
-- **TepuQ Cari has no content of its own.** It plays with the objects switched on for TepuQ Gambar that have a photo, and keeps only its two settings in `cari_settings` (ADR 0008). TepuQ Target (every 5th tap), TariQ Kata (end of session), TepuQ Cari (every X-th correct tap), TariQ Pasang (every X-th finished picture), TepuQ Balon (every X-th pop), TepuQ Hitung (every X-th round), TepuQ Musik (every X-th tune), TariQ Taruh (every X-th tidy room), TepuQ Tubuh (every X-th found part), TepuQ Suara (every X-th found sound) and TariQ Garis (every X-th finished road) celebrate the child by name.
+- **One database, many stores.** `tepuq_db` (v15) holds `objects`, `settings`, `meta` (shared), plus `kata_settings`, `kata_progress`, `cari_settings`, `pasang_settings`, `balon_settings`, `hitung_settings`, `musik_settings`, `taruh_settings`, `tubuh_settings`, `suara_settings`, `garis_settings` and `bentuk_settings`. Since v7 there is no `kata_words` store: TariQ Kata reads its words from the shared `objects` store through `loadKataWordsFromObjects()` in `src/db.js` (ADR 0005). Each object carries `active` (Gambar, Cari, Pasang, Balon, Hitung and TariQ Taruh) and `kataEnabled` (Kata) toggles; multi-word names are auto-excluded from Kata.
+- **TepuQ Cari has no content of its own.** It plays with the objects switched on for TepuQ Gambar that have a photo, and keeps only its two settings in `cari_settings` (ADR 0008). TepuQ Target (every 5th tap), TariQ Kata (end of session), TepuQ Cari (every X-th correct tap), TariQ Pasang (every X-th finished picture), TepuQ Balon (every X-th pop), TepuQ Hitung (every X-th round), TepuQ Musik (every X-th tune), TariQ Taruh (every X-th tidy room), TepuQ Tubuh (every X-th found part), TepuQ Suara (every X-th found sound), TariQ Garis (every X-th finished road) and TariQ Bentuk (every X-th finished board) celebrate the child by name.
 - **TariQ Pasang has no content of its own.** It plays with the same pool as TepuQ Cari (the objects switched on for TepuQ Gambar that have a photo) and imports TariQ Kata's drag engine unchanged (ADR 0009), keeping only its two settings in `pasang_settings`.
 - **TepuQ Balon has no content of its own and no fail state.** It plays with the same pool as TepuQ Cari and TariQ Pasang; photo balloons drift up as plain DOM buttons animated with CSS, escaped balloons are quietly replaced, and only its three settings live in `balon_settings` (ADR 0012). A balloon pops the moment a finger reaches it — on touch-down, when a finger slides onto it, or when it rises under a resting finger — and a pop never pauses the game (ADR 0017).
-- **TepuQ Hitung, TepuQ Musik, TariQ Taruh, TepuQ Tubuh, TepuQ Suara and TariQ Garis share a play kit.** `src/play-kit/` holds what the learning games all need: stage furniture, the lift-based single-finger selection (used by TepuQ Cari, TepuQ Tubuh and TepuQ Suara), the milestone choreography, tracked timers and WebAudio tones. TepuQ Hitung has no content of its own (it counts the same pool as Cari, Pasang, Balon and Taruh, counting each copy the moment a finger reaches it — on touch-down or while a finger slides, so one swipe counts several — and rounds climb from 1 up to the parent's "hitung sampai", 1–10) and keeps its two settings in `hitung_settings` (ADR 0015, amended); TepuQ Musik needs no photo at all and keeps its two settings in `musik_settings` (ADR 0016); TariQ Taruh moves the same pool as Cari, Pasang, Balon and Hitung and keeps its two settings in `taruh_settings` (ADR 0019); TepuQ Tubuh needs no photo at all and keeps its two settings in `tubuh_settings` (ADR 0020).
+- **TepuQ Hitung, TepuQ Musik, TariQ Taruh, TepuQ Tubuh, TepuQ Suara, TariQ Garis and TariQ Bentuk share a play kit.** `src/play-kit/` holds what the learning games all need: stage furniture, the lift-based single-finger selection (used by TepuQ Cari, TepuQ Tubuh and TepuQ Suara), the milestone choreography, tracked timers and WebAudio tones. TepuQ Hitung has no content of its own (it counts the same pool as Cari, Pasang, Balon and Taruh, counting each copy the moment a finger reaches it — on touch-down or while a finger slides, so one swipe counts several — and rounds climb from 1 up to the parent's "hitung sampai", 1–10) and keeps its two settings in `hitung_settings` (ADR 0015, amended); TepuQ Musik needs no photo at all and keeps its two settings in `musik_settings` (ADR 0016); TariQ Taruh moves the same pool as Cari, Pasang, Balon and Hitung and keeps its two settings in `taruh_settings` (ADR 0019); TepuQ Tubuh needs no photo at all and keeps its two settings in `tubuh_settings` (ADR 0020); TariQ Bentuk needs no photo at all (its three shapes are built in) and keeps its two settings in `bentuk_settings` (ADR 0023).
 - **TepuQ Suara carries its own media; TariQ Garis carries only maths.** TepuQ Suara is the one game with content of its own: a built-in pack of nine CC0 photos and nine CC0 sound clips under `public/assets/suara/` (versioned URLs, not IndexedDB), played through one `HTMLAudioElement` per clip; the loop keeps time from each clip's nominal length so audio can never stall a round, and only its "rayakan setiap" lives in `suara_settings` (ADR 0021). TariQ Garis needs no photo at all: its roads are polylines (`src/garis-game/path.js`), the car follows the road rather than the finger (`game-state.js`), and its two settings live in `garis_settings` (ADR 0022).
 - **A play-kit game sets the `milestone` phase only when its celebration starts.** The play kit hides the play area while the stage's `data-phase` is `milestone`. A game that waits between the child's success and the big celebration (TepuQ Suara, TariQ Garis) keeps the stage on `celebrating` or `arrived` until then, or the screen goes blank for those seconds.
 - **Some games are hard to leave on purpose (kiosk mode).** TepuQ Bebas, TepuQ Target and TepuQ Balon play in kiosk mode, and `src/kiosk-mode.js` is its only implementation: there is no menu button — the 1.5 s long-press corner `#backTrigger` and the Escape key are the ways out — Tab, the F keys and Ctrl/Alt/Meta combinations are blocked with a toast, closing or refreshing the page asks first, and play goes full screen. A game joins it with `enterKioskMode()` / `goKioskFullscreen()` / `leaveKioskMode()` and one entry in `tests/e2e/kiosk-mode.spec.js`, which runs the same checks against every kiosk game (ADR 0018).
@@ -228,8 +236,8 @@ TepuQ/
 - **The public app has no cloud sync; the family keeps it behind `/keluarga`.** `src/family-mode.js` turns sync on only when the family opens the unlisted `/keluarga` URL once, then remembers it in `localStorage` so an installed PWA (whose manifest `start_url` is `/`) stays in family mode and canonicalises the picker URL to `/keluarga`. Public devices show no login box, no Sinkron admin tab, and the shell, admin and celebrations never call `/api/*`. This is a visibility switch, not a security boundary — the API still requires the family credentials.
 - **Parent-facing content is static and public.** `/orangtua/` (install/offline/admin/kiosk/share guide) and `/privasi/` (privacy policy) are hand-written HTML with `public/parent.css`, linked only from the admin so they are not in the child's way. The shell carries description/canonical/OG/Twitter/JSON-LD metadata, `public/og-image.png` is the 1200×630 share card, `robots.txt` disallows `/keluarga`, and `sitemap.xml` lists only the public pages. Cloudflare Web Analytics is enabled from the Pages dashboard (cookieless, aggregate, no consent banner) and disclosed on the privacy page.
 - **Starter media is cache-busted by `DB_VERSION`.** Starter images are served as plain URLs (`?v=<DB_VERSION>`); bumping the version in `src/config.js` invalidates stale caches for every browser on the next load.
-- **One flat menu.** TepuQ Bebas and TepuQ Target are buttons on the Game Picker next to the other games; there is no second menu level (ADR 0011). `src/game-picker-layout.js` finds the largest square button that fits the free room for every possible number per row (pure maths, unit-tested), never below `PICKER_MIN_BUTTON` (60 px); only when the buttons cannot all fit at that size (a 320x360 screen) does the grid scroll instead of shrinking (ADR 0014). `src/game-picker.js` measures the room, writes it to the CSS variable `--pick`, and repeats that on every resize.
-- **Every game has its own URL.** `/tepuq/<game>` (bebas, target, cari, pasang, kata, lari, balon, hitung, musik, taruh, tubuh, suara, garis) starts that game straight from the address bar, so a shared link, a bookmark, or a refresh keeps the child inside the game; the in-game back buttons (in a kiosk game: the long-press corner and Escape) return the URL to `/` and the browser back/forward buttons work too (ADR 0013). `src/router.js` keeps the address bar in step. TepuQ Tembak is a standalone page at `/tembak/` with `/tepuq/tembak` as a permanent alias (`public/_redirects`); Cloudflare Pages serves the shell's `index.html` for the `/tepuq/*` URLs (SPA fallback, no `404.html`), as do the Vite dev and preview servers.
+- **One flat menu.** TepuQ Bebas and TepuQ Target are buttons on the Game Picker next to the other games; there is no second menu level (ADR 0011). `src/game-picker-layout.js` finds the largest square button that fits the free room for every possible number per row (pure maths, unit-tested), never below `PICKER_MIN_BUTTON` (60 px); only when the buttons cannot all fit at that size (a 320x360 screen) does the grid scroll instead of shrinking (ADR 0014). All fifteen buttons (ADR 0023) still fit ≥60 px without scrolling on 320×480 and up — the tighter `≤340px` column gap keeps four per row at 62 px. `src/game-picker.js` measures the room, writes it to the CSS variable `--pick`, and repeats that on every resize.
+- **Every game has its own URL.** `/tepuq/<game>` (bebas, target, cari, pasang, kata, lari, balon, hitung, musik, taruh, tubuh, suara, garis, bentuk) starts that game straight from the address bar, so a shared link, a bookmark, or a refresh keeps the child inside the game; the in-game back buttons (in a kiosk game: the long-press corner and Escape) return the URL to `/` and the browser back/forward buttons work too (ADR 0013). `src/router.js` keeps the address bar in step. TepuQ Tembak is a standalone page at `/tembak/` with `/tepuq/tembak` as a permanent alias (`public/_redirects`); Cloudflare Pages serves the shell's `index.html` for the `/tepuq/*` URLs (SPA fallback, no `404.html`), as do the Vite dev and preview servers.
 - **Mobile-safe input.** `src/gambar-game/input.js` only calls `preventDefault()` once the empty state is gone; the Escape and context-menu handlers are the exception (neither can activate the empty state's Admin link). The Game Picker and all native UI (forms, links, inputs) keep native click behavior. The long-press corner `#backTrigger` ignores touches unless a game is in kiosk mode (`src/kiosk-mode.js`). See `docs/agents/touch-and-ui.md`.
 - **TepuQ Tembak is a standalone static page.** `public/tembak/` is a self-contained Three.js marble shooter (own canvas, HUD, audio, vendored Three.js). The Game Picker links to `/tembak/` as a real `<a>` so mobile taps navigate natively; the game's **‹ Menu** button returns to `/`. It does not use IndexedDB, speech, or the shared admin — keep that boundary.
 
@@ -318,7 +326,7 @@ Push to `main` triggers `.github/workflows/deploy.yml`:
 4. `wrangler pages deploy dist` publishes the build; the family-facing URL is **`https://tepuq.ahaqqu.com`** (the `tepuq.pages.dev` origin still exists as the underlying Pages host).
 5. One-time dashboard step, not automated: Workers & Pages → `tepuq` → **Metrics** → **Enable** Web Analytics. Cloudflare injects the cookieless beacon on the next deployment; there is no token or code change and no consent banner.
 
-Afterwards `.github/workflows/deploy-smoke.yml` runs Playwright smoke tests (Gambar + Cari + Pasang + Kata + Lari + Balon + Hitung + Musik + Taruh + Tubuh + Suara + Garis + Tembak) against `https://tepuq.ahaqqu.com` and opens a GitHub issue on failure.
+Afterwards `.github/workflows/deploy-smoke.yml` runs Playwright smoke tests (Gambar + Cari + Pasang + Kata + Lari + Balon + Hitung + Musik + Taruh + Tubuh + Suara + Garis + Bentuk + Tembak) against `https://tepuq.ahaqqu.com` and opens a GitHub issue on failure.
 
 The Pages project serves the family-facing custom domain **`https://tepuq.ahaqqu.com`**, which always resolves to the current production deployment. `ahaqqu.com` is hosted outside Cloudflare (Digital Registra), so that domain depends on a manually managed `CNAME` record (`tepuq` → `tepuq.pages.dev`) plus certificate issuance in the Cloudflare dashboard. No workflow creates it, and the app itself is hostname-agnostic — no `base` path, manifest, or API changes are involved.
 
@@ -357,13 +365,14 @@ Fast map of implementation entry points. Behavioural contracts live in
 - TepuQ Balon sky/balloon rendering: `src/balon-game/renderer.js`
 - TepuQ Balon settings tab: `src/balon-admin/settings-form.js`
 - Kiosk mode, the shared hard-to-exit way of playing (long-press corner, Escape, blocked keys, unload prompt, full screen): `src/kiosk-mode.js`; the same checks for every kiosk game: `tests/e2e/kiosk-mode.spec.js`
-- Play kit, shared by TepuQ Hitung + TepuQ Musik + TariQ Taruh + TepuQ Tubuh + TepuQ Suara + TariQ Garis: `src/play-kit/`
+- Play kit, shared by TepuQ Hitung + TepuQ Musik + TariQ Taruh + TepuQ Tubuh + TepuQ Suara + TariQ Garis + TariQ Bentuk: `src/play-kit/`
 - TepuQ Hitung game loop: `src/hitung-game/index.js`; rounds, counts and milestone (pure logic): `src/hitung-game/game-state.js`; board rendering: `src/hitung-game/renderer.js`; settings tab: `src/hitung-admin/settings-form.js`
 - TepuQ Musik game loop: `src/musik-game/index.js`; bars, tunes, answers and milestone (pure logic): `src/musik-game/game-state.js`; board rendering: `src/musik-game/renderer.js`; settings tab: `src/musik-admin/settings-form.js`
 - TariQ Taruh game loop: `src/taruh-game/index.js`; rooms, tasks, drops and milestone (pure logic): `src/taruh-game/game-state.js`; room and photo rendering: `src/taruh-game/renderer.js`; settings tab: `src/taruh-admin/settings-form.js`
 - TepuQ Tubuh game loop: `src/tubuh-game/index.js`; parts, questions, finds and milestone (pure logic): `src/tubuh-game/game-state.js`; mascot and part rendering: `src/tubuh-game/renderer.js`; settings tab: `src/tubuh-admin/settings-form.js`
 - TepuQ Suara game loop: `src/suara-game/index.js`; sound pack, rotation, boards, taps and milestone (pure logic): `src/suara-game/game-state.js`; the CC0 clips: `src/suara-game/audio.js`; board rendering: `src/suara-game/renderer.js`; settings tab: `src/suara-admin/settings-form.js`
 - TariQ Garis game loop: `src/garis-game/index.js`; road shapes and point-on-road maths (pure logic): `src/garis-game/path.js`; which road, how the car follows it, hint and milestone (pure logic): `src/garis-game/game-state.js`; the scribble pad: `src/garis-game/scribble.js`; scene rendering: `src/garis-game/renderer.js`; settings tab: `src/garis-admin/settings-form.js`
+- TariQ Bentuk game loop: `src/bentuk-game/index.js`; boards, shapes, drops, step-back and milestone (pure logic): `src/bentuk-game/game-state.js`; board/tray row sizes (pure maths): `src/bentuk-game/layout.js`; board rendering: `src/bentuk-game/renderer.js`; settings tab: `src/bentuk-admin/settings-form.js`
 - Research behind the toddler games: `docs/research/`
 - Objects → Kata words adapter: `loadKataWordsFromObjects()` in `src/db.js`
 - TepuQ Lari entry (init/destroy): `src/lari-game/index.js`
